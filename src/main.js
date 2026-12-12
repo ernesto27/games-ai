@@ -1,3 +1,4 @@
+import { commandMenu } from './commandMenu.js';
 import { createMatch, createRunner } from './simulation.js';
 import { keyboard } from './mapControls.js';
 import Phaser from 'phaser';
@@ -75,7 +76,8 @@ class Pitch extends Phaser.Scene {
       if (!(control instanceof HTMLButtonElement)) throw new Error('Missing Run button');
 
       if (mode === 'player') {
-        const readInput = keyboard(this);
+        const { readInput, clear } = keyboard(this);
+        const syncMenu = commandMenu(this, match, clear);
         const run = createRunner(match);
         const render = liveHud(match);
         const recipient = element('recipient');
@@ -102,6 +104,7 @@ class Pitch extends Phaser.Scene {
         /** @param {number} _time @param {number} deltaMs */
         const updateMatch = (_time, deltaMs) => {
           run(deltaMs, readInput);
+          syncMenu();
           render();
           renderMap();
           if (match.ball.ownerId !== null && recipient.selectedIndex !== match.ball.ownerId)

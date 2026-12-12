@@ -1,3 +1,4 @@
+import { checkEncounter } from './encounters.js';
 import { energyLevel } from './match.js';
 
 export const ticksPerSecond = 60;
@@ -62,6 +63,10 @@ export function createMatch(initial, seed = 1) {
     half: initial.half,
     startSeconds: initial.seconds,
     tick: 0,
+    /** @type {import('./encounters.js').Encounter | null} */
+    encounter: null,
+    /** @type {Set<number>} */
+    engaged: new Set(),
     randomState: seed >>> 0,
   };
 }
@@ -161,6 +166,7 @@ function step(match, input, events) {
     events.push({ tick, type: 'recovered', playerId: player.id });
   updateBall(match, events);
   shiftFormations(match);
+  checkEncounter(match, false);
 }
 
 /** @param {Match} match */
@@ -168,12 +174,19 @@ export function createRunner(match) {
   let pending = 0;
   /** @param {number} deltaMs @param {(tick:number)=>Vector} readInput */
   return (deltaMs, readInput) => {
+    if (match.encounter) return [];
     pending += deltaMs * ticksPerSecond;
     const count = Math.floor((pending + 1e-8) / 1000);
     pending -= count * 1000;
     /** @type {MatchEvent[]} */
     const events = [];
-    for (let i = 0; i < count; i++) step(match, readInput(match.tick), events);
+    for (let i = 0; i < count; i++) {
+      step(match, readInput(match.tick), events);
+      if (match.encounter) {
+        pending = 0;
+        break;
+      }
+    }
     return events;
   };
 }

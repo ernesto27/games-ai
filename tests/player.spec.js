@@ -113,10 +113,10 @@ test('player match clock runs and energy follows tactical movement', async ({ pa
   const initial = await time.innerText();
   const energy = async () => Number(await page.getByRole('meter').getAttribute('aria-valuenow'));
   const before = await energy();
-  await page.keyboard.down('ArrowRight');
+  await page.keyboard.down('ArrowLeft');
   await expect.poll(energy).toBeLessThan(before);
   await expect(time).not.toHaveText(initial);
-  await page.keyboard.up('ArrowRight');
+  await page.keyboard.up('ArrowLeft');
   const after = await energy();
   await expect.poll(energy).toBeGreaterThan(after);
 });
@@ -150,4 +150,63 @@ test('numbered teams shift together and possession stays distinct from control',
   }
   await page.getByRole('button', { name: 'Debug' }).click();
   await expect(page.locator('#displacement')).not.toHaveAttribute('d', /^M/);
+});
+
+test('contact freezes the entire preview until one command is confirmed', async ({ page }) => {
+  await page.goto('/?scene=player');
+  await expect(page.getByRole('status')).toContainText('Canvas ready');
+  await page.keyboard.down('ArrowRight');
+  const menu = page.getByRole('dialog');
+  await expect(menu).toBeVisible();
+  await expect(menu).toHaveAccessibleName('VIO #10 closes in!');
+  await page.keyboard.down('ArrowRight');
+  await page.keyboard.up('ArrowRight');
+  await expect(menu.getByRole('button', { name: /Dribble/ })).toBeFocused();
+  const capture = () => page.locator('#stage').screenshot();
+  const frozen = await capture();
+  await page.waitForTimeout(1100);
+  expect((await capture()).equals(frozen)).toBe(true);
+  const x = await page.locator('#controlled').getAttribute('cx');
+  const energy = async () => Number(await page.locator('#energy').textContent());
+  const before = await energy();
+  await page.keyboard.press('ArrowRight');
+  await expect(menu.getByRole('button', { name: /Pass/ })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(menu).toBeHidden();
+  await expect.poll(energy).toBe(before - 4);
+  await expect.poll(energy).toBeGreaterThan(before - 4);
+  await expect(menu).toBeHidden();
+  await expect(page.locator('#controlled')).toHaveAttribute('cx', String(x));
+  await page.keyboard.down('d');
+  await expect(menu).toHaveAccessibleName('VIO #7 + #10 close in!');
+  await page.keyboard.up('d');
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
+});
+
+test('manual commands can be cancelled by keyboard and touch without losing energy', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/?scene=player&kit=river');
+  await expect(page.getByRole('status')).toContainText('Canvas ready');
+  const trigger = page.getByRole('button', { name: /Command/ });
+  const menu = page.getByRole('dialog');
+  await page.keyboard.press('c');
+  await expect(menu).toHaveAccessibleName('Choose your play');
+  await expect(menu).toContainText('RIV · Luna #10');
+  const before = Number(await page.locator('#energy').textContent());
+  await page.keyboard.press('a');
+  await expect(menu.getByRole('button', { name: /Cancel/ })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
+  await trigger.click();
+  await menu.getByRole('button', { name: /Cancel/ }).click();
+  expect(Number(await page.locator('#energy').textContent())).toBeGreaterThanOrEqual(before);
+  await page.getByRole('button', { name: 'Debug' }).click();
+  await page.locator('#recipient').selectOption('16');
+  await expect(trigger).toBeDisabled();
+  await page.locator('#recipient').blur();
+  await page.keyboard.press('c');
+  await expect(menu).toBeHidden();
 });

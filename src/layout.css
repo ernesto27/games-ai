@@ -183,7 +183,7 @@ main:has(#player-tools:not([hidden])) {
 #player-tools a {
   color: #ffcf63;
 }
-@media (max-width: 500px) {
+@container (max-width: 600px) {
   #player-tools:not([hidden]) {
     font-size: 12px;
     flex-wrap: wrap;
@@ -192,9 +192,6 @@ main:has(#player-tools:not([hidden])) {
   #player-tools span {
     flex-basis: 100%;
   }
-}
-
-@container (max-width: 600px) {
   #debug {
     max-width: 32cqw;
     padding: 4px;
@@ -204,4 +201,70 @@ main:has(#player-tools:not([hidden])) {
     display: block;
     font-size: 12px;
   }
+}
+
+#command {
+  color: #ffce67;
+  border-color: currentColor;
+}
+#encounter {
+  box-sizing: border-box;
+  width: min(94vw, 510px);
+  padding: clamp(12px, 3vw, 22px);
+  color: #fff6de;
+  background: linear-gradient(125deg, #1e4072, #091631 75%);
+  border: 2px solid #fff6de;
+  box-shadow:
+    0 0 0 4px #0c1636,
+    0 14px 32px #0009;
+}
+#encounter::backdrop {
+  background: #050d206b;
+}
+.command-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font: 600 clamp(11px, 3vw, 14px) system-ui;
+}
+#attack,
+#available {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+#available {
+  color: #ffce67;
+}
+#challenge {
+  font: inherit;
+  font-size: clamp(26px, 7vw, 40px);
+  text-transform: uppercase;
+  margin: 8px 0 0;
+}
+#choices {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 16px 0;
+}
+#choices button {
+  font-size: clamp(18px, 5vw, 26px);
+  text-transform: uppercase;
+  padding: 10px 2px;
+}
+#choices span {
+  display: block;
+  margin-top: 3px;
+  font: 600 12px system-ui;
+  text-transform: none;
+}
+#encounter button:focus,
+#encounter button:enabled:hover {
+  background: #ffca51;
+  color: #0c1636;
+  outline: 2px solid #fff6de;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.5;
 }

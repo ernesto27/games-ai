@@ -78,7 +78,8 @@
         </div>
       </div>
       <div id="player-tools" hidden>
-        <span>Move on map · WASD / ↑ ↓ ← →</span>
+        <span>Move · WASD / ↑ ↓ ← →</span>
+        <button id="command" aria-haspopup="dialog" aria-keyshortcuts="C">Command · C</button>
         <a id="swap" href="/?scene=player&amp;kit=river">River ’97</a
         ><a id="sheet-link" href="/sheet.html">Character sheet</a>
       </div>
@@ -88,5 +89,17 @@
         ><button id="toggle" aria-controls="debug" aria-pressed="false">Debug</button>
       </footer>
     </main>
+    <dialog id="encounter" aria-labelledby="challenge" aria-describedby="command-tip">
+      <div class="command-bar">
+        <span id="attack"></span>
+        <span id="available"></span>
+      </div>
+      <h2 id="challenge"></h2>
+      <div id="choices"></div>
+      <div class="command-bar">
+        <span id="command-tip">← → Choose · Enter Confirm</span>
+        <button id="cancel">Cancel · Esc</button>
+      </div>
+    </dialog>
   </body>
 </html>

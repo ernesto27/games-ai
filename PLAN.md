@@ -1,6 +1,6 @@
 # Development roadmap — Cinematic Football RPG
 
-**Phase 7 complete** · Phase 5 command, pause and gamepad controls remain open · **Next approval** Before Phase 8
+**Phase 8 complete** · Phase 5 pause and gamepad controls remain open · **Next approval** Before Phase 9
 
 Run `npm ci` and `npm run dev` with Node 22.20 or later in the Node 22 series. Use Debug to inspect FPS, frame time and scene. For browser tests, install Chromium with `npx playwright install chromium`.
 
@@ -144,7 +144,7 @@ Stop settles on frame 24. Both player previews use the same ball renderer.
 - [x] 5.5 Normalize diagonal speed
 - [x] 5.6 Handle direction changes
 - [x] 5.7 Keep the close-up running toward the camera independently of map input
-- [ ] 5.8 Add command button
+- [x] 5.8 Add command button
 - [ ] 5.9 Implement pause and resume
 - [x] 5.10 Handle browser focus loss
 - [ ] 5.11 Add gamepad support
@@ -201,20 +201,25 @@ corner and centre projection, and transfers across both teams in Chromium.
 
 ## Phase 8 — Encounters and command system
 
-- [ ] 8.1 Detect approaching opponents
-- [ ] 8.2 Pause movement during encounters
-- [ ] 8.3 Create encounter state
-- [ ] 8.4 Display opponent introduction
-- [ ] 8.5 Create offensive command menu
-- [ ] 8.6 Implement keyboard navigation
-- [ ] 8.7 Display available actions
-- [ ] 8.8 Display energy costs
-- [ ] 8.9 Implement manual command activation
-- [ ] 8.10 Implement command cancellation
-- [ ] 8.11 Implement multiple-defender encounters
-- [ ] 8.12 Resume simulation after resolution
+- [x] 8.1 Detect approaching opponents
+- [x] 8.2 Pause movement during encounters
+- [x] 8.3 Create encounter state
+- [x] 8.4 Display opponent introduction
+- [x] 8.5 Create offensive command menu
+- [x] 8.6 Implement keyboard navigation
+- [x] 8.7 Display available actions
+- [x] 8.8 Display energy costs
+- [x] 8.9 Implement manual command activation
+- [x] 8.10 Implement command cancellation
+- [x] 8.11 Implement multiple-defender encounters
+- [x] 8.12 Resume simulation after resolution
 
-**Checkpoint 8** — Test automatic and manual encounters, cancellation and a single clean return to play.
+**Checkpoint 8 passed** — Open `/?scene=player` and hold Right until VIO #10
+closes in. Choose with arrows or WASD and confirm with Enter. Escape cancels.
+Press Right again to meet #7 and #10 together. Press C or tap Command while
+in possession to open the same menu manually. Verified that the scene, map,
+clock and energy freeze together and resume once. Confirming spends the
+displayed energy. Football outcomes and cost balancing belong to Phase 9.
 
 ## Phase 9 — Action resolution
 

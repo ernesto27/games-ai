@@ -54,6 +54,7 @@ export function startPreview(scene, control, kit, match) {
   }
   /** @param {number} _time @param {number} deltaMs */
   function update(_time, deltaMs) {
+    if (match.encounter) return;
     const seconds = deltaMs / 1000;
     if (running || speed > 0) {
       const step = advance(speed, running, seconds);

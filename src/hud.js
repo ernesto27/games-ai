@@ -110,7 +110,7 @@ export function liveHud(match) {
       seconds = now;
       time.textContent = clock(now);
     }
-    const level = Math.round(player.energy);
+    const level = Math.floor(player.energy);
     if (energy !== level) {
       energy = level;
       setEnergy(energy, player.capacity);

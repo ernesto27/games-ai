@@ -1,3 +1,4 @@
+import { checkEncounter, finishEncounter, commands } from '../src/encounters.js';
 import { expect, test } from 'vitest';
 import { preview } from '../src/match.js';
 import { createMatch, createRunner, elapsedSeconds, snapshot } from '../src/simulation.js';
@@ -20,8 +21,8 @@ test('the clock advances in whole ticks and possession follows actual movement',
   expect(player.energy).toBe(76);
   run(2000, idle);
   expect(player.energy).toBe(78);
-  run(10000, right);
-  expect(player.x).toBe(105);
+  run(10000, () => ({ x: -1, y: 0 }));
+  expect(player.x).toBe(0);
   expect(player.moving).toBe(false);
 });
 
@@ -74,7 +75,7 @@ test('identical tick inputs produce identical snapshots and events at different 
     const events = [];
     for (let frame = 0; frame < fps * 5; frame++) {
       events.push(
-        ...run(1000 / fps, (tick) => (tick < 75 ? right() : tick < 181 ? idle() : { x: -1, y: 1 })),
+        ...run(1000 / fps, (tick) => (tick < 60 ? right() : tick < 181 ? idle() : { x: -1, y: 1 })),
       );
     }
     expect(state.tick).toBe(300);
@@ -103,4 +104,62 @@ test('both formations follow the ball and settle without drifting', () => {
     expect(p.x).toBe(settled.players[p.id].x);
     expect(p.y).toBe(settled.players[p.id].y);
   }
+});
+
+test('a long frame stops on first contact and discards paused time', () => {
+  const state = createMatch(preview);
+  const run = createRunner(state);
+  run(5000, right);
+  expect(state.encounter?.defenderIds).toEqual([20]);
+  const frozen = snapshot(state);
+  expect(run(60000, right)).toEqual([]);
+  expect(state).toEqual(frozen);
+  for (const fps of [30, 60, 144]) {
+    const replay = createMatch(preview);
+    const advance = createRunner(replay);
+    for (let frame = 0; frame < fps * 2; frame++) advance(1000 / fps, right);
+    expect(replay).toEqual(frozen);
+  }
+  finishEncounter(state, null);
+  run(17, idle);
+  expect(state.tick).toBe(frozen.tick + 1);
+});
+
+test('cancel suppresses repeat encounters until separation and allows new defenders', () => {
+  const state = createMatch(preview);
+  const run = createRunner(state);
+  for (const id of [12, 13]) Object.assign(state.players[id], { x: 51, y: 34 });
+  run(17, idle);
+  expect(state.encounter).toEqual({ manual: false, defenderIds: [12, 13] });
+  expect(finishEncounter(state, null)).toBe(true);
+  expect(finishEncounter(state, null)).toBe(false);
+  run(17, idle);
+  expect(state.tick).toBe(2);
+  expect(state.encounter).toBeNull();
+  Object.assign(state.players[14], { x: 54, y: 34 });
+  run(17, idle);
+  expect(state.encounter?.defenderIds).toEqual([12, 13, 14]);
+  finishEncounter(state, null);
+  run(2000, idle);
+  expect(state.engaged.size).toBe(0);
+  Object.assign(state.players[12], { x: 51, y: 34 });
+  run(17, idle);
+  expect(state.encounter?.defenderIds).toEqual([12]);
+});
+
+test('manual commands require possession and spend energy only once', () => {
+  const state = createMatch(preview);
+  state.ball.ownerId = 20;
+  checkEncounter(state, true);
+  expect(state.encounter).toBeNull();
+  state.ball.ownerId = state.controlledId;
+  const player = state.players[state.controlledId];
+  player.energy = commands[1].cost;
+  checkEncounter(state, true);
+  expect(state.encounter).toEqual({ manual: true, defenderIds: [] });
+  expect(finishEncounter(state, commands[2])).toBe(false);
+  expect(finishEncounter(state, commands[1])).toBe(true);
+  expect(player.energy).toBe(0);
+  expect(finishEncounter(state, commands[1])).toBe(false);
+  expect(state.encounter).toBeNull();
 });

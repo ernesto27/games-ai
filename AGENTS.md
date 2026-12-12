@@ -30,6 +30,31 @@ for the current checkpoint, scope and acceptance criteria.
 - Keep diffs focused. Justify new dependencies against the existing tools. Update
   the lockfile with dependency changes. Leave generated build and test output alone.
 
+## Explaining changes
+
+Write for a backend engineer who is new to game development. Start with what
+the player sees. Explain new game terms in plain language and connect them to
+familiar backend concepts such as state machines, validation and read models.
+
+For gameplay changes, include a small flow diagram or sequence diagram. Walk
+through one concrete example from input to state change to visible result.
+Identify which module owns each rule and which parts only display state.
+Call out what is still a preview and give a quick way to try the change.
+
+For example, Phase 8 treats an encounter as a pending decision in the match.
+While the decision is pending, the match clock and players stop advancing.
+
+```text
+Defender approaches or player presses C while in possession
+                         |
+                  Pause and show menu
+                    /             \
+             Confirm               Cancel
+          Spend energy          Keep energy
+                    \             /
+                     Resume play
+```
+
 ## Verification
 
 Use Node 22.20+ in the 22 series. On a fresh checkout run `npm ci` and

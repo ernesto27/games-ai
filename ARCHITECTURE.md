@@ -10,7 +10,7 @@ The default route shows the static [Phase 1](PLAN.md#phase-1--visual-layout) pre
 Open `/?scene=environment` for the [Phase 2](PLAN.md#phase-2--stadium-and-environment)
 stadium or `/?scene=player` for the [Phase 3](PLAN.md#phase-3--player-artwork-and-animation)
 player. Run and Stop apply only to the environment preview. Both player previews
-run continuously toward the camera. Arrow keys and WASD move the highlighted
+run toward the camera between encounters. Arrow keys and WASD move the highlighted
 marker on the map. The ball follows its owner. The match clock and energy meter update live.
 Both formations shift with the ball. The score remains fixed.
 
@@ -21,6 +21,8 @@ Both formations shift with the ball. The score remains fixed.
 | [src/main.js](src/main.js) | Startup, asset imports, Phaser configuration, `Pitch` scene, retry and diagnostics |
 | [src/preview.js](src/preview.js) | Continuous front-facing player animation, environment controls and scene update lifecycle |
 | [src/mapControls.js](src/mapControls.js) | Held keys, input axes and focus loss |
+| [src/encounters.js](src/encounters.js) | Opponent proximity, repeat contact, possession checks, command costs and confirmation |
+| [src/commandMenu.js](src/commandMenu.js) | Player preview dialog, keyboard navigation, command button and cancellation |
 | [src/simulation.js](src/simulation.js) | Match state, fixed ticks, movement, possession, energy, clock, events and snapshots |
 | [src/environment.js](src/environment.js) | Cloud parallax, grass projection and scene texture lifetime |
 | [src/kits.js](src/kits.js) | Player, kit colours and stride length shared by the stadium and character sheet |
@@ -118,6 +120,22 @@ Each call returns movement, energy threshold and possession events in tick order
 The HUD reads the latest state once per frame. A snapshot copies match data at
 a tick boundary, including random state. It excludes pending frame time and device
 state. See [simulation tests](tests/simulation.test.js) for replay examples.
+
+## Encounters and commands
+
+After formation movement each tick, `checkEncounter` looks for opponents within
+four metres of the controlled ball carrier. A new contact opens one encounter
+listing all opponents in range. A defender becomes eligible again after moving
+more than five metres away or after possession is lost. The match snapshot
+includes both the encounter and the set of engaged defenders.
+
+The runner stops at the contact tick and discards extra frame time. The preview
+also stops advancing while the dialog is open. Manual commands use the same
+match state. The menu clears held movement keys on entry and exit. Arrow keys
+and WASD move focus among enabled buttons. Enter confirms and Escape cancels.
+`finishEncounter` checks affordability and charges a confirmed choice once.
+The displayed energy rounds down to whole spendable points. Costs are provisional
+and possession and score stay unchanged until Phase 9 adds action resolution.
 
 ## Where changes belong
 

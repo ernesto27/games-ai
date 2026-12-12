@@ -1,4 +1,4 @@
-const bindings = new Map([
+export const bindings = new Map([
   ['ArrowLeft', 'left'],
   ['KeyA', 'left'],
   ['ArrowRight', 'right'],
@@ -26,6 +26,7 @@ export function keyboard(scene) {
   window.addEventListener(
     'keydown',
     (event) => {
+      if (event.target instanceof HTMLSelectElement || event.defaultPrevented) return;
       if (event.altKey || event.metaKey || event.ctrlKey || !bindings.has(event.code)) return;
       event.preventDefault();
       if (!event.repeat) held.add(event.code);
@@ -37,5 +38,5 @@ export function keyboard(scene) {
   document.addEventListener('visibilitychange', () => held.clear(), { signal });
 
   scene.events.once('shutdown', () => listeners.abort());
-  return () => direction(held);
+  return { readInput: () => direction(held), clear: () => held.clear() };
 }
