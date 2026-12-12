@@ -1,3 +1,4 @@
+import { dribble } from './dribble.js';
 import { advance } from './scroll.js';
 import { createEnvironment } from './environment.js';
 import { gait, directions, turn } from './gait.js';
@@ -35,6 +36,7 @@ function createPlayer(scene, kit) {
       pose,
       seconds % 3.8 > 3.68 ? 'Blink' : speed > 5 ? 'Calling' : 'Focused',
       kit,
+      dribble(pose, metres),
     );
   };
 }

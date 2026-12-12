@@ -21,6 +21,8 @@ the camera continues down the pitch. The tactical map, clock and score remain st
 | [src/environment.js](src/environment.js) | Cloud parallax, grass projection and scene texture lifetime |
 | [src/kits.js](src/kits.js) | Player, kit colours and stride length shared by the stadium and character sheet |
 | [src/gait.js](src/gait.js) | Pure stride, joint positions, idle breathing and turning |
+| [src/dribble.js](src/dribble.js) | Ball position, rebound height and roll from gait and distance |
+| [src/ball.js](src/ball.js) | Football panel geometry, projected rotation, shading and ground shadow |
 | [src/player.js](src/player.js) and [src/portrait.js](src/portrait.js) | Projected body, kit, shadow, hair and expressions |
 | [src/sheet.js](src/sheet.js) | Character references and frame inspection in [sheet.html](sheet.html) |
 | [src/stadium.js](src/stadium.js) | One-time drawing of stands, spectators, flags, floodlights and boards |
@@ -71,6 +73,19 @@ silhouette uses swept navy hair and a gold streak. The cream shirt and socks
 use teal trim, a diagonal sash and dark shorts. Use a single hard-edged shadow
 tone per material with dark outlines. Inspect changes on the character sheet,
 which samples the continuous motion at 24 points per stride.
+
+## Ball animation
+
+The stadium and character sheet pass the same gait pose and distance to
+`dribble`. Each boot reaches the ball half a stride after the other. The
+inside of the boot nudges the ball along a narrow path. It lifts briefly,
+rolls for the rest of the step and settles as the player slows.
+`drawPlayer` projects the ball with the same camera as the boots and draws it
+behind or in front of the body according to depth. The sheet's Stop sequence
+samples the same braking curve as the stadium.
+
+This is a controlled dribble preview. Once the match simulation owns possession
+and ball position, it should supply the ball's movement to the renderer.
 
 ## When gameplay arrives
 

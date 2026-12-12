@@ -1,6 +1,6 @@
 // Preview camera only. Match movement will supply distance when the simulation exists.
 export const topSpeed = 8; // metres per second
-const acceleration = 5; // metres per second squared
+export const acceleration = 5; // metres per second squared
 
 /** @param {number} speed @param {boolean} running @param {number} seconds */
 export function advance(speed, running, seconds) {

@@ -42,7 +42,7 @@ test('inspect every direction at each stride frame', async ({ page }) => {
         const ctx = canvas.getContext('2d');
         if (!ctx) throw new Error('Missing cycle canvas');
         return Array.from({ length: 8 }, (_, i) => {
-          const pixels = ctx.getImageData(i * 300, 0, 300, 493).data;
+          const pixels = ctx.getImageData((i % 4) * 600, Math.floor(i / 4) * 560, 600, 518).data;
           let count = 0;
           for (let j = 3; j < pixels.length; j += 4) if (pixels[j]) count++;
           return count > 16000;
@@ -72,4 +72,20 @@ test('River 97 sheet plays and links to the matching stadium player', async ({ p
   await page.getByRole('button', { name: 'Run' }).click();
   await page.getByRole('link', { name: 'Rivera' }).click();
   await expect(page.locator('#number')).toHaveText('17');
+});
+
+test('stop sequence settles on the last frame and can be replayed', async ({ page }) => {
+  await page.goto('/sheet.html?kit=river');
+  await page.getByLabel('Sequence').selectOption('stop');
+  const play = page.getByRole('button', { name: 'Play' });
+  const frame = page.getByRole('slider');
+  await play.click();
+  await expect(frame).toHaveValue('23');
+  await expect(play).toBeVisible();
+  await page.locator('#cycle').screenshot({ path: 'test-results/stop.png' });
+  await play.click();
+  await expect(frame).not.toHaveValue('23');
+  await page.getByRole('button', { name: 'Pause' }).click();
+  await page.getByLabel('Sequence').selectOption('run');
+  await expect(frame).toHaveValue('0');
 });

@@ -13,6 +13,9 @@ export const directions = [
 
 // Sagittal plane, in drawing units. Forward is positive, ground is zero.
 // Each shoe moves backwards at ground speed during the first fifth of its cycle.
+export const touchPhase = 22 / 24;
+export const ankleReach = 132;
+export const runningStance = 19;
 const stride = [
   [0, 90, 0],
   [0.2, -90, 0],
@@ -21,7 +24,7 @@ const stride = [
   [0.52, -96, 157],
   [0.68, 16, 114],
   [0.83, 119, 63],
-  [0.92, 132, 24],
+  [touchPhase, ankleReach, 24],
   [1, 90, 0],
 ];
 
@@ -54,7 +57,7 @@ export function gait(phase, speed, seconds) {
     const arm = -Math.cos((step + 0.13) * Math.PI * 2) * swing;
     return { side, ankle, knee, arm };
   });
-  return { hip, breath, swing, legs };
+  return { hip, breath, swing, legs, phase };
 }
 
 /** @param {number} angle @param {number} target @param {number} seconds */

@@ -1,4 +1,6 @@
+import { runningStance } from './gait.js';
 /** @typedef {ReturnType<typeof import('./kits.js').selectKit>} Kit */
+import { drawBall } from './ball.js';
 import { portrait } from './portrait.js';
 
 /** @typedef {CanvasRenderingContext2D} Context */
@@ -141,8 +143,9 @@ function shirt(ctx, angle, kit) {
 }
 
 /** @param {Context} ctx @param {number} angle @param {ReturnType<typeof import('./gait.js').gait>} pose
- * @param {string} expression @param {Kit} kit */
-export function drawPlayer(ctx, angle, pose, expression, kit) {
+ * @param {string} expression @param {Kit} kit
+ * @param {ReturnType<typeof import('./dribble.js').dribble>} [ball] */
+export function drawPlayer(ctx, angle, pose, expression, kit, ball) {
   const { shirt: cream, shorts, shadow: dark } = kit;
   const { hip, legs, swing, breath } = pose;
   const sin = Math.sin(angle);
@@ -154,7 +157,11 @@ export function drawPlayer(ctx, angle, pose, expression, kit) {
   /** @param {number} side @param {number} up @param {number} forward */
   function project(side, up, forward) {
     const depth = forward * cos - side * sin;
-    return { x: (side * cos + forward * sin) * (1 + depth / 1100), y: -up + depth * 0.2 };
+    return {
+      x: (side * cos + forward * sin) * (1 + depth / 1100),
+      y: -up + depth * 0.2,
+      scale: 1 + depth / 1100,
+    };
   }
   const air = Math.min(...legs.map((l) => l.ankle.y)) - 18;
   ctx.fillStyle = `rgba(11,33,41,${0.48 - air / 240})`;
@@ -162,8 +169,11 @@ export function drawPlayer(ctx, angle, pose, expression, kit) {
   ctx.ellipse(16, 0, 104 - air * 0.38, 15 - air * 0.05, 0, 0, Math.PI * 2);
   ctx.fill();
 
+  const ground = ball && project(ball.side, 0, ball.lead);
+  if (ball && ground && ground.y < 0) drawBall(ctx, ball, angle, ground.x, ground.y, ground.scale);
+
   const parts = legs.map(({ side, knee, ankle, arm }) => {
-    const spread = side * (42 - 23 * swing);
+    const spread = side * (42 * (1 - swing) + runningStance * swing);
     const top = project(side * 26, hip, 0);
     const joint = project(spread, knee.y, knee.z);
     const heel = project(spread, ankle.y, ankle.z);
@@ -242,4 +252,5 @@ export function drawPlayer(ctx, angle, pose, expression, kit) {
   ctx.rotate(sin * lean * 0.46);
   portrait(ctx, angle, expression, kit.river);
   ctx.restore();
+  if (ball && ground && ground.y >= 0) drawBall(ctx, ball, angle, ground.x, ground.y, ground.scale);
 }

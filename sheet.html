@@ -40,6 +40,14 @@
         background: #e8e9d9;
         border-radius: 4px;
       }
+      select {
+        font: inherit;
+        color: inherit;
+        background: #172948;
+        padding: 6px;
+        border: 1px solid #6583a4;
+        border-radius: 4px;
+      }
       button {
         font: inherit;
         font-weight: 700;
@@ -87,7 +95,14 @@
       ></canvas>
     </article>
     <section>
-      <h2>Running cycle</h2>
+      <h2>Ball control</h2>
+      <label
+        >Sequence
+        <select id="sequence">
+          <option value="run">Dribble</option>
+          <option value="stop">Stop</option>
+        </select></label
+      >
       <button id="play">Play</button>
       <label
         >Frame <input type="range" min="0" max="23" value="0" id="frame" /><output
@@ -97,11 +112,16 @@
       ></label>
     </section>
     <article>
-      <canvas width="2400" height="560" id="cycle" aria-label="Eight running directions"></canvas>
+      <canvas
+        width="2400"
+        height="1120"
+        id="cycle"
+        aria-label="Ball control in eight directions"
+      ></canvas>
     </article>
     <p>
-      Use the slider or its arrow keys to step through one full stride. On small screens, swipe
-      across each row to inspect every view.
+      Use the slider or its arrow keys to step through one stride or a full stop. On small screens,
+      swipe across each row to inspect every view.
     </p>
   </body>
 </html>

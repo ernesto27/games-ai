@@ -1,6 +1,6 @@
 # Development roadmap — Cinematic Football RPG
 
-**Phase 3 complete** · **Next approval** Before Phase 4
+**Phase 4 complete** · **Next approval** Before Phase 5
 
 Run `npm ci` and `npm run dev` with Node 22.20 or later in the Node 22 series. Use Debug to inspect FPS, frame time and scene. For browser tests, install Chromium with `npx playwright install chromium`.
 
@@ -124,16 +124,18 @@ leg lengths, ground contact, turning and idle transitions.
 
 ## Phase 4 — Ball animation
 
-- [ ] 4.1 Create football artwork
-- [ ] 4.2 Implement ball rotation
-- [ ] 4.3 Implement ball shadow
-- [ ] 4.4 Implement dribbling movement
-- [ ] 4.5 Synchronize foot contact
-- [ ] 4.6 Implement small ball bounces
-- [ ] 4.7 Implement directional changes
-- [ ] 4.8 Implement stopping animation
+- [x] 4.1 Create football artwork
+- [x] 4.2 Implement ball rotation
+- [x] 4.3 Implement ball shadow
+- [x] 4.4 Implement dribbling movement
+- [x] 4.5 Synchronize foot contact
+- [x] 4.6 Implement small ball bounces
+- [x] 4.7 Implement directional changes
+- [x] 4.8 Implement stopping animation
 
-**Checkpoint 4** — Review touches, rebounds and stops frame by frame.
+**Checkpoint 4 passed** — Reviewed 24 frames each for Dribble and Stop on
+`/sheet.html`. Inspect alternating boot contacts on frames 11 and 23 of Dribble.
+Stop settles on frame 24. Both player previews use the same ball renderer.
 
 ## Phase 5 — Player controls
 
