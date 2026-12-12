@@ -1,13 +1,14 @@
 import Phaser from 'phaser';
-import artwork from '../generated_images/exec-306c8519-9f62-42b2-b01d-399037bc164a.png';
+import artwork from '../generated_images/exec-ef5c2037-0e1e-45f9-b7cd-e644d2433b8d.png';
 import { debugMessage, loadingMessage } from './metrics.js';
 
-/** @param {string} id */
-function element(id) {
-  const node = document.getElementById(id);
-  if (!node) throw new Error(`Missing #${id}`);
-  return node;
-}
+import '@fontsource/barlow-condensed/latin-800-italic.css';
+import './layout.css';
+import { renderHud, drawFormation, element } from './hud.js';
+import { preview } from './match.js';
+
+renderHud(preview);
+drawFormation();
 
 const status = element('status');
 const debug = element('debug');
@@ -43,7 +44,11 @@ class Pitch extends Phaser.Scene {
   create() {
     if (!this.textures.exists('rivera')) return;
     const { width, height } = this.scale;
-    this.add.image(width / 2, height / 2, 'rivera').setDisplaySize(width, height);
+    // Frame the illustration above the artwork's baked-in scoreboard.
+    this.add
+      .image(0, 0, 'rivera')
+      .setOrigin(0)
+      .setDisplaySize(width, (width * 941) / 1672);
     this.game.events.once('postrender', () => {
       status.textContent = `Phaser ${Phaser.VERSION} · Canvas ready · ${width} × ${height}`;
     });
@@ -63,8 +68,8 @@ try {
   new Phaser.Game({
     type: Phaser.CANVAS,
     parent: 'game',
-    width: 960,
-    height: 540,
+    width: 1280,
+    height: 592,
     scale: { mode: Phaser.Scale.NONE, autoRound: false },
     backgroundColor: '#14244a',
     scene: Pitch,

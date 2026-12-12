@@ -14,7 +14,7 @@ test('renders artwork, scales proportionally and toggles diagnostics', async ({ 
   expect(
     await canvas.evaluate((/** @type {HTMLCanvasElement} */ el) => {
       const ctx = el.getContext('2d');
-      return ctx && new Set(ctx.getImageData(420, 220, 120, 100).data).size;
+      return ctx && new Set(ctx.getImageData(580, 220, 120, 100).data).size;
     }),
   ).toBeGreaterThan(30);
 
@@ -25,14 +25,40 @@ test('renders artwork, scales proportionally and toggles diagnostics', async ({ 
     [844, 390],
   ]) {
     await page.setViewportSize({ width, height });
+    const stage = page.locator('#stage');
+    const bounds = await stage.boundingBox();
+    if (!bounds) throw new Error('Missing stage');
+    expect(bounds.width).toBeCloseTo((bounds.height * 8) / 7, 0);
+    expect(bounds.y + bounds.height).toBeLessThanOrEqual(height);
+    for (const selector of ['header', '.time', '.teams', 'section']) {
+      expect(
+        await page
+          .locator(selector)
+          .evaluate((el) => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight),
+      ).toBe(true);
+    }
+    await stage.screenshot({ path: 'test-results/layout-' + width + '.png' });
     const box = await canvas.boundingBox();
     if (!box) throw new Error('Missing canvas');
-    expect(box.width).toBeCloseTo((box.height * 16) / 9, 0);
+    expect(box.width).toBeCloseTo((box.height * 1280) / 592, 0);
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width).toBeLessThanOrEqual(width);
     expect(box.y + box.height).toBeLessThanOrEqual(height);
   }
 
+  await expect(page.locator('header')).toContainText('Rivera');
+  await expect(page.locator('#clock')).toHaveText('78:24');
+  await expect(page.locator('#score')).toHaveText('1 – 1');
+  await expect(page.locator('#players circle')).toHaveCount(22);
+  const meter = page.getByRole('meter');
+  await expect(meter).toHaveAttribute('aria-valuenow', '78');
+  await page.evaluate(async () => {
+    const path = '/src/hud.js';
+    const { setEnergy } = await import(path);
+    setEnergy(20, 80);
+  });
+  await expect(meter).toHaveAttribute('aria-valuenow', '20');
+  await expect(meter).toHaveCSS('--level', '25%');
   const button = page.getByRole('button', { name: 'Debug' });
   await button.click();
   await expect(page.locator('#debug')).toHaveText(/\d+ FPS · \d+\.\d{2} ms · Scene: Pitch/);

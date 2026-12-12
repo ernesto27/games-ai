@@ -1,6 +1,6 @@
 # Development roadmap — Cinematic Football RPG
 
-**M0 complete** · **Next approval** Before Phase 1
+**Phase 1 complete** · **Next approval** Before Phase 2
 
 Run `npm ci` and `npm run dev` with Node 22.20 or later in the Node 22 series. Use Debug to inspect FPS, frame time and scene. For browser tests, install Chromium with `npx playwright install chromium`.
 
@@ -57,18 +57,18 @@ Build an original football RPG in Phaser, JavaScript ES modules and Vite. Use a 
 
 ## Phase 1 — Visual layout
 
-- [ ] 1.1 Define internal resolution and aspect ratio
-- [ ] 1.2 Position screen sections
-- [ ] 1.3 Choose a classic anime color palette
-- [ ] 1.4 Set readable typography
-- [ ] 1.5 Display player name, number and energy
-- [ ] 1.6 Implement dynamic energy indicator
-- [ ] 1.7 Format match clock
-- [ ] 1.8 Display both teams and scores
-- [ ] 1.9 Draw tactical pitch with correct markings and proportions
-- [ ] 1.10 Review complete static layout
+- [x] 1.1 Define internal resolution and aspect ratio
+- [x] 1.2 Position screen sections
+- [x] 1.3 Choose a classic anime color palette
+- [x] 1.4 Set readable typography
+- [x] 1.5 Display player name, number and energy
+- [x] 1.6 Implement dynamic energy indicator
+- [x] 1.7 Format match clock
+- [x] 1.8 Display both teams and scores
+- [x] 1.9 Draw tactical pitch with correct markings and proportions
+- [x] 1.10 Review complete static layout
 
-**Checkpoint 1** — Check that all panels remain aligned and readable across resolutions.
+**Checkpoint 1 passed** — Reviewed the 1280 × 1120 layout (8:7) with its 1280 × 592 Phaser scene in Chromium at 1280 × 720, 3840 × 2160, 390 × 844 and 844 × 390. Score, clock and formation use preview data. Energy updates are tested independently.
 
 ## Phase 2 — Stadium and environment
 

@@ -5,84 +5,74 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Cinematic Football RPG</title>
     <script type="module" src="/src/main.js"></script>
-    <style>
-      body {
-        margin: 0;
-        display: grid;
-        place-items: center;
-        min-height: 100dvh;
-        background: #090f21;
-        color: #fff8e6;
-        font-family: system-ui, sans-serif;
-      }
-      main {
-        width: min(92vw, 1280px, calc((100dvh - 110px) * 16 / 9));
-      }
-      h1 {
-        margin: 0 0 12px;
-        font-size: clamp(18px, 3vw, 32px);
-        font-style: italic;
-        text-transform: uppercase;
-        letter-spacing: -0.04em;
-      }
-      h1 span {
-        color: #ffcf63;
-      }
-      #stage {
-        position: relative;
-        aspect-ratio: 16/9;
-        background: #14244a;
-        outline: 2px solid #435276;
-      }
-      #game,
-      canvas {
-        display: block;
-        width: 100%;
-        height: 100%;
-      }
-      #debug {
-        position: absolute;
-        top: 8px;
-        left: 8px;
-        background: #090f21df;
-        padding: 6px 10px;
-        font: 12px monospace;
-        pointer-events: none;
-      }
-      footer {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-top: 12px;
-        gap: 10px;
-        font: bold 13px monospace;
-        color: #ffcf63;
-      }
-      button {
-        background: #14244a;
-        color: white;
-        border: 1px solid #435276;
-        padding: 6px 10px;
-        cursor: pointer;
-        font: inherit;
-      }
-      button[aria-pressed='true'] {
-        color: #ffcf63;
-        border-color: currentColor;
-      }
-    </style>
   </head>
   <body>
     <main>
-      <h1>Cinematic Football <span>RPG</span></h1>
       <div id="stage">
+        <header>
+          <span id="number"></span><span id="name"></span>
+          <span class="label">Energy</span>
+          <span id="meter" role="meter" aria-label="Energy" aria-valuemin="0"></span>
+          <span id="energy"></span><span class="max">/<span id="capacity"></span></span>
+        </header>
         <div id="game" role="img" aria-label="Rivera dribbling on a sunny football pitch"></div>
+        <section aria-label="Match overview">
+          <div class="board">
+            <div class="time"><span id="half"></span><span id="clock"></span></div>
+            <div class="teams">
+              <div>
+                <svg viewBox="0 0 46 50" aria-hidden="true">
+                  <path fill="#fff4da" d="M2 3H44V25Q44 40 23 49Q2 40 2 25Z" />
+                  <path
+                    fill="#178ec8"
+                    d="M6 7H40V15L6 28ZM8 33L40 20V26L12 38ZM17 41L38 32L23 45Z"
+                  /></svg
+                ><span id="home"></span>
+              </div>
+              <span id="score"></span>
+              <div>
+                <svg viewBox="0 0 46 50" aria-hidden="true">
+                  <path fill="#fff4da" d="M2 3H44V25Q44 40 23 49Q2 40 2 25Z" />
+                  <path fill="#8144cb" d="M6 7H40V25Q40 36 23 45Q6 36 6 25Z" />
+                  <path fill="#fff4da" d="M7 12L23 24L39 12V21L23 33L7 21Z" /></svg
+                ><span id="away"></span>
+              </div>
+            </div>
+          </div>
+          <svg
+            class="pitch"
+            viewBox="-4 -2 113 72"
+            role="img"
+            aria-label="Tactical pitch with both teams at kickoff"
+          >
+            <defs>
+              <pattern id="grass" width="21" height="68" patternUnits="userSpaceOnUse">
+                <rect width="10.5" height="68" fill="#ffffff" opacity=".055" />
+              </pattern>
+              <g id="end">
+                <path
+                  d="M0 13.84H16.5V54.16H0M0 24.84H5.5V43.16H0M0 30.34H-2.5V37.66H0M16.5 26.69A9.15 9.15 0 0 1 16.5 41.31M0 1A1 1 0 0 0 1 0M0 67A1 1 0 0 1 1 68"
+                />
+                <circle cx="11" cy="34" r=".36" />
+              </g>
+            </defs>
+            <g stroke="#d4f4d9" stroke-width=".5" fill="none">
+              <rect width="105" height="68" fill="url(#grass)" />
+              <path d="M52.5 0V68" />
+              <circle cx="52.5" cy="34" r="9.15" />
+              <use href="#end" />
+              <use href="#end" transform="translate(105 0) scale(-1 1)" />
+            </g>
+            <g id="players" stroke="#0c1636" stroke-width=".65"></g>
+            <circle cx="55" cy="36" r="1.35" fill="white" stroke="#111830" stroke-width=".6" />
+          </svg>
+        </section>
         <div id="debug" hidden></div>
       </div>
       <footer>
-        <span id="status" role="status">Loading Phaser…</span>
-        <button id="retry" hidden>Retry</button>
-        <button id="toggle" aria-controls="debug" aria-pressed="false">Debug</button>
+        <span id="status" role="status">Loading Phaser…</span
+        ><button id="retry" hidden>Retry</button
+        ><button id="toggle" aria-controls="debug" aria-pressed="false">Debug</button>
       </footer>
     </main>
   </body>

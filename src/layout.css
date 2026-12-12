@@ -1,0 +1,157 @@
+body {
+  margin: 0;
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  background: radial-gradient(ellipse at top, #203357, #080e20 75%);
+  color: #fff6e0;
+  font:
+    italic 800 16px 'Barlow Condensed',
+    sans-serif;
+}
+main {
+  width: min(96vw, 1280px, calc((100dvh - 54px) * 8 / 7));
+  container-type: inline-size;
+}
+#stage {
+  position: relative;
+  aspect-ratio: 8/7;
+  background: #101e42;
+  box-shadow:
+    0 0 0 2px #819cc0,
+    0 14px 50px #0008;
+  text-transform: uppercase;
+  line-height: 1;
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: 100fr 592fr 428fr;
+}
+header,
+section,
+.time,
+.teams {
+  display: flex;
+  align-items: center;
+}
+header {
+  font-size: 5cqw;
+  padding: 0 2.6cqw;
+  gap: 1.4cqw;
+  background: linear-gradient(115deg, #214e86, #101d43 51%);
+  border-bottom: 0.3cqw solid #fff2cc;
+}
+#number,
+#half {
+  color: #142044;
+  background: #ffc755;
+  clip-path: polygon(12% 0, 100% 0, 88% 100%, 0 100%);
+  padding: 0 1.65cqw 0.4cqw;
+}
+#name {
+  margin-right: auto;
+}
+.label,
+.max {
+  font-size: 3.1cqw;
+}
+.max {
+  margin-left: -1cqw;
+  color: #bfd2ee;
+}
+#energy {
+  font-size: 4cqw;
+  color: #ffc755;
+}
+#meter {
+  width: 30cqw;
+  height: 2.8cqw;
+  border: 0.22cqw solid #fff4d7;
+  transform: skew(-12deg);
+  background:
+    repeating-linear-gradient(90deg, transparent 0 9%, #101a36 9% 10%),
+    linear-gradient(90deg, #ffc43c var(--level), #324670 var(--level));
+}
+#game,
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+section {
+  border-top: 0.3cqw solid #fff2cc;
+  justify-content: space-evenly;
+  background: linear-gradient(145deg, #1b3562, #091631);
+  min-height: 0;
+}
+.pitch {
+  width: 48%;
+  background: #13714d;
+  outline: 0.15cqw solid #91b6cf;
+}
+.board {
+  width: 47%;
+  height: 92%;
+  display: grid;
+  grid-template-rows: 40% 60%;
+  background: #0a1735;
+  outline: 0.15cqw solid #91b6cf;
+}
+.time,
+.teams {
+  justify-content: center;
+  gap: 3cqw;
+}
+.time {
+  font-size: 8cqw;
+  border-bottom: 0.15cqw solid #91b6cf;
+  background: #152952;
+}
+#half {
+  font-size: 4cqw;
+}
+.teams {
+  font-size: 4.5cqw;
+}
+.teams div {
+  display: grid;
+  justify-items: center;
+  gap: 0.6cqw;
+}
+.teams svg {
+  width: 6cqw;
+}
+#score {
+  font-size: 9cqw;
+  white-space: nowrap;
+  color: #ffce67;
+}
+#debug {
+  position: absolute;
+  top: 10%;
+  left: 1%;
+  background: #090f21df;
+  padding: 6px 10px;
+  font: 12px monospace;
+  pointer-events: none;
+}
+footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 9px;
+  font: 12px system-ui;
+  color: #abbfd8;
+}
+button {
+  background: #14244a;
+  color: white;
+  border: 1px solid #435276;
+  padding: 4px 8px;
+  cursor: pointer;
+  font: inherit;
+}
+button[aria-pressed='true'] {
+  color: #ffcf63;
+  border-color: currentColor;
+}
