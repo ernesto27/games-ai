@@ -1,3 +1,5 @@
+import { createMatch, createRunner } from './simulation.js';
+import { keyboard } from './mapControls.js';
 import Phaser from 'phaser';
 import sky from '../generated_images/sky.png';
 import cloud from '../generated_images/cloud.png';
@@ -7,7 +9,7 @@ import { debugMessage, loadingMessage } from './metrics.js';
 
 import '@fontsource/barlow-condensed/latin-800-italic.css';
 import './layout.css';
-import { renderHud, drawFormation, element } from './hud.js';
+import { renderHud, drawFormation, element, liveHud } from './hud.js';
 import { selectKit } from './kits.js';
 import { preview } from './match.js';
 
@@ -26,8 +28,10 @@ if (kit.river) {
   element('swap').setAttribute('href', '/?scene=player');
   element('swap').textContent = 'Rivera';
 }
-renderHud({ ...preview, player: kit.player, home: { ...preview.home, name: kit.team } });
-drawFormation();
+const initial = { ...preview, player: kit.player, home: { ...preview.home, name: kit.team } };
+const match = createMatch(initial);
+renderHud(initial);
+const renderMap = drawFormation(match);
 
 const status = element('status');
 const debug = element('debug');
@@ -69,7 +73,44 @@ class Pitch extends Phaser.Scene {
     if (environment) {
       const control = element('run');
       if (!(control instanceof HTMLButtonElement)) throw new Error('Missing Run button');
-      startPreview(this, control, mode === 'player' ? kit : null);
+
+      if (mode === 'player') {
+        const readInput = keyboard(this);
+        const run = createRunner(match);
+        const render = liveHud(match);
+        const recipient = element('recipient');
+        if (!(recipient instanceof HTMLSelectElement)) throw new Error('Missing recipient');
+        element('ball-tools').hidden = false;
+        recipient.replaceChildren(
+          ...match.players.map(
+            (p) =>
+              new Option(
+                `${p.team === 'home' ? match.home.name : match.away.name} #${p.number}`,
+                String(p.id),
+              ),
+          ),
+        );
+        recipient.value = String(match.controlledId);
+        recipient.onchange = () => {
+          const { x, y } = match.players[Number(recipient.value)];
+          match.ball = { x, y, ownerId: null };
+        };
+        this.events.once('shutdown', () => {
+          recipient.onchange = null;
+          element('ball-tools').hidden = true;
+        });
+        /** @param {number} _time @param {number} deltaMs */
+        const updateMatch = (_time, deltaMs) => {
+          run(deltaMs, readInput);
+          render();
+          renderMap();
+          if (match.ball.ownerId !== null && recipient.selectedIndex !== match.ball.ownerId)
+            recipient.selectedIndex = match.ball.ownerId;
+        };
+        this.events.on('update', updateMatch);
+        this.events.once('shutdown', () => this.events.off('update', updateMatch));
+      }
+      startPreview(this, control, mode === 'player' ? kit : null, match);
     } else {
       const background = this.add.image(0, 0, 'background').setOrigin(0);
       // Cover the scene from the top so the preview's baked-in scoreboard stays below it.
@@ -84,7 +125,7 @@ class Pitch extends Phaser.Scene {
       callback: () => {
         if (debug.hidden) return;
         const { actualFps, rawDelta } = this.game.loop;
-        debug.textContent = debugMessage(actualFps, rawDelta, this.scene.key);
+        element('timing').textContent = debugMessage(actualFps, rawDelta, this.scene.key);
       },
     });
   }

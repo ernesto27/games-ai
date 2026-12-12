@@ -1,3 +1,4 @@
+import { elapsedSeconds, pitch } from './simulation.js';
 import { clock, energyLevel } from './match.js';
 
 /** @param {string} id */
@@ -30,61 +31,89 @@ export function renderHud({ player, half, seconds, home, away }) {
   element('score').textContent = `${home.score} – ${away.score}`;
 }
 
-// Starting formation in metres on a 105 × 68 pitch.
-const formation = [
-  [5, 34],
-  [21, 9],
-  [19, 25],
-  [19, 43],
-  [21, 59],
-  [35, 16],
-  [37, 34],
-  [35, 52],
-  [48, 8],
-  [52.5, 34],
-  [48, 60],
-];
-const opposition = [
-  [100, 34],
-  [84, 9],
-  [86, 25],
-  [86, 43],
-  [84, 59],
-  [70, 16],
-  [68, 34],
-  [70, 52],
-  [57, 8],
-  [62, 37],
-  [57, 60],
-];
-const controlledIndex = 9;
-const [x, y] = formation[controlledIndex];
-export const kickoff = { x, y };
+/** @typedef {ReturnType<typeof import('./simulation.js').createMatch>} Match */
+const svg = 'http://www.w3.org/2000/svg';
 
-export function drawFormation() {
+/** @param {Match} match */
+export function drawFormation(match) {
   const group = element('players');
-  for (const [i, [x, y]] of [...formation, ...opposition].entries()) {
-    const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-    dot.setAttribute('cx', String(x));
-    dot.setAttribute('cy', String(y));
-    dot.setAttribute('r', i === controlledIndex ? '2.6' : '2');
-    dot.setAttribute(
-      'fill',
-      i === controlledIndex ? '#ffbb28' : i < formation.length ? '#fff6de' : '#ac70ff',
+  const ball = element('map-ball');
+  const lines = element('displacement');
+  const debug = element('debug');
+  group.replaceChildren();
+  const markers = match.players.map(({ id, team, number }) => {
+    const controlled = id === match.controlledId;
+    const marker = document.createElementNS(svg, 'g');
+    const dot = document.createElementNS(svg, 'circle');
+    dot.setAttribute('r', controlled ? '3.45' : '3');
+    dot.setAttribute('fill', controlled ? '#ffbb28' : team === 'home' ? '#fff6de' : '#c29aff');
+    if (controlled) dot.id = 'controlled';
+    const label = document.createElementNS(svg, 'text');
+    label.textContent = String(number);
+    label.setAttribute('dy', '0.36em');
+    marker.append(dot, label);
+    group.append(marker);
+    return { marker, dot, label, lastX: NaN, lastY: NaN };
+  });
+  group.append(markers[match.controlledId].marker);
+  /** @type {number|null} */
+  let previousOwner = null;
+  function render() {
+    const { ownerId, x, y } = match.ball;
+    if (ownerId !== previousOwner) {
+      if (previousOwner !== null) markers[previousOwner].marker.classList.remove('owner');
+      if (ownerId !== null) {
+        const owner = markers[ownerId].marker;
+        owner.classList.add('owner');
+        group.append(owner);
+      }
+      previousOwner = ownerId;
+    }
+    // SVG viewBox units are metres. The browser scales pitch and markers together.
+    let path = '';
+    for (const player of match.players) {
+      const m = markers[player.id];
+      if (m.lastX !== player.x || m.lastY !== player.y) {
+        m.lastX = player.x;
+        m.lastY = player.y;
+        m.dot.setAttribute('cx', String(player.x));
+        m.dot.setAttribute('cy', String(player.y));
+        m.label.setAttribute('x', String(player.x));
+        m.label.setAttribute('y', String(player.y));
+      }
+      if (!debug.hidden) path += `M${player.anchor.x} ${player.anchor.y}L${player.x} ${player.y}`;
+    }
+    if (path || lines.hasAttribute('d')) {
+      if (path) lines.setAttribute('d', path);
+      else lines.removeAttribute('d');
+    }
+    // Offset only possessed balls so the owner’s number stays visible.
+    ball.setAttribute(
+      'cx',
+      String(ownerId === null ? x : x + (x > pitch.width - 2.5 ? -2.5 : 2.5)),
     );
-    if (i === controlledIndex) dot.id = 'controlled';
-    group.append(dot);
+    ball.setAttribute('cy', String(ownerId === null ? y : y + (y > pitch.height - 2 ? -2 : 2)));
   }
-  // Keep the controlled marker visible when it crosses another player.
-  group.append(element('controlled'));
+  render();
+  return render;
 }
 
-/** @param {{x:number,y:number}} position */
-export function renderMapPosition({ x, y }) {
-  const player = element('controlled');
-  const ball = element('map-ball');
-  player.setAttribute('cx', String(x));
-  player.setAttribute('cy', String(y));
-  ball.setAttribute('cx', String(x + (x > 102.5 ? -2.5 : 2.5)));
-  ball.setAttribute('cy', String(y + (y > 66 ? -2 : 2)));
+/** @param {Match} match */
+export function liveHud(match) {
+  const player = match.players[match.controlledId];
+  const time = element('clock');
+  let seconds = elapsedSeconds(match);
+  let energy = player.energy;
+  return () => {
+    const now = elapsedSeconds(match);
+    if (now !== seconds) {
+      seconds = now;
+      time.textContent = clock(now);
+    }
+    const level = Math.round(player.energy);
+    if (energy !== level) {
+      energy = level;
+      setEnergy(energy, player.capacity);
+    }
+  };
 }

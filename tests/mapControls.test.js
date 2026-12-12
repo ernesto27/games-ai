@@ -1,9 +1,11 @@
 import { expect, test } from 'vitest';
-import { direction, move } from '../src/mapControls.js';
+import { move } from '../src/simulation.js';
+import { direction } from '../src/mapControls.js';
 
-test('arrows and WASD share one normalized direction', () => {
+test('arrows and WASD share the same axes', () => {
   const diagonal = direction(new Set(['ArrowUp', 'KeyD', 'KeyW']));
-  expect(Math.hypot(diagonal.x, diagonal.y)).toBeCloseTo(1);
+  const next = move({ x: 0, y: 34 }, diagonal, 1);
+  expect(Math.hypot(next.x, next.y - 34)).toBeCloseTo(9);
   expect(diagonal.x).toBe(-diagonal.y);
   expect(direction(new Set(['ArrowLeft', 'KeyD']))).toEqual({ x: 0, y: 0 });
   expect(direction(new Set(['KeyS', 'ArrowDown']))).toEqual({ x: 0, y: 1 });

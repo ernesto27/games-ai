@@ -105,3 +105,49 @@ test('stop sequence settles on the last frame and can be replayed', async ({ pag
   await page.getByLabel('Sequence').selectOption('run');
   await expect(frame).toHaveValue('0');
 });
+
+test('player match clock runs and energy follows tactical movement', async ({ page }) => {
+  await page.goto('/?scene=player');
+  await expect(page.getByRole('status')).toContainText('Canvas ready');
+  const time = page.locator('#clock');
+  const initial = await time.innerText();
+  const energy = async () => Number(await page.getByRole('meter').getAttribute('aria-valuenow'));
+  const before = await energy();
+  await page.keyboard.down('ArrowRight');
+  await expect.poll(energy).toBeLessThan(before);
+  await expect(time).not.toHaveText(initial);
+  await page.keyboard.up('ArrowRight');
+  const after = await energy();
+  await expect.poll(energy).toBeGreaterThan(after);
+});
+
+test('numbered teams shift together and possession stays distinct from control', async ({
+  page,
+}) => {
+  await page.goto('/?scene=player');
+  await expect(page.getByRole('status')).toContainText('Canvas ready');
+  const dots = page.locator('#players circle');
+  const xs = () =>
+    dots.evaluateAll((nodes) => nodes.map((node) => Number(node.getAttribute('cx'))));
+  await expect(dots).toHaveCount(22);
+  await expect(page.locator('#players text')).toHaveCount(22);
+  await expect(page.locator('.owner text')).toHaveText('17');
+  const initial = await xs();
+  await page.keyboard.down('d');
+  await expect.poll(async () => (await xs()).every((x, i) => x > initial[i])).toBe(true);
+  await page.keyboard.up('d');
+  await page.getByRole('button', { name: 'Debug' }).click();
+  await expect(page.locator('#displacement')).toHaveAttribute('d', /^M/);
+  const select = page.getByRole('combobox', { name: 'Give ball to' });
+  for (const team of ['VIO #6', 'BAY #3', 'BAY #17']) {
+    await select.selectOption({ label: team });
+    await expect(page.locator('.owner text')).toHaveText(team.split('#')[1]);
+    const owner = page.locator('.owner circle');
+    expect(Number(await page.locator('#map-ball').getAttribute('cx'))).toBeCloseTo(
+      Number(await owner.getAttribute('cx')) + 2.5,
+    );
+    await expect(page.locator('#controlled')).toHaveAttribute('fill', '#ffbb28');
+  }
+  await page.getByRole('button', { name: 'Debug' }).click();
+  await expect(page.locator('#displacement')).not.toHaveAttribute('d', /^M/);
+});

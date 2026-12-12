@@ -1,6 +1,6 @@
 # Development roadmap — Cinematic Football RPG
 
-**Phase 5 in progress** · Keyboard movement on the tactical map
+**Phase 7 complete** · Phase 5 command, pause and gamepad controls remain open · **Next approval** Before Phase 8
 
 Run `npm ci` and `npm run dev` with Node 22.20 or later in the Node 22 series. Use Debug to inspect FPS, frame time and scene. For browser tests, install Chromium with `npx playwright install chromium`.
 
@@ -156,40 +156,48 @@ Releasing the keys stops map movement. The close-up keeps running.
 
 ## Phase 6 — Football simulation
 
-- [ ] 6.1 Define pitch coordinate system
-- [ ] 6.2 Define player data model
-- [ ] 6.3 Define team data model
-- [ ] 6.4 Define ball data model
-- [ ] 6.5 Define match state
-- [ ] 6.6 Implement fixed simulation timestep
-- [ ] 6.7 Implement player movement
-- [ ] 6.8 Enforce pitch boundaries
-- [ ] 6.9 Track ball possession
-- [ ] 6.10 Implement match clock
-- [ ] 6.11 Implement energy consumption
-- [ ] 6.12 Implement energy recovery
-- [ ] 6.13 Implement seeded random generator
-- [ ] 6.14 Emit simulation events
-- [ ] 6.15 Create simulation snapshots
+- [x] 6.1 Define pitch coordinate system
+- [x] 6.2 Define player data model
+- [x] 6.3 Define team data model
+- [x] 6.4 Define ball data model
+- [x] 6.5 Define match state
+- [x] 6.6 Implement fixed simulation timestep
+- [x] 6.7 Implement player movement
+- [x] 6.8 Enforce pitch boundaries
+- [x] 6.9 Track ball possession
+- [x] 6.10 Implement match clock
+- [x] 6.11 Implement energy consumption
+- [x] 6.12 Implement energy recovery
+- [x] 6.13 Implement seeded random generator
+- [x] 6.14 Emit simulation events
+- [x] 6.15 Create simulation snapshots
 
-**Checkpoint 6** — Identical inputs and seeds produce identical match results.
+**Checkpoint 6 passed** — Verified identical snapshots and ordered events at
+30, 60 and 144 FPS. Both player previews run a 60 Hz match from the existing
+second-half starting state. Hold an arrow key to spend energy and release to
+recover. The clock advances independently of movement. Other players remain in
+their starting positions until Phase 7.
 
 ## Phase 7 — Tactical map
 
-- [ ] 7.1 Render home markers
-- [ ] 7.2 Render away markers
-- [ ] 7.3 Display player numbers
-- [ ] 7.4 Highlight controlled player
-- [ ] 7.5 Show ball position
-- [ ] 7.6 Transform pitch coordinates into map coordinates
-- [ ] 7.7 Synchronize player movement
-- [ ] 7.8 Define basic formations
-- [ ] 7.9 Implement initial teammate movement
-- [ ] 7.10 Implement initial opponent movement
-- [ ] 7.11 Reflect possession changes
-- [ ] 7.12 Add debug visualization
+- [x] 7.1 Render home markers
+- [x] 7.2 Render away markers
+- [x] 7.3 Display player numbers
+- [x] 7.4 Highlight controlled player
+- [x] 7.5 Show ball position
+- [x] 7.6 Transform pitch coordinates into map coordinates
+- [x] 7.7 Synchronize player movement
+- [x] 7.8 Define basic formations
+- [x] 7.9 Implement initial teammate movement
+- [x] 7.10 Implement initial opponent movement
+- [x] 7.11 Reflect possession changes
+- [x] 7.12 Add debug visualization
 
-**Checkpoint 7** — All 22 players and the ball match the simulation throughout movement and possession changes.
+**Checkpoint 7 passed** — Open `/?scene=player` and move with WASD or arrows.
+Both 4-3-3 formations shift with the ball. Gold marks keyboard control and a
+white outline marks possession. Enable Debug to see displacement from starting
+positions and use Give ball to for test transfers. Verified all 22 markers,
+corner and centre projection, and transfers across both teams in Chromium.
 
 ## Phase 8 — Encounters and command system
 

@@ -133,7 +133,22 @@ section {
   background: #090f21df;
   padding: 6px 10px;
   font: 12px monospace;
-  pointer-events: none;
+}
+#ball-tools:not([hidden]) {
+  display: block;
+  margin-top: 5px;
+}
+#players text {
+  font:
+    bold 4px Arial,
+    sans-serif;
+  text-anchor: middle;
+  fill: #0c1636;
+  stroke: none;
+}
+#players .owner circle {
+  stroke: white;
+  stroke-width: 0.85;
 }
 footer {
   display: flex;
@@ -176,5 +191,17 @@ main:has(#player-tools:not([hidden])) {
   }
   #player-tools span {
     flex-basis: 100%;
+  }
+}
+
+@container (max-width: 600px) {
+  #debug {
+    max-width: 32cqw;
+    padding: 4px;
+    font-size: 10px;
+  }
+  #recipient {
+    display: block;
+    font-size: 12px;
   }
 }

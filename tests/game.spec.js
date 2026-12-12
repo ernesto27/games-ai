@@ -130,3 +130,46 @@ test('missing cloud leaves the stadium retryable', async ({ page }) => {
   await page.getByRole('button', { name: 'Retry' }).click();
   await expect(page.getByRole('button', { name: 'Run' })).toBeVisible();
 });
+
+test('map redraw projects corners and centre onto the pitch without duplicate markers', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await expect(page.getByRole('status')).toContainText('Canvas ready');
+  const positions = await page.evaluate(async () => {
+    const hudPath = '/src/hud.js';
+    const simPath = '/src/simulation.js';
+    const matchPath = '/src/match.js';
+    const { drawFormation } = await import(hudPath);
+    const { createMatch } = await import(simPath);
+    const { preview } = await import(matchPath);
+    const match = createMatch(preview);
+    const render = drawFormation(match);
+    const rect = globalThis.document.querySelector('.pitch > g > rect')?.getBoundingClientRect();
+    const dot = globalThis.document.querySelector('#controlled');
+    if (!rect || !dot) throw new Error('Missing tactical pitch');
+    return [
+      [0, 0],
+      [105, 0],
+      [0, 68],
+      [105, 68],
+      [52.5, 34],
+    ].map(([x, y]) => {
+      Object.assign(match.players[match.controlledId], { x, y });
+      render();
+      const box = dot.getBoundingClientRect();
+      return [
+        Math.round(((box.x + box.width / 2 - rect.x) / rect.width) * 1050) / 10,
+        Math.round(((box.y + box.height / 2 - rect.y) / rect.height) * 68),
+      ];
+    });
+  });
+  expect(positions).toEqual([
+    [0, 0],
+    [105, 0],
+    [0, 68],
+    [105, 68],
+    [52.5, 34],
+  ]);
+  await expect(page.locator('#players circle')).toHaveCount(22);
+});

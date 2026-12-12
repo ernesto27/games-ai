@@ -11,7 +11,8 @@ Open `/?scene=environment` for the [Phase 2](PLAN.md#phase-2--stadium-and-enviro
 stadium or `/?scene=player` for the [Phase 3](PLAN.md#phase-3--player-artwork-and-animation)
 player. Run and Stop apply only to the environment preview. Both player previews
 run continuously toward the camera. Arrow keys and WASD move the highlighted
-marker and ball on the map independently. Other markers, clock and score stay fixed.
+marker on the map. The ball follows its owner. The match clock and energy meter update live.
+Both formations shift with the ball. The score remains fixed.
 
 | File | Responsibility |
 | --- | --- |
@@ -19,7 +20,8 @@ marker and ball on the map independently. Other markers, clock and score stay fi
 | [src/layout.css](src/layout.css) | Responsive 8:7 stage, typography, meter and canvas sizing |
 | [src/main.js](src/main.js) | Startup, asset imports, Phaser configuration, `Pitch` scene, retry and diagnostics |
 | [src/preview.js](src/preview.js) | Continuous front-facing player animation, environment controls and scene update lifecycle |
-| [src/mapControls.js](src/mapControls.js) | Held keys, normalized movement, pitch bounds and focus loss |
+| [src/mapControls.js](src/mapControls.js) | Held keys, input axes and focus loss |
+| [src/simulation.js](src/simulation.js) | Match state, fixed ticks, movement, possession, energy, clock, events and snapshots |
 | [src/environment.js](src/environment.js) | Cloud parallax, grass projection and scene texture lifetime |
 | [src/kits.js](src/kits.js) | Player, kit colours and stride length shared by the stadium and character sheet |
 | [src/gait.js](src/gait.js) | Pure stride, joint positions, idle breathing and contact timing |
@@ -29,13 +31,13 @@ marker and ball on the map independently. Other markers, clock and score stay fi
 | [src/sheet.js](src/sheet.js) | Character references and frame inspection in [sheet.html](sheet.html) |
 | [src/stadium.js](src/stadium.js) | One-time drawing of stands, spectators, flags, floodlights and boards |
 | [src/scroll.js](src/scroll.js) | Browser-independent preview speed and distance calculation |
-| [src/hud.js](src/hud.js) | DOM updates, accessible energy meter and SVG formation and controlled marker updates |
+| [src/hud.js](src/hud.js) | DOM updates, accessible energy meter and numbered SVG markers, ball and formation debug lines |
 | [src/match.js](src/match.js) | Preview data, elapsed-time formatting and energy clamping |
 | [src/metrics.js](src/metrics.js) | Pure formatting of loading progress and frame diagnostics |
 
-On startup, `main.js` passes `preview` to `renderHud` and calls `drawFormation` once.
-The formation has its own static coordinates. Calling it again appends another 22
-markers. Neither source of preview data should become mutable live match state.
+On startup, `main.js` creates a match from the preview and selected kit.
+`drawFormation` replaces the SVG markers from that state. Only player previews
+start a simulation runner. The static preview and stadium retain their initial HUD.
 
 The scene loads either the Rivera illustration or the sky and cloud images.
 It reports readiness after its first render.
@@ -56,8 +58,7 @@ Each grass row samples a repeating eight-metre strip using a precomputed depth
 and width. Randomness affects only decoration generated at scene creation.
 
 The renderer skips updates at rest. On shutdown it removes its controls, update
-listener and canvas textures. When match movement exists, replace the preview
-distance source with simulation movement. Keep projection in the renderer.
+listener and canvas textures. Camera travel stays independent of tactical movement.
 
 ## Player animation
 
@@ -86,42 +87,37 @@ rolls for the rest of the step and settles as the player slows.
 behind or in front of the body according to depth. The sheet's Stop sequence
 samples the same braking curve as the stadium.
 
-This is a controlled dribble preview. Once the match simulation owns possession
-and ball position, it should supply the ball's movement to the renderer.
+The dribble is a visual cycle shown in the player preview only while the controlled player has possession. Tactical possession and the match ball position
+belong to the simulation. The map offsets the ball icon for readability.
 
-## When gameplay arrives
+## Football simulation
 
-Introduce each boundary with the feature that needs it. Keep the current flat
-module layout while responsibilities remain small.
+Coordinates are metres from the top left. Positive x moves right and positive y
+moves down. The 22 players have stable array IDs, team membership and positions.
+Each player has a 4-3-3 starting position. After ball updates, off-ball players
+outside keyboard control move up to 4 m/s toward their starting positions shifted
+by the ball’s displacement from midfield. Keepers shift less. Automated movement
+pauses for loose balls. Movement events and energy apply to keyboard control.
 
-```text
-keyboard / gamepad / AI
-          |
-          v
-   commands for a tick
-          |
-          v
-   match simulation (60 Hz)
-          |
-          +-- latest state --> Phaser scene, HUD and tactical map
-          +-- events -------> one-shot effects and audio
-```
+The SVG uses one unit per metre. `drawFormation` builds the numbered markers once
+and returns a frame update that moves them in place. Debug draws dashed lines
+from starting positions. In player previews, Give ball to places a loose ball at
+the selected player for the next simulation tick to resolve.
 
-- **Input** translates device state into gameplay commands. AI can issue the same
-  commands. Clear held input on focus loss.
-- **Runtime** owns the active match and schedules updates. Accumulate elapsed time
-  and advance in fixed 1/60-second steps. Render the latest result once per frame.
-  Discard paused time on resume to prevent a jump in the match clock.
-- **Simulation** owns player and ball positions, possession, energy, score, clock
-  and action outcomes. Use pitch metres, tick-indexed commands and seeded randomness.
-  Keep Phaser, DOM APIs, wall time and unseeded randomness out of this code.
-- **Views** treat match data as read-only. Project positions into scene or SVG
-  coordinates at the display boundary. Replace the static formation with markers
-  keyed by player ID and update them in place. Derive the highlight from the
-  controlled player ID.
-- **Effects** consume events once, including events from intermediate ticks when
-  several steps run before a frame. A goal animation can replay without adding
-  another goal. The scoreboard always reads the score from match state.
+A possessed ball follows its owner. A loose ball goes to the closest player within
+one metre. Equal distances use the seeded generator stored in the match.
+
+`createRunner` accumulates elapsed milliseconds and reads input once per 60 Hz
+tick. It normalizes diagonals and clamps movement to the 105 × 68 pitch. Maximum
+speed is 9 m/s. Actual movement costs two energy points per second. Stationary
+players under keyboard control regain one per second. Zero energy emits an event
+and leaves movement available. The clock counts whole seconds from the initial
+match time.
+
+Each call returns movement, energy threshold and possession events in tick order.
+The HUD reads the latest state once per frame. A snapshot copies match data at
+a tick boundary, including random state. It excludes pending frame time and device
+state. See [simulation tests](tests/simulation.test.js) for replay examples.
 
 ## Where changes belong
 

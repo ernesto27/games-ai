@@ -3,14 +3,13 @@ import { advance, topSpeed } from './scroll.js';
 import { createEnvironment } from './environment.js';
 import { gait } from './gait.js';
 import { drawPlayer } from './player.js';
-import { controlMap } from './mapControls.js';
-import { element, kickoff, renderMapPosition } from './hud.js';
+import { element } from './hud.js';
 
 /** @typedef {ReturnType<typeof import('./kits.js').selectKit>} Kit */
-/** @param {import('phaser').Scene} scene @param {Kit} kit */
-function createPlayer(scene, kit) {
+/** @typedef {ReturnType<typeof import('./simulation.js').createMatch>} Match */
+/** @param {import('phaser').Scene} scene @param {Kit} kit @param {Match} match */
+function createPlayer(scene, kit, match) {
   const tools = element('player-tools');
-  controlMap(scene, kickoff, renderMapPosition);
   tools.hidden = false;
   const texture = scene.textures.createCanvas('player', 580, 592);
   if (!texture) throw new Error('Could not create player texture');
@@ -33,15 +32,15 @@ function createPlayer(scene, kit) {
       pose,
       seconds % 3.8 > 3.68 ? 'Blink' : speed > 5 ? 'Calling' : 'Focused',
       kit,
-      dribble(pose, metres),
+      match.ball.ownerId === match.controlledId ? dribble(pose, metres) : undefined,
     );
   };
 }
 
-/** @param {import('phaser').Scene} scene @param {HTMLButtonElement} control @param {Kit|null} kit */
-export function startPreview(scene, control, kit) {
+/** @param {import('phaser').Scene} scene @param {HTMLButtonElement} control @param {Kit|null} kit @param {Match} match */
+export function startPreview(scene, control, kit, match) {
   const scroll = createEnvironment(scene);
-  const player = kit ? createPlayer(scene, kit) : null;
+  const player = kit ? createPlayer(scene, kit, match) : null;
   let speed = kit ? topSpeed : 0;
   let metres = 0;
   let running = !!kit;
