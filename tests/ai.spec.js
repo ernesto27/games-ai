@@ -23,3 +23,22 @@ test('watch a River AI match through full time and restart', async ({ page }) =>
   await expect(page.getByLabel('Away AI')).toHaveValue('hard');
   expect(errors).toEqual([]);
 });
+
+test('a tied knockout shows the shootout separately from the match score on a phone', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/?scene=ai');
+  await page.getByLabel('Format').selectOption('knockout');
+  await page.waitForURL(/format=knockout/);
+  await page.getByRole('combobox', { name: 'Speed' }).selectOption('60');
+  await expect(page.locator('#verdict')).toHaveText('BAY win · 4 – 3 on penalties', {
+    timeout: 15000,
+  });
+  await expect(page.locator('#clock')).toHaveText('120:00');
+  await expect(page.locator('#score')).toHaveText('1 – 1');
+  await expect(page.getByRole('table')).toBeInViewport();
+  await page.getByText('Match events').click();
+  await expect(page.locator('#events')).toContainText('45′ BAY');
+  expect(await page.locator('html').evaluate((el) => el.scrollWidth)).toBeLessThanOrEqual(390);
+});

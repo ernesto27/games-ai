@@ -1,12 +1,15 @@
+import { specials, techniqueIssue } from './techniques.js';
 import { passTargets, resolveAction } from './actions.js';
 /** @typedef {ReturnType<typeof import('./simulation.js').createMatch>} Match */
 /** @typedef {{defenderIds: number[], manual: boolean}} Encounter */
 
-/** @type {ReadonlyArray<{name:import('./actions.js').Action,cost:number}>} */
+/** @typedef {{name:import('./actions.js').Action,cost:number}|import('./techniques.js').Special} Command */
+/** @type {ReadonlyArray<Command>} */
 export const commands = [
   { name: 'Dribble', cost: 6 },
   { name: 'Pass', cost: 4 },
   { name: 'Shoot', cost: 12 },
+  ...specials,
 ];
 
 export const contactMetres = 4;
@@ -49,14 +52,25 @@ export function finishEncounter(match, choice, targetId) {
     )
       return false;
     let target = player;
-    if (choice.name === 'Pass') {
+    const special = 'title' in choice ? choice : undefined;
+    if (choice.name === 'Pass' || (special && 'partnerCost' in special)) {
       const receivers = passTargets(match);
       const receiver =
-        targetId === undefined ? receivers[0] : receivers.find((p) => p.id === targetId);
+        targetId === undefined && choice.name === 'Pass'
+          ? receivers[0]
+          : receivers.find((p) => p.id === targetId);
       if (!receiver) return false;
       target = receiver;
     }
-    match.lastAction = resolveAction(match, choice.name, match.encounter.defenderIds, target);
+    if (special && techniqueIssue(player, special, target)) return false;
+    match.lastAction = resolveAction(
+      match,
+      choice.name,
+      match.encounter.defenderIds,
+      target,
+      special,
+    );
+    if (special && 'partnerCost' in special) target.energy -= special.partnerCost;
     player.energy -= choice.cost;
   }
   match.encounter = null;

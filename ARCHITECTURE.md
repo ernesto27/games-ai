@@ -21,14 +21,16 @@ Both formations shift with the ball. The scoreboard reveals goals when playback 
 | [src/main.js](src/main.js) | Startup, asset imports, Phaser configuration, `Pitch` scene, retry and diagnostics |
 | [src/preview.js](src/preview.js) | Movement-driven player animation, environment controls and scene update lifecycle |
 | [src/mapControls.js](src/mapControls.js) | Held keys, input axes and focus loss |
-| [src/actions.js](src/actions.js) | Receiver selection, contested actions, possession outcomes and scoring |
+| [src/actions.js](src/actions.js) | Receiver selection, contested actions, defensive counters, possession outcomes and scoring |
+| [src/techniques.js](src/techniques.js) | Special moves, rating bonuses, costs, position and partner requirements |
 | [src/encounters.js](src/encounters.js) | Opponent proximity, repeat contact, possession checks, command costs and confirmation |
 | [src/director.js](src/director.js) | Converts a resolved play to timed clips and advances the playback clock |
 | [src/cinema.js](src/cinema.js) | Phaser overlay texture, speed and skip controls, and shutdown cleanup |
 | [src/cinematicArt.js](src/cinematicArt.js) | Draws each camera view, player poses, ball flight and effects |
 | [src/commandMenu.js](src/commandMenu.js) | Player preview dialog, keyboard navigation, command button and cancellation |
 | [src/ai.js](src/ai.js) | Team tactics, movement targets, command selection and difficulty |
-| [src/spectator.js](src/spectator.js) | Playback speed, tactical display and AI match controls |
+| [src/competition.js](src/competition.js) | Period boundaries, restarts, substitutions, shootout and winner |
+| [src/spectator.js](src/spectator.js) | Format and speed controls, tactical display, event log and final scorecard |
 | [src/simulation.js](src/simulation.js) | Match state, fixed ticks, movement, possession, energy, clock, events and snapshots |
 | [src/environment.js](src/environment.js) | Cloud parallax, grass projection and scene texture lifetime |
 | [src/kits.js](src/kits.js) | Player, kit colours and stride length shared by the stadium and character sheet |
@@ -164,10 +166,48 @@ goal, energy, pressure and passing lanes. It submits a command directly to
 `finishEncounter`, using the same costs and outcomes as player mode. The
 spectator counts attempts and displays the latest outcome without cutscenes.
 
-One simulation second advances the clock by 30 seconds. At 90 minutes the
-runner freezes the match. The half label changes at 45 minutes without an
-interval. Goals still return possession to the opposing keeper. See the
-[AI tests](tests/ai.test.js) and [spectator test](tests/ai.spec.js).
+## Complete matches
+
+Open `/?scene=ai` for regulation or `/?scene=ai&format=knockout` for a knockout.
+Changing format or difficulty starts a fresh match. Playback speed changes how
+many ticks the runner processes per frame. One second of open play advances the
+clock by 30 match seconds. During a stoppage, only the countdown advances.
+
+```text
+Kickoff → first half → halftime → away kickoff → second half
+                                                     ↓
+                                         90 minutes, tied knockout?
+                                             no ↙          ↘ yes
+                                           result       2 × 15 minutes
+                                                             ↓
+                                                still tied → shootout
+```
+
+The match snapshot includes the stoppage, restart team, countdown, statistics
+and event log alongside the AI state. The runner checks the stoppage before
+requesting movement or a decision. After a new action, `afterPlay` checks the
+period boundary and awards restarts. The clock stops at 45, 90, 105 and 120
+minutes when those boundaries apply. At halftime and before extra time each
+team replaces its most tired outfield player. The new shirt takes the same
+formation slot and role at full energy. Both teams keep their map orientation.
+
+For example, if BAY scores, the action has already incremented the score.
+The competition records the goal, resets the formation and gives VIO the
+centre spot. After one simulation second the restart passes to the nearest
+outfield teammate. Each restart clears old movement targets. Because actions
+resolve instantly, seeded outcomes model fouls and deflections. A deflected
+pass over the touchline gives the other side a throw-in. A defender's block
+over their goal line gives a corner. A wide shot gives a goal kick. Fouls
+give a free kick or a penalty inside the defending team's penalty area.
+
+A shootout uses separate kick histories. It can end early when one side cannot
+catch up in five kicks. If still level after five each, teams take pairs until
+one leads. The final report reads the winner, shot and pass attempts, restarts,
+substitutions and possession share from the frozen state. Possession excludes
+loose balls and stoppages. Expand Match events for individual plays.
+
+See the [competition tests](tests/competition.test.js), [AI tests](tests/ai.test.js)
+and [spectator tests](tests/ai.spec.js).
 
 ## Encounters and commands
 
@@ -214,8 +254,53 @@ outright and one at or above 0.95 loses outright. Otherwise a margin under
 
 Control stays with the featured player. New attack resets positions and possession
 while preserving score, seed, clock and energy. This preview control lets you
-play successive attacks before team AI and match restarts arrive. See the
+play successive attacks independently of the spectator match. See the
 [action tests](tests/actions.test.js) for seeded outcomes and balance checks.
+
+## Special techniques
+
+Open `/?scene=player&kit=river`, press C and leave midfielder #7 selected.
+Choose Twin Arc. On a fresh match the keeper answers with Sky Wall and saves.
+The pass selector also chooses a partner. Changing it recalculates availability.
+
+```text
+Choose Twin Arc with #7 → validate possession, role, distance and energy
+                            ↓
+                 Resolve blocks → keeper if reached
+                            ↓
+                Commit result and energy charges
+                            ↓
+             Show setup → shot → counter → outcome
+```
+
+The menu uses `techniqueIssue` as a read-only eligibility check.
+`finishEncounter` repeats validation before changing the match. A rejected
+choice leaves the encounter open, preserving energy and random state. For
+Twin Arc, the forward spends 30 energy and the midfielder spends 10. The
+partner must be on the same team within 25 metres. The setup and shot form
+a single action with one set of contests. The setup adds no extra pass attempt.
+
+| Move | Eligible player | Energy | Rating bonus |
+| --- | --- | ---: | ---: |
+| Ghost Step | Outfield ball carrier | 16 | +22 dribble |
+| Laser Thread | Outfield passer | 12 | +16 pass |
+| Comet Drive | Forward | 24 | +23 shoot |
+| Twin Arc | Forward and nearby midfielder | 30 + 10 | +36 shoot |
+| Iron Slide | First eligible outfield tackler facing Ghost Step | 10 | +11 tackle |
+| Sky Wall | Keeper facing a special shot | 14 | +12 save |
+
+`resolveAction` applies the bonus only to the current contest. A counter
+costs energy when attempted, including a failed attempt. A shot blocked before
+reaching the keeper costs the keeper nothing. The result stores technique names,
+the partner ID and the countering player's ID so `sequence` can order the
+clips. Skipping or changing speed leaves all charges and outcomes intact.
+
+Enable Specials in spectator mode or open `/?scene=ai&specials=on`.
+Both teams consider techniques when shooting or under pressure with at least
+40 energy. A forward prefers an eligible partner for Twin Arc. Match events
+records the techniques and outcomes. Disabling Specials restores the standard
+match sequence. See the [technique tests](tests/techniques.test.js) and
+[browser tests](tests/techniques.spec.js).
 
 ## Cinematic playback
 

@@ -5,7 +5,7 @@ import { createMatch, createRunner, elapsedSeconds, snapshot } from '../src/simu
 test('two teams finish without input and do not run past full time', () => {
   const match = createMatch(preview, 42, 'normal');
   const run = createRunner(match);
-  run(200000, () => {
+  run(300000, () => {
     throw new Error('AI requested keyboard input');
   });
   expect(elapsedSeconds(match)).toBe(90 * 60);
@@ -20,9 +20,9 @@ for (const level of /** @type {const} */ (['easy', 'normal', 'hard'])) {
   test(`both teams play and replay deterministically on ${level}`, () => {
     const match = createMatch(preview, 1, level);
     const replay = snapshot(match);
-    createRunner(match)(180000);
+    createRunner(match)(300000);
     const run = createRunner(replay);
-    for (let i = 0; i < 900; i++) run(200);
+    for (let i = 0; i < 1500; i++) run(200);
     expect(match.ai?.finished).toBe(true);
     expect(replay).toEqual(match);
     for (const side of /** @type {const} */ (['home', 'away'])) {
@@ -37,8 +37,16 @@ for (const level of /** @type {const} */ (['easy', 'normal', 'hard'])) {
   });
 }
 
+/** Start tactical scenarios in open play, outside the kickoff pause.
+ * @param {number} seed */
+function openPlay(seed) {
+  const match = createMatch(preview, seed, 'normal');
+  if (match.ai) match.ai.stop = null;
+  return match;
+}
+
 test('a keeper collects a nearby loose ball and distributes it', () => {
-  const match = createMatch(preview, 9, 'normal');
+  const match = openPlay(9);
   match.ball = { x: 8, y: 34, ownerId: null };
   const run = createRunner(match);
   run(500);
@@ -49,7 +57,7 @@ test('a keeper collects a nearby loose ball and distributes it', () => {
 });
 
 test('tired players recover while a fresh teammate presses', () => {
-  const match = createMatch(preview, 7, 'normal');
+  const match = openPlay(7);
   const tired = match.players[20];
   tired.energy = 10;
   match.players[17].x = 60;
@@ -60,7 +68,7 @@ test('tired players recover while a fresh teammate presses', () => {
 });
 
 test('teams chase a deficit and protect a lead in the final third', () => {
-  const match = createMatch(preview, 9, 'normal');
+  const match = openPlay(9);
   match.tick = 60 * 60 * 2;
   const behind = snapshot(match);
   const ahead = snapshot(match);

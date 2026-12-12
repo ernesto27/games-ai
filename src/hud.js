@@ -53,7 +53,7 @@ export function drawFormation(match) {
     label.setAttribute('dy', '0.36em');
     marker.append(dot, label);
     group.append(marker);
-    return { marker, dot, label, lastX: NaN, lastY: NaN };
+    return { marker, dot, label, number, lastX: NaN, lastY: NaN };
   });
   if (!match.ai) group.append(markers[match.controlledId].marker);
   /** @type {number|null} */
@@ -73,6 +73,10 @@ export function drawFormation(match) {
     let path = '';
     for (const player of match.players) {
       const m = markers[player.id];
+      if (m.number !== player.number) {
+        m.number = player.number;
+        m.label.textContent = String(player.number);
+      }
       if (m.lastX !== player.x || m.lastY !== player.y) {
         m.lastX = player.x;
         m.lastY = player.y;
@@ -128,7 +132,8 @@ export function liveHud(match) {
         const recoveryId = action.outcome === 'Loose ball' ? owner : null;
         const actor = match.players[recoveryId ?? action.playerId];
         const team = actor.team === 'home' ? match.home : match.away;
-        outcome.textContent = `${action.critical ? 'Critical · ' : ''}${recoveryId !== null ? 'Recovered' : action.outcome} · ${team.name} #${actor.number}`;
+        const moves = [action.technique, action.counter?.title].filter(Boolean).join(' vs ');
+        outcome.textContent = `${moves ? moves + ' · ' : ''}${action.critical ? 'Critical · ' : ''}${recoveryId !== null ? 'Recovered' : action.outcome} · ${team.name} #${actor.number}`;
         restart.hidden = match.ball.ownerId === match.controlledId;
       }
     }

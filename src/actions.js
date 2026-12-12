@@ -1,10 +1,11 @@
+import { slide, wall } from './techniques.js';
 import { pitch, random } from './match.js';
 
 /** @typedef {ReturnType<typeof import('./simulation.js').createMatch>} Match */
 /** @typedef {Match['players'][number]} Player */
 /** @typedef {'Dribble'|'Pass'|'Shoot'} Action */
-/** @typedef {'Beat tackle'|'Kept possession'|'Tackled'|'Pass complete'|'Intercepted'|'Blocked'|'Saved'|'Goal'|'Loose ball'} Outcome */
-/** @typedef {{action:Action, outcome:Outcome, playerId:number, faced:number[], critical:boolean}} ActionResult */
+/** @typedef {'Beat tackle'|'Kept possession'|'Tackled'|'Pass complete'|'Intercepted'|'Blocked'|'Saved'|'Wide'|'Goal'|'Loose ball'} Outcome */
+/** @typedef {{action:Action, outcome:Outcome, playerId:number, faced:number[], critical:boolean, technique?:import('./techniques.js').Special['title'], partnerId?:number, counter?:import('./techniques.js').Counter}} ActionResult */
 
 /** @param {Match} match */
 export function passTargets({ players, controlledId }) {
@@ -53,8 +54,8 @@ function contest(match, attack, defence) {
 }
 
 /** Resolve one validated command, stopping at the first lost challenge.
- * @param {Match} match @param {Action} action @param {number[]} defenderIds @param {Player} target @returns {ActionResult} */
-export function resolveAction(match, action, defenderIds, target) {
+ * @param {Match} match @param {Action} action @param {number[]} defenderIds @param {Player} target @param {import('./techniques.js').Special} [special] @returns {ActionResult} */
+export function resolveAction(match, action, defenderIds, target, special) {
   const { players, controlledId } = match;
   const carrier = players[controlledId];
   const opponents = players.filter((p) => p.team !== carrier.team);
@@ -62,6 +63,21 @@ export function resolveAction(match, action, defenderIds, target) {
   /** @type {number[]} */
   const faced = [];
   let critical = false;
+  const bonus = special?.bonus ?? 0;
+  /** @type {Pick<ActionResult,'technique'|'partnerId'|'counter'>} */
+  const moves = {};
+  if (special) {
+    moves.technique = special.title;
+    if ('partnerCost' in special) moves.partnerId = target.id;
+  }
+  // Only a player actually reached in the contest can spend energy on a counter.
+  /** @param {Player} player @param {typeof slide|typeof wall} move */
+  function counter(player, move) {
+    if (!special || moves.counter || player.energy < move.cost) return 0;
+    player.energy -= move.cost;
+    moves.counter = { title: move.title, playerId: player.id };
+    return move.bonus;
+  }
   /** @param {Outcome} outcome @param {Player} player @returns {ActionResult} */
   function result(outcome, player) {
     if (outcome === 'Loose ball') {
@@ -73,7 +89,7 @@ export function resolveAction(match, action, defenderIds, target) {
       };
       match.engaged.clear();
     } else giveBall(match, player);
-    return { action, outcome, playerId: player.id, faced, critical };
+    return { action, outcome, playerId: player.id, faced, critical, ...moves };
   }
 
   if (action === 'Dribble') {
@@ -82,7 +98,11 @@ export function resolveAction(match, action, defenderIds, target) {
       .sort((a, b) => distance(carrier, a) - distance(carrier, b));
     for (const defender of defenders) {
       faced.push(defender.id);
-      const duel = contest(match, carrier.skills.dribble, defender.skills.tackle);
+      const duel = contest(
+        match,
+        carrier.skills.dribble + bonus,
+        defender.skills.tackle + (defender.role === 'keeper' ? 0 : counter(defender, slide)),
+      );
       critical ||= duel.critical;
       if (duel.loose) return result('Loose ball', defender);
       if (!duel.won) return result('Tackled', defender);
@@ -96,8 +116,8 @@ export function resolveAction(match, action, defenderIds, target) {
     if (!pass && opponent.role === 'keeper') continue;
     faced.push(opponent.id);
     const duel = pass
-      ? contest(match, carrier.skills.pass, opponent.skills.intercept)
-      : contest(match, carrier.skills.shoot, opponent.skills.block);
+      ? contest(match, carrier.skills.pass + bonus, opponent.skills.intercept)
+      : contest(match, carrier.skills.shoot + bonus, opponent.skills.block);
     critical ||= duel.critical;
     if (duel.loose) return result('Loose ball', opponent);
     if (!duel.won) return result(pass ? 'Intercepted' : 'Blocked', opponent);
@@ -108,13 +128,17 @@ export function resolveAction(match, action, defenderIds, target) {
   if (!keeper) throw new Error('Missing opposing goalkeeper');
   faced.push(keeper.id);
   const distancePenalty = Math.max(0, distance(carrier, goal) - 12) * 1.3;
-  const save = contest(match, carrier.skills.shoot - distancePenalty, keeper.skills.save);
+  const save = contest(
+    match,
+    carrier.skills.shoot + bonus - distancePenalty,
+    keeper.skills.save + counter(keeper, wall),
+  );
   critical ||= save.critical;
   if (save.loose) return result('Loose ball', keeper);
-  if (!save.won) return result('Saved', keeper);
+  if (!save.won) return result(match.ai && random(match) < 0.3 ? 'Wide' : 'Saved', keeper);
   const team = carrier.team === 'home' ? match.home : match.away;
   team.score++;
-  // The preview gives the keeper the next ball until kickoffs arrive in Phase 12.
+  // Practice resumes with the keeper. Competitive matches arrange a kickoff after scoring.
   giveBall(match, keeper);
-  return { action, outcome: 'Goal', playerId: carrier.id, faced, critical };
+  return { action, outcome: 'Goal', playerId: carrier.id, faced, critical, ...moves };
 }

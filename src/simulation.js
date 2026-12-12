@@ -1,4 +1,5 @@
 import { createAI, planPlay, clockScale } from './ai.js';
+import { advanceStop, afterPlay } from './competition.js';
 import { giveBall } from './actions.js';
 import { checkEncounter } from './encounters.js';
 import { energyLevel, pitch, random } from './match.js';
@@ -29,8 +30,8 @@ const opposition = formation.map(([x, y]) => [pitch.width - x, y]);
 // Leave space around the centre spot for the opening carrier.
 opposition[9] = [62, 37];
 
-/** @param {typeof import('./match.js').preview} initial @param {number} [seed] @param {import('./ai.js').Difficulty} [difficulty] */
-export function createMatch(initial, seed = 1, difficulty) {
+/** @param {typeof import('./match.js').preview} initial @param {number} [seed] @param {import('./ai.js').Difficulty} [difficulty] @param {boolean} [knockout] */
+export function createMatch(initial, seed = 1, difficulty, knockout = false) {
   const players = [...formation, ...opposition].map(([x, y], id) => {
     const number = (id % formation.length) + 1;
     const profile =
@@ -63,7 +64,7 @@ export function createMatch(initial, seed = 1, difficulty) {
     players,
     controlledId,
     ball,
-    ai: difficulty ? createAI(difficulty, ticksPerSecond) : null,
+    ai: difficulty ? createAI(difficulty, ticksPerSecond, knockout) : null,
     home: { ...initial.home, score: difficulty ? 0 : initial.home.score },
     away: { ...initial.away, score: difficulty ? 0 : initial.away.score },
     half: difficulty ? '1st' : initial.half,
@@ -176,20 +177,23 @@ function updateEnergy(player, spending, tick, events) {
 
 /** @param {Match} match @param {import('./ai.js').AI} ai @param {MatchEvent[]} events */
 function aiStep(match, ai, events) {
+  if (ai.stop) {
+    advanceStop(match, ai, ai.stop);
+    return;
+  }
   const tick = ++match.tick;
+  const carrier = match.ball.ownerId === null ? null : match.players[match.ball.ownerId];
+  if (carrier) ai[carrier.team === 'home' ? 'home' : 'away'].possessionTicks++;
+  const previous = match.lastAction;
   planPlay(match, ai);
+  afterPlay(match, ai, previous !== match.lastAction ? match.lastAction : null);
+  if (ai.finished || ai.stop) return;
   for (const p of match.players) {
     const target = ai.targets[p.id];
     approach(p, target.x, target.y, target.speed / ticksPerSecond);
     updateEnergy(p, p.moving && target.speed > 4, tick, events);
   }
   updateBall(match, events);
-  if (tick >= ai.fullTime / 2) match.half = '2nd';
-  if (tick >= ai.fullTime) {
-    ai.finished = true;
-    match.half = 'FT';
-    for (const player of match.players) player.moving = false;
-  }
 }
 
 /** @param {Match} match @param {Vector} input @param {MatchEvent[]} events */

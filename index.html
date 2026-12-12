@@ -68,6 +68,12 @@
             <g id="players" stroke="#0c1636" stroke-width=".65"></g>
             <circle id="map-ball" r="1.35" fill="white" stroke="#111830" stroke-width=".6" />
           </svg>
+          <div id="report" hidden>
+            <h2 id="verdict" aria-live="polite"></h2>
+            <table aria-label="Match statistics">
+              <tbody id="totals"></tbody>
+            </table>
+          </div>
         </section>
         <div id="playback" hidden>
           <button
@@ -103,7 +109,13 @@
           <span id="home-stats"></span><span id="latest"></span><span id="away-stats"></span>
         </div>
         <div class="controls">
-          <strong>AI vs AI</strong>
+          <label
+            >Format
+            <select id="format">
+              <option value="regulation">Regulation</option>
+              <option value="knockout">Knockout</option>
+            </select></label
+          >
           <label
             >Away AI
             <select id="difficulty">
@@ -121,9 +133,14 @@
               <option value="60">60×</option>
             </select></label
           >
+          <label><input type="checkbox" id="techniques" /> Specials</label>
           <button id="restart">Restart</button>
           <a id="practice" href="/?scene=player">Player mode</a>
         </div>
+        <details id="history">
+          <summary>Match events</summary>
+          <ol id="events"></ol>
+        </details>
       </div>
       <footer>
         <a id="ai-link" href="/?scene=ai">AI match</a>
@@ -138,11 +155,12 @@
         <span id="available"></span>
       </div>
       <h2 id="challenge"></h2>
-      <div id="choices"></div>
+      <div id="choices" aria-label="Standard and special moves"></div>
       <label id="pass-label"
-        >Pass to
+        >Pass to / partner
         <select id="pass-target"></select
       ></label>
+      <p id="partner-hint" aria-live="polite"></p>
       <div class="command-bar">
         <span id="command-tip">← → Choose · Enter Confirm</span>
         <button id="cancel">Cancel · Esc</button>

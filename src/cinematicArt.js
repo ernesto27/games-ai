@@ -122,6 +122,16 @@ function duel(ctx, kit, rival, frame) {
   const x = 190 + 740 * t - (lost || loose ? 380 * through : 0);
   const opponentX = 1100 - 450 * t - 218 * through;
   const leap = challenged && !lost && !loose ? Math.sin(Math.PI * clamp((t - 0.32) / 0.5)) : 0;
+  if (frame.technique) {
+    ctx.save();
+    for (let ghost = 3; ghost > 0; ghost--) {
+      ctx.globalAlpha = 0.12 * (4 - ghost);
+      actor(ctx, kit, x - ghost * 60, 500, side, t * 2.5 - ghost * 0.06 + 1, 0.84, {
+        jump: leap * 100,
+      });
+    }
+    ctx.restore();
+  }
   actor(ctx, kit, x, 500, side, t * 2.5, 0.84, {
     jump: leap * 100,
     tilt: lost ? -through * 0.45 : 0,
@@ -241,7 +251,7 @@ function goalmouth(ctx, keeper, frame) {
 /** @param {Context} ctx @param {Kit} kit @param {Frame} frame */
 export function drawScene(ctx, kit, frame) {
   const { scene, progress: t, number } = frame;
-  const keeper = scene === 'goalmouth';
+  const keeper = scene === 'goalmouth' || (scene === 'counter' && frame.action === 'Shoot');
   const rival = {
     ...kit,
     river: false,
@@ -255,7 +265,7 @@ export function drawScene(ctx, kit, frame) {
   ctx.clearRect(0, 0, 1280, 592);
   switch (scene) {
     case 'closeup':
-      streaks(ctx, t, kit.sash);
+      streaks(ctx, t, frame.technique ? '#15558c' : kit.sash);
       ctx.save();
       ctx.translate(870 - 90 * ease(t), 274);
       ctx.scale(3.4 + t, 3.4 + t);
@@ -271,8 +281,50 @@ export function drawScene(ctx, kit, frame) {
       );
       ctx.font = 'italic 800 130px "Barlow Condensed", sans-serif';
       ctx.fillStyle = '#fff5da';
-      ctx.fillText(frame.action.toUpperCase(), 54, 370);
+      ctx.fillText((frame.technique ?? frame.action).toUpperCase(), 54, 370, 610);
+      if (frame.technique) {
+        ctx.fillStyle = gold;
+        ctx.font = 'italic 800 42px "Barlow Condensed", sans-serif';
+        ctx.fillText('SPECIAL  /  ' + frame.action.toUpperCase(), 64, 438);
+      }
       break;
+    case 'link': {
+      streaks(ctx, t, '#693c9d');
+      const partner = { ...kit, player: { ...kit.player, number } };
+      const send = ease((t - 0.27) / 0.64);
+      actor(ctx, partner, 235, 497, side, 0.6, 0.72, { kick: ease(t * 2) });
+      actor(ctx, kit, 1030 - 132 * send, 509, -side, t * 1.4, 0.83);
+      football(ctx, 331 + 475 * send, 470 - 137 * Math.sin(send * Math.PI), 1, send * 12);
+      impact(ctx, 331, 470, (t - 0.27) * 5);
+      ctx.fillStyle = gold;
+      ctx.font = 'italic 800 70px "Barlow Condensed", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('#' + number + '  +  #' + kit.player.number, 640, 150);
+      break;
+    }
+    case 'counter': {
+      streaks(ctx, t, keeper ? '#126e8b' : '#6e32ac');
+      const dive = ease(t);
+      actor(
+        ctx,
+        rival,
+        1070 - 190 * dive,
+        555,
+        -side,
+        0.2,
+        1.02,
+        keeper
+          ? { gloves: true, reach: dive, tilt: -0.35 * dive }
+          : { tilt: 0.85 * dive, slide: dive, jump: -92 * dive },
+      );
+      ctx.fillStyle = gold;
+      ctx.font = 'italic 800 45px "Barlow Condensed", sans-serif';
+      ctx.fillText('COUNTER  /  #' + number, 80, 244);
+      ctx.fillStyle = '#fff5da';
+      ctx.font = 'italic 800 122px "Barlow Condensed", sans-serif';
+      ctx.fillText(frame.counter?.toUpperCase() ?? '', 72, 370, 610);
+      break;
+    }
     case 'duel':
       duel(ctx, kit, rival, frame);
       break;
@@ -282,13 +334,34 @@ export function drawScene(ctx, kit, frame) {
     case 'flight': {
       streaks(ctx, t, frame.critical ? '#d56818' : '#217ec6');
       const scale = frame.action === 'Shoot' ? 4.8 : 2.9;
-      football(
-        ctx,
-        160 + 970 * t,
-        405 - 156 * Math.sin(t * Math.PI),
-        1 + scale * Math.sin(t * Math.PI),
-        18 * t,
-      );
+      const x = 160 + 970 * t;
+      const arcHeight = frame.technique && frame.action === 'Pass' ? 55 : 156;
+      const y = 405 - arcHeight * Math.sin(t * Math.PI);
+      if (frame.technique) {
+        // Trace the preceding arc. Twin Arc winds a second ribbon around the first.
+        const twin = frame.technique === 'Twin Arc';
+        ctx.save();
+        ctx.lineCap = 'round';
+        for (const sign of twin ? [1, -1] : [1]) {
+          const color = sign < 0 ? '#ff68be' : frame.action === 'Pass' ? '#57ffe8' : '#ffbc37';
+          ctx.shadowBlur = 24;
+          ctx.shadowColor = color;
+          ctx.strokeStyle = color;
+          ctx.beginPath();
+          for (let i = 32; i >= 0; i--) {
+            const u = t - i / 80;
+            const dy = twin ? sign * 58 * Math.sin(i * 0.3) : 0;
+            ctx.lineTo(160 + 970 * u, 405 - arcHeight * Math.sin(u * Math.PI) + dy);
+          }
+          ctx.lineWidth = 24;
+          ctx.stroke();
+          ctx.strokeStyle = '#fffbd2';
+          ctx.lineWidth = 7;
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+      football(ctx, x, y, 1 + scale * Math.sin(t * Math.PI), 18 * t);
       break;
     }
     case 'receive':

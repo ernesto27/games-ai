@@ -36,7 +36,9 @@ if (kit.river) {
 const initial = { ...preview, player: kit.player, home: { ...preview.home, name: kit.team } };
 const level = new URLSearchParams(location.search).get('difficulty');
 const difficulty = level === 'easy' || level === 'hard' ? level : 'normal';
-const match = createMatch(initial, 1, mode === 'ai' ? difficulty : undefined);
+const knockout = new URLSearchParams(location.search).get('format') === 'knockout';
+const match = createMatch(initial, 1, mode === 'ai' ? difficulty : undefined, knockout);
+if (match.ai) match.ai.techniques = new URLSearchParams(location.search).get('specials') === 'on';
 renderHud(initial);
 const renderMap = drawFormation(match);
 

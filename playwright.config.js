@@ -7,7 +7,7 @@ export default defineConfig({
   testMatch: '**/*.spec.js',
   use: { baseURL },
   webServer: {
-    command: 'npm run dev -- --host 127.0.0.1 --port 5174 --strictPort',
+    command: 'npm run dev -- --host 127.0.0.1 --port 5174 --strictPort --bypass-lock',
     url: baseURL,
   },
 });

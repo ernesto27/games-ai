@@ -1,3 +1,4 @@
+import { techniqueIssue } from './techniques.js';
 import { passTargets } from './actions.js';
 import { newAttack } from './simulation.js';
 import { bindings } from './mapControls.js';
@@ -32,7 +33,7 @@ export function commandMenu(scene, match, clearMovement, playAction) {
 
   /** @param {typeof commands[number] | null} command */
   const finish = (command) => {
-    const target = command?.name === 'Pass' ? Number(receiver.value) : undefined;
+    const target = Number(receiver.value);
     if (!finishEncounter(match, command, target)) return;
     dialog.close();
     clearMovement();
@@ -42,11 +43,42 @@ export function commandMenu(scene, match, clearMovement, playAction) {
     const button = document.createElement('button');
     const cost = document.createElement('span');
     cost.textContent = `${command.cost} energy`;
-    button.append(command.name, cost);
+    if ('title' in command) {
+      button.className = 'special';
+      if ('partnerCost' in command) {
+        button.classList.add('combination');
+        cost.textContent = 'Shot · You ' + command.cost + ' + partner ' + command.partnerCost;
+        button.setAttribute('aria-describedby', 'partner-hint');
+      }
+    }
+    button.append('title' in command ? command.title : command.name, cost);
     button.addEventListener('click', () => finish(command), { signal });
     return button;
   });
   choices.replaceChildren(...buttons);
+  const hint = element('partner-hint');
+  const refreshChoices = () => {
+    const target = match.players[Number(receiver.value)];
+    buttons.forEach((button, i) => {
+      const command = commands[i];
+      if (!('title' in command)) {
+        button.disabled = command.cost > player.energy;
+        return;
+      }
+      const issue = techniqueIssue(player, command, target);
+      button.disabled = !!issue;
+      if ('partnerCost' in command) {
+        hint.textContent = issue
+          ? 'Twin Arc · ' + issue
+          : 'Twin Arc ready with #' + target.number + ' · ' + Math.floor(target.energy) + ' energy';
+        hint.classList.toggle('blocked', !!issue);
+      }
+    });
+    element('command-tip').textContent = buttons.every((b) => b.disabled)
+      ? 'Low energy · Rest to recover'
+      : '← → Choose · Enter Confirm';
+  };
+  receiver.addEventListener('change', refreshChoices, { signal });
 
   const sync = () => {
     trigger.disabled = match.ball.ownerId !== match.controlledId;
@@ -59,18 +91,13 @@ export function commandMenu(scene, match, clearMovement, playAction) {
     element('challenge').textContent = opponents.length
       ? `${match.away.name} ${opponents.join(' + ')} ${opponents.length === 1 ? 'closes' : 'close'} in!`
       : 'Choose your play';
-    buttons.forEach((button, i) => {
-      button.disabled = commands[i].cost > player.energy;
-    });
-    element('command-tip').textContent = buttons.every((b) => b.disabled)
-      ? 'Low energy · Rest to recover'
-      : '← → Choose · Enter Confirm';
     receiver.replaceChildren(
       ...passTargets(match).map((p) => {
         const metres = Math.round(Math.hypot(player.x - p.x, player.y - p.y));
         return new Option(`#${p.number} · ${p.role} · ${metres} m`, String(p.id));
       }),
     );
+    refreshChoices();
     dialog.showModal();
   };
   const open = () => {

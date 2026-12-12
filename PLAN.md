@@ -1,6 +1,6 @@
 # Development roadmap — Cinematic Football RPG
 
-**Phase 11 complete** · Phase 5 pause and gamepad controls remain open · **Next approval** Before Phase 12
+**Phase 13 complete** · Phase 5 pause and gamepad controls remain open · **Next approval** Before Phase 14
 
 Run `npm ci` and `npm run dev` with Node 22.20 or later in the Node 22 series. Use Debug to inspect FPS, frame time and scene. For browser tests, install Chromium with `npx playwright install chromium`.
 
@@ -295,39 +295,49 @@ Regulation restarts and halftime remain in Phase 12.
 
 ## Phase 12 — Complete match
 
-- [ ] 12.1 Kickoff
-- [ ] 12.2 First half
-- [ ] 12.3 Halftime
-- [ ] 12.4 Second half
-- [ ] 12.5 Goals and restarts
-- [ ] 12.6 Throw-ins
-- [ ] 12.7 Corners
-- [ ] 12.8 Goal kicks
-- [ ] 12.9 Free kicks
-- [ ] 12.10 Penalties
-- [ ] 12.11 Extra time
-- [ ] 12.12 Penalty shootout
-- [ ] 12.13 Substitutions
-- [ ] 12.14 Match statistics
-- [ ] 12.15 Final results
+- [x] 12.1 Kickoff
+- [x] 12.2 First half
+- [x] 12.3 Halftime
+- [x] 12.4 Second half
+- [x] 12.5 Goals and restarts
+- [x] 12.6 Throw-ins
+- [x] 12.7 Corners
+- [x] 12.8 Goal kicks
+- [x] 12.9 Free kicks
+- [x] 12.10 Penalties
+- [x] 12.11 Extra time
+- [x] 12.12 Penalty shootout
+- [x] 12.13 Substitutions
+- [x] 12.14 Match statistics
+- [x] 12.15 Final results
 
-**Checkpoint 12** — Play through regulation and tied knockout scenarios. Verify restarts, statistics and final results.
+**Checkpoint 12 passed** — Open `/?scene=ai` and choose 60×. Normal ends in a
+1–1 draw at 90:00. Select Knockout, then 60× again. The same match reaches
+120:00 and BAY wins 4–3 on penalties. Match events lists restarts, substitutions
+and individual kicks. Verified all five restart types across 150 seeded knockout
+matches, early shootout wins, sudden death and the final scorecard. Substitutions
+are automatic. Player mode remains a single-attack preview.
 
 ## Phase 13 — Special techniques
 
-- [ ] 13.1 Special technique data model
-- [ ] 13.2 Individual abilities
-- [ ] 13.3 Combination abilities
-- [ ] 13.4 Special shots
-- [ ] 13.5 Special passes
-- [ ] 13.6 Special dribbles
-- [ ] 13.7 Special tackles
-- [ ] 13.8 Special goalkeeper saves
-- [ ] 13.9 Unique cinematic sequences
-- [ ] 13.10 Visual effects
-- [ ] 13.11 Technique balancing
+- [x] 13.1 Special technique data model
+- [x] 13.2 Individual abilities
+- [x] 13.3 Combination abilities
+- [x] 13.4 Special shots
+- [x] 13.5 Special passes
+- [x] 13.6 Special dribbles
+- [x] 13.7 Special tackles
+- [x] 13.8 Special goalkeeper saves
+- [x] 13.9 Unique cinematic sequences
+- [x] 13.10 Visual effects
+- [x] 13.11 Technique balancing
 
-**Checkpoint 13** — Verify eligibility, energy use and outcomes for individual and combination techniques.
+**Checkpoint 13 passed** — Open `/?scene=player&kit=river`, press C, keep #7
+selected and choose Twin Arc. Luna spends 30 energy, #7 spends 10 and the
+keeper answers with Sky Wall. Select a defender instead to see why the combo
+is unavailable. Verified eligibility, single charges, skipped playback, both
+counters and balance over 2,000 paired seeds per command. Enable Specials in
+`/?scene=ai` to watch both teams use techniques in a full match.
 
 ## Phase 14 — Audio
 

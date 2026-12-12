@@ -258,6 +258,29 @@ main:has(#player-tools:not([hidden])) {
   font: 600 12px system-ui;
   text-transform: none;
 }
+#choices .special {
+  border-color: #51cbc9;
+  background: linear-gradient(120deg, #134960, #14244a);
+  color: #9efded;
+  font-size: clamp(15px, 4vw, 22px);
+}
+#choices .combination {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  background: linear-gradient(105deg, #633772, #271e50);
+  border-color: #efb7ff;
+  color: #ffdb8d;
+}
+#partner-hint {
+  margin: 0 0 14px;
+  color: #9efded;
+  font: 600 13px system-ui;
+}
+#partner-hint.blocked {
+  color: #ffce67;
+}
 #encounter button:focus,
 #encounter button:enabled:hover {
   background: #ffca51;
@@ -273,10 +296,11 @@ button:disabled {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-bottom: 16px;
+  margin-bottom: 6px;
   font: 600 14px system-ui;
 }
 #pass-target {
+  min-width: 0;
   flex: 1;
   padding: 6px;
   background: #102446;
@@ -323,9 +347,6 @@ button:disabled {
 #ai-link,
 .controls a {
   color: #ffcf63;
-}
-.spectator main {
-  width: min(96vw, 1024px, max(340px, calc((100dvh - 112px) * 1.27)));
 }
 .spectator #stage {
   display: block;
@@ -380,12 +401,9 @@ button:disabled {
   background: #152952;
   font-size: clamp(14px, 2.6cqw, 22px);
 }
-#latest,
-.controls strong {
+#latest {
   color: #ffce67;
   text-transform: uppercase;
-}
-#latest {
   text-align: center;
 }
 #away-stats {
@@ -412,5 +430,116 @@ button:disabled {
   }
   .numbers span {
     width: 33%;
+  }
+}
+
+.spectator main {
+  width: min(96vw, 1024px, max(340px, calc((100dvh - 162px) * 1.22)));
+}
+.spectator .pitch:has(+ #report:not([hidden])) {
+  display: none;
+}
+#report {
+  width: 100%;
+  min-height: 65cqw;
+  text-align: center;
+  background: linear-gradient(125deg, #173762, #0c1b3c);
+  border-top: 0.4cqw solid #ffc755;
+}
+#verdict {
+  margin: 2cqw auto;
+  color: #ffce67;
+  font-size: 5.2cqw;
+}
+#report table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 3.6cqw;
+}
+#report th {
+  font-size: 3.1cqw;
+  color: #c2d7f3;
+  letter-spacing: 0.04em;
+}
+#report tr:nth-child(odd) {
+  background: #07183266;
+}
+#report td {
+  padding: 0.65cqw 0;
+}
+#report td:last-child {
+  color: #d6bdff;
+}
+#history {
+  margin: 12px 0;
+  font: 14px system-ui;
+}
+#history summary {
+  cursor: pointer;
+  color: #ffce67;
+}
+#events {
+  list-style: none;
+  padding: 0;
+  columns: 2;
+  line-height: 1.65;
+}
+#events li {
+  break-inside: avoid;
+}
+
+@media (min-width: 680px) and (max-height: 540px) {
+  .spectator main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 230px;
+    width: min(96vw, calc(115dvh + 250px));
+    gap: 14px;
+    align-items: center;
+    container-type: normal;
+  }
+  .spectator #stage {
+    container-type: inline-size;
+  }
+  .spectator #ai-tools {
+    container-type: inline-size;
+    max-height: 94dvh;
+    overflow: auto;
+  }
+  .numbers,
+  .controls {
+    flex-direction: column;
+    gap: 8px;
+  }
+  .numbers span {
+    width: auto;
+  }
+  #events {
+    columns: 1;
+  }
+}
+
+@media (max-height: 510px) {
+  #encounter {
+    padding: 10px 16px;
+    max-height: 96dvh;
+  }
+  #challenge {
+    margin: 2px 0;
+    font-size: 24px;
+  }
+  #choices {
+    margin: 7px 0;
+    gap: 6px;
+  }
+  #choices button {
+    padding: 4px 1px;
+    font-size: 18px;
+  }
+  #choices span {
+    margin-top: 0;
+  }
+  #partner-hint {
+    margin-bottom: 6px;
   }
 }

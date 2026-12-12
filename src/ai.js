@@ -1,3 +1,4 @@
+import { specials, techniqueIssue } from './techniques.js';
 import { pitch, random } from './match.js';
 import { checkEncounter, contactMetres, commands, finishEncounter } from './encounters.js';
 import { distance, inLane, passTargets } from './actions.js';
@@ -14,14 +15,41 @@ const levels = {
 };
 export const clockScale = 30;
 
-/** @param {Difficulty} difficulty @param {number} hz */
-export function createAI(difficulty, hz) {
-  const stats = () => ({ passes: 0, shots: 0, dribbles: 0 });
+/** @typedef {'home'|'away'} Side */
+/** @typedef {'Kickoff'|'Throw-in'|'Corner'|'Goal kick'|'Free kick'|'Penalty'|'Interval'|'Shootout'} Stoppage */
+/** @param {Difficulty} difficulty @param {number} hz @param {boolean} knockout */
+export function createAI(difficulty, hz, knockout) {
+  const stats = () => ({
+    passes: 0,
+    shots: 0,
+    dribbles: 0,
+    corners: 0,
+    throws: 0,
+    goalKicks: 0,
+    freeKicks: 0,
+    penalties: 0,
+    possessionTicks: 0,
+    /** @type {string[]} */
+    substitutions: [],
+    /** @type {boolean[]} */
+    kicks: [],
+  });
   return {
     difficulty,
     hz,
     fullTime: (90 * 60 * hz) / clockScale,
+    knockout,
+    techniques: false,
     finished: false,
+    /** @type {Side|null} */
+    winner: null,
+    /** @type {Stoppage|null} */
+    stop: 'Kickoff',
+    /** @type {Side} */
+    side: 'home',
+    remainingTicks: hz,
+    /** @type {string[]} */
+    log: [],
     lastOwner: -1,
     nextDecision: 0,
     home: stats(),
@@ -164,7 +192,19 @@ function decide(match, ai, carrier) {
   const choice = shootNow ? shoot : passNow ? pass : pressured ? dribble : null;
   if (!choice || carrier.energy < choice.cost) return;
   checkEncounter(match, true);
-  if (finishEncounter(match, choice, receiver.id)) {
+  let selected = choice;
+  if (ai.techniques && carrier.energy >= 40 && (shootNow || pressured)) {
+    const [step, thread, drive, twin] = specials;
+    const partner = shootNow ? receivers.find((p) => !techniqueIssue(carrier, twin, p)) : undefined;
+    if (partner) {
+      receiver = partner;
+      selected = twin;
+    } else {
+      const move = choice === shoot ? drive : choice === pass ? thread : step;
+      if (!techniqueIssue(carrier, move, receiver)) selected = move;
+    }
+  }
+  if (finishEncounter(match, selected, receiver.id)) {
     const stats = home ? ai.home : ai.away;
     if (choice === shoot) stats.shots++;
     else if (choice === pass) stats.passes++;
