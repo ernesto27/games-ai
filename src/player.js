@@ -67,14 +67,53 @@ function boot(ctx, ankle, angle, lift) {
   ctx.scale(Math.sin(angle) < 0 ? -1 : 1, 1);
   const profile = Math.abs(Math.sin(angle));
   ctx.rotate(Math.min(lift / 80, 1) * profile * 1.04);
-  ctx.scale(0.69 + 0.42 * profile, 1);
-  ctx.translate(-11 * (1 - profile), 0);
-  shape(ctx, 'M-16 -9 L6 -12 Q14 -4 33 1 Q44 3 41 14 Q31 20 -16 14Z', ink);
-  shape(ctx, 'M-14 -5 L6 -9 L29 2 L8 0 L-12 8Z', '#45516a', 0);
-  shape(ctx, 'M-9 6 L2 -4 L9 -2 L-2 7 M5 7 L15 -1 L20 1 L13 7', cream, 0);
-  shape(ctx, 'M-14 11 Q24 15 40 9 L40 13 Q30 18 -14 14Z', '#b4b4bb', 0);
+  // In a front view the laces face the camera and the toe overlaps the instep.
+  if (profile < 0.5) {
+    if (Math.cos(angle) < 0) {
+      shape(ctx, 'M-14 -10 Q0 -5 14 -10 L16 9 Q15 17 0 16 Q-16 17 -16 9Z', '#262538');
+      shape(ctx, 'M-13 -5 Q0 1 13 -5 L13 0 Q0 6 -13 0Z', cream, 0);
+    } else {
+      ctx.scale(1 + 0.35 * profile, 1);
+      shape(
+        ctx,
+        'M-14 -12 Q-7 -8 0 -16 Q6 -20 12 -12 Q15 -6 23 0 C35 8 28 16 14 16 L-8 15 Q-18 14 -16 4Z',
+        '#212234',
+        2.2,
+      );
+      shape(ctx, 'M-13 -8 L-6 -6 L5 7 L-12 10Z M2 -13 Q10 -14 15 -4 L9 -5Z', '#4a4d60', 0);
+      shape(ctx, 'M-12 -5 L-8 -4 L-3 6 L-7 7Z M-6 -4 L-2 -4 L3 5 L0 6Z', cream, 0);
+      const laces = new Path2D('M-1 -9 L9 -11 M1 -5 L12 -8 M4 -1 L15 -4');
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 3;
+      ctx.stroke(laces);
+      ctx.strokeStyle = '#e8e2d9';
+      ctx.lineWidth = 1.8;
+      ctx.stroke(laces);
+      shape(ctx, 'M4 7 Q12 -3 22 2 Q28 5 26 8 Q22 4 15 5Z', '#54576a', 0);
+      shape(ctx, 'M-14 9 Q19 15 28 8 Q27 14 15 14 L-10 13Z', '#b1b4c2', 0);
+    }
+  } else {
+    ctx.scale(0.82 + 0.28 * profile, 1);
+    shape(
+      ctx,
+      'M-16 -10 Q-8 -6 3 -15 Q12 -14 18 -6 Q23 -2 33 0 C47 2 44 14 33 15 Q23 18 9 14 Q-4 16 -15 14 Q-19 8 -16 -10Z',
+      '#212234',
+    );
+    shape(ctx, 'M-14 -5 L6 -10 L30 2 L10 0 L-13 8Z', '#45516a', 0);
+    shape(
+      ctx,
+      'M-10 6 L0 -5 L5 -4 L-5 7 M-2 7 L7 -3 L12 -2 L3 8 M6 8 L15 -1 L20 0 L11 9',
+      cream,
+      0,
+    );
+    shape(ctx, 'M-15 10 Q24 15 41 8 Q39 16 18 14 L-14 13Z', '#b4b4bb', 0);
+  }
   ctx.fillStyle = ink;
-  for (const x of [-12, 0, 20, 31]) ctx.fillRect(x, 14, 6, 4);
+  for (const x of profile < 0.5 ? [-10, 7, Math.cos(angle) > 0 ? 19 : 0] : [-11, 1, 21, 32]) {
+    ctx.beginPath();
+    ctx.ellipse(x, 15, 3, 3, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
   ctx.restore();
 }
 
@@ -110,8 +149,8 @@ function shirt(ctx, angle, kit) {
   }
   ctx.save();
   ctx.clip(new Path2D('M-58 -136H58L46 -65L50 -7H-50L-46 -64Z'));
-  // The captain's reference has the sash over his right shoulder.
-  const mirrorSash = kit.captain ? face > 0 : face < 0;
+  // The 1997 reference shirts have the sash over his right shoulder.
+  const mirrorSash = kit.river97 ? face > 0 : face < 0;
   if (kit.river && mirrorSash) ctx.scale(-1, 1);
   shape(ctx, 'M-60 -4 L63 -139 L68 -103 L-38 5Z', sash, 0);
   shape(ctx, 'M-60 -4 L63 -139 L63 -132 L-56 0Z', kit.river ? '#ad1032' : dark, 0);
@@ -153,7 +192,7 @@ function shirt(ctx, angle, kit) {
       ctx.fillStyle = ink;
       ctx.font = 'bold 7px sans-serif';
       ctx.fillText('CARP', 26, -94);
-      if (kit.captain) {
+      if (kit.river97) {
         ctx.font = 'italic bold 24px Georgia, serif';
         ctx.strokeStyle = cream;
         ctx.lineWidth = 3;
@@ -182,7 +221,7 @@ function shirt(ctx, angle, kit) {
  * @param {{reach?:number, gloves?:boolean, airborne?:boolean,motion?:import("./roster.js").Motion,progress?:number}} [gesture] */
 export function drawPlayer(ctx, angle, pose, expression, kit, ball, gesture = {}) {
   const { shirt: cream, shorts, shadow: dark } = kit;
-  const { hip, legs, swing, breath, glance } = pose;
+  const { hip, legs, swing, breath, strideHeight } = pose;
   const sin = Math.sin(angle);
   const cos = Math.cos(angle);
   const lean = swing * 0.25;
@@ -230,22 +269,21 @@ export function drawPlayer(ctx, angle, pose, expression, kit, ball, gesture = {}
     );
     return finish();
   }
-  const sway = 8 * glance;
   const parts = legs.map(({ side, knee, ankle, arm }) => {
     const spread = side * (42 * (1 - swing) + runningStance * swing);
     const top = project(side * 26, hip, 0);
     const joint = project(spread, knee.y, knee.z);
     const heel = project(spread, ankle.y, ankle.z);
     const shoulderHeight = hip + 119 + breath * 3;
-    const shoulder = project(side * 55 + sway, shoulderHeight, lean * 120);
+    const shoulder = project(side * 55, shoulderHeight, lean * 120);
     // Rotate fixed-length arm segments. The elbow folds as the arm drives forward.
     const upper = arm * 0.97;
     const lower = 0.25 + 1.55 * swing + arm * 0.69;
     const elbowY = shoulderHeight - 78 * Math.cos(upper);
     const elbowZ = lean * 120 + 78 * Math.sin(upper);
-    const elbow = project(side * (80 + breath * 4) + sway, elbowY, elbowZ);
+    const elbow = project(side * (80 + breath * 4), elbowY, elbowZ);
     const wrist = project(
-      side * (80 - 24 * swing + breath * 6) + sway,
+      side * (80 - 24 * swing + breath * 6),
       elbowY - 73 * Math.cos(lower),
       elbowZ + 73 * Math.sin(lower),
     );
@@ -297,17 +335,43 @@ export function drawPlayer(ctx, angle, pose, expression, kit, ball, gesture = {}
   }
   /** @param {typeof parts[number]} part */
   function leg({ top, joint, heel, ankle, side }) {
-    const sock = between(joint, heel, 0.27);
+    const sock = between(joint, heel, 0.24);
     function shin() {
-      limb(ctx, joint, heel, 20, 12, skin, shade);
-      limb(ctx, sock, heel, 20, 12, cream, '#b9c3be');
+      limb(ctx, joint, sock, 18, 19, skin, shade);
+      // Shape the calf in shin-local coordinates, tapering into the boot.
+      ctx.save();
+      ctx.translate(sock.x, sock.y);
+      ctx.rotate(Math.atan2(heel.y - sock.y, heel.x - sock.x) - Math.PI / 2);
+      ctx.scale(1, Math.hypot(heel.x - sock.x, heel.y - sock.y) / 80);
+      shape(
+        ctx,
+        'M-20 0 Q0 5 20 0 C25 30 11 50 12 68 L14 74 L11 81 H-12 L-13 73 L-11 68 C-12 49 -24 32 -20 0Z',
+        cream,
+        2.2,
+      );
+      shape(
+        ctx,
+        'M18 7 Q20 29 11 55 L10 68 L-3 73 L8 63 L2 39 L11 47Z M-11 62 L-1 68 L-10 66Z',
+        '#b9c3be',
+        0,
+      );
+      ctx.restore();
       if (kit.river) bands(sock, heel, 19, 0.16);
       else
         for (const t of [0.04, 0.2]) trim(ctx, between(sock, heel, t), heel, 20 - t * 9, kit.sash);
       boot(ctx, heel, angle + side * 0.13, ankle.y - 18);
     }
     if (cos > 0.05) shin();
-    limb(ctx, top, joint, 29, 21, skin, shade);
+    limb(ctx, top, joint, 29, 18, skin, shade);
+    if (cos > 0.05 && Math.hypot(joint.x - heel.x, joint.y - heel.y) > 65) {
+      // Join the kneecap to the exposed shin without a line across the joint.
+      ctx.save();
+      ctx.translate(joint.x, joint.y);
+      ctx.rotate(Math.atan2(heel.y - joint.y, heel.x - joint.x) - Math.PI / 2);
+      shape(ctx, 'M-16 -5 Q-3 -11 16 -3 L16 15 Q0 21 -16 15Z', skin, 0);
+      shape(ctx, 'M16 -6 L17 16 L7 17 L-5 9 L9 11Z M-12 -4 L-3 -1 L-10 0Z', shade, 0);
+      ctx.restore();
+    }
     const hem = between(top, joint, 0.55);
     if (kit.river) {
       ctx.save();
@@ -360,7 +424,13 @@ export function drawPlayer(ctx, angle, pose, expression, kit, ball, gesture = {}
   }
   /** @param {typeof parts[number]} part */
   function arm({ shoulder, elbow, wrist, side }) {
-    if (kit.river) {
+    if (kit.river97 === 'short') {
+      limb(ctx, shoulder, elbow, 21, 16, skin, shade);
+      sleeve(shoulder, between(shoulder, elbow, 0.62), 25, 22);
+      trim(ctx, between(shoulder, elbow, 0.54), elbow, 22, kit.sash);
+      limb(ctx, elbow, wrist, 17, 11, skin, shade);
+      for (const t of [0.79, 0.87, 0.95]) trim(ctx, between(elbow, wrist, t), wrist, 13, cream);
+    } else if (kit.river) {
       sleeve(shoulder, elbow, 24, 19);
       if (kit.captain && side === 1) {
         limb(
@@ -416,13 +486,13 @@ export function drawPlayer(ctx, angle, pose, expression, kit, ball, gesture = {}
   parts.forEach(leg);
   ctx.save();
   ctx.translate(0, -hip);
-  const dip = kit.river ? legs[0].arm * 0.13 * cos + sway / 136 : 0;
+  const dip = kit.river ? legs[0].arm * 0.13 * cos : 0;
   ctx.rotate(lean * sin + dip);
   ctx.scale(1 - 0.34 * Math.abs(sin), 1 + breath * 0.023);
   shirt(ctx, angle, kit);
   ctx.restore();
   arm(nearArm);
-  const head = project(0, hip + 176 + breath * 3 - swing * 12, lean * 195);
+  const head = project(0, strideHeight + 176 - swing * 12, lean * 195);
   ctx.translate(head.x + dip * 136, head.y);
   ctx.rotate(sin * lean * 0.46);
   if (kit.portrait === 'luna') {
@@ -432,9 +502,8 @@ export function drawPlayer(ctx, angle, pose, expression, kit, ball, gesture = {}
   if (typeof kit.portrait !== 'string') {
     ctx.translate(0, -21);
     ctx.scale(0.79, 0.79);
-    ctx.rotate(0.055 * glance);
   }
-  portrait(ctx, angle + glance, expression, kit.portrait);
+  portrait(ctx, angle, expression, kit.portrait);
   finish();
   function finish() {
     ctx.restore();

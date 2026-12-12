@@ -19,7 +19,9 @@ function createPlayer(scene, kits, match) {
     scene.textures.remove('player');
   });
   const ctx = texture.context;
-  ctx.translate(290, 532);
+  // Leave room for the hair at rest and the ball shadow at full stride.
+  const playerScale = 1.08;
+  const standingGroundY = 550;
   let seconds = 0;
   let idleSeconds = 0;
   /** @param {number} delta @param {number} speed @param {number} metres */
@@ -28,9 +30,12 @@ function createPlayer(scene, kits, match) {
     seconds = speed > 0 ? seconds + delta : 0;
     // Keep breathing continuous through acceleration. The gait fades it out at full speed.
     idleSeconds = speed >= topSpeed ? 0 : idleSeconds + delta;
-    ctx.clearRect(-290, -532, 580, 592);
-    const scan = typeof kit.portrait !== 'string' && kit.portrait.turn;
-    const pose = gait((metres / kit.strideMetres) % 1, speed, scan ? idleSeconds : 0);
+    ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+    const breathe = typeof kit.portrait !== 'string';
+    const pose = gait((metres / kit.strideMetres) % 1, speed, breathe ? idleSeconds : 0);
+    ctx.save();
+    ctx.translate(ctx.canvas.width / 2, standingGroundY - 16 * pose.swing);
+    ctx.scale(playerScale, playerScale);
     drawPlayer(
       ctx,
       0,
@@ -40,6 +45,7 @@ function createPlayer(scene, kits, match) {
       match.ball.ownerId === match.controlledId ? dribble(pose, metres) : undefined,
       { motion: speed > 0 ? 'run' : 'idle', progress: speed > 0 ? pose.phase : idleSeconds % 1 },
     );
+    ctx.restore();
   }
   return { sprite, draw };
 }

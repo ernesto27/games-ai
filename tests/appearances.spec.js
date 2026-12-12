@@ -138,29 +138,62 @@ test('River #9 has distinct static portraits for targeting and commands', async 
   await expect(page.locator('#attack img')).toHaveJSProperty('naturalWidth', 1254);
 });
 
-test('River #9 stays animated over the ball after the receiving touch', async ({ page }) => {
+for (const number of [7, 9])
+  test(`River #${number} stays animated over the ball after the receiving touch`, async ({
+    page,
+  }) => {
+    await page.goto('/?scene=player&kit=river');
+    await expect(page.getByRole('status')).toContainText('Canvas ready');
+    await page.keyboard.press('c');
+    await page.locator('#pass-target').selectOption(String(number - 1));
+    await page.getByRole('button', { name: /Pass / }).click();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Space');
+    await expect(page.locator('#number')).toHaveText(String(number));
+    // Let the first touch and deceleration finish before checking the standing pose.
+    await page.waitForTimeout(1100);
+    const canvas = page.locator('#game canvas');
+    const pose = () =>
+      canvas.evaluate((/** @type {HTMLCanvasElement} */ el) => {
+        const ctx = el.getContext('2d');
+        if (!ctx) throw new Error('Missing player canvas');
+        const pixels = (/** @type {number} */ y) =>
+          Array.from(ctx.getImageData(530, y, 220, 12).data);
+        return { face: pixels(79), shoulders: pixels(183), boots: pixels(533) };
+      });
+    const before = await pose();
+    await expect
+      .poll(async () => (await pose()).shoulders, { timeout: 2000 })
+      .not.toEqual(before.shoulders);
+    const after = await pose();
+    expect(after.face).toEqual(before.face);
+    expect(after.boots).toEqual(before.boots);
+  });
+
+test('Salas artwork follows River #7 across the sheet and both menus', async ({ page }) => {
+  await page.goto('/sheet.html?kit=river&player=RIV-7');
+  await expect(page.getByRole('heading', { name: /Marcelo Salas/ })).toBeVisible();
+  await expect(page.getByRole('img', { name: /Marcelo Salas/ })).toHaveAttribute(
+    'src',
+    '/players/river/salas/portrait.png',
+  );
+  await expect(page.locator('#concept-caption')).toContainText('Pass to #7');
+  await page.locator('#player').selectOption('VIO-7');
+  await expect(page.locator('#play')).toBeVisible();
+  await expect(page.locator('#concept')).toBeHidden();
   await page.goto('/?scene=player&kit=river');
   await expect(page.getByRole('status')).toContainText('Canvas ready');
   await page.keyboard.press('c');
-  await page.locator('#pass-target').selectOption('8');
   await page.getByRole('button', { name: /Pass / }).click();
+  await expect(page.locator('#pass-info')).toContainText('Salas');
+  await expect(page.locator('#pass-info img')).toHaveAttribute(
+    'src',
+    '/players/river/salas/avatar.png',
+  );
   await page.keyboard.press('Enter');
   await page.keyboard.press('Space');
-  await expect(page.locator('#number')).toHaveText('9');
-  // Let the first touch and deceleration finish before checking the standing pose.
-  await page.waitForTimeout(1100);
-  const canvas = page.locator('#game canvas');
-  const pose = () =>
-    canvas.evaluate((/** @type {HTMLCanvasElement} */ el) => {
-      const ctx = el.getContext('2d');
-      if (!ctx) throw new Error('Missing player canvas');
-      const pixels = (/** @type {number} */ y) =>
-        Array.from(ctx.getImageData(530, y, 220, 12).data);
-      return { shoulders: pixels(183), boots: pixels(515) };
-    });
-  const before = await pose();
-  await expect
-    .poll(async () => (await pose()).shoulders, { timeout: 2000 })
-    .not.toEqual(before.shoulders);
-  expect((await pose()).boots).toEqual(before.boots);
+  await expect(page.locator('#name')).toHaveText('Salas');
+  await page.keyboard.press('c');
+  await expect(page.locator('#attack')).toContainText('Salas #7');
+  await expect(page.locator('#attack img')).toHaveAttribute('src', '/players/river/salas/menu.png');
 });

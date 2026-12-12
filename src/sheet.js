@@ -8,6 +8,7 @@ import { expressions, portrait } from './portrait.js';
 import { appearance, loadAppearances } from './appearances.js';
 import { createMatch } from './simulation.js';
 import { preview } from './match.js';
+import { roster } from './roster.js';
 import { selectKit } from './kits.js';
 import { element } from './hud.js';
 
@@ -31,16 +32,15 @@ const match = createMatch({
 const selector = element('player');
 if (!(selector instanceof HTMLSelectElement)) throw new Error('Missing player selector');
 const designs = match.players.map((p) => appearance(base, match, p));
-const concept = {
-  key: 'RIV-9',
-  name: 'Enzo Francescoli',
-  src: '/players/river/francescoli/portrait.png',
-};
 for (const { team, player } of designs) {
   const key = team + '-' + player.number;
   selector.add(
     new Option(
-      team + ' #' + player.number + ' · ' + (key === concept.key ? concept.name : player.name),
+      team +
+        ' #' +
+        player.number +
+        ' · ' +
+        (roster[team]?.[player.number]?.concept?.name ?? player.name),
       key,
     ),
   );
@@ -53,9 +53,9 @@ selector.onchange = () => {
   location.assign(url);
 };
 const selected = designs[selector.selectedIndex];
-const showConcept = selector.value === concept.key;
+const concept = roster[selected.team]?.[selected.player.number]?.concept;
 const title =
-  (showConcept ? concept.name : selected.player.name) +
+  (concept?.name ?? selected.player.name) +
   ' / ' +
   (selected.river ? 'River Plate ’97' : selected.team);
 document.title = title + ' • Character sheet';
@@ -71,14 +71,21 @@ if (base.river) {
   element('switch').textContent = 'Rivera';
 }
 async function display() {
-  if (!showConcept) {
+  if (!concept) {
     const [kit] = await loadAppearances([selected]);
     return show(kit);
   }
   element('motion-sheet').hidden = true;
   const image = element('illustration');
   if (!(image instanceof HTMLImageElement)) throw new Error('Missing illustration');
-  image.alt = concept.name + ' in the 1997 River Plate number 9 kit';
+  image.alt =
+    concept.name + ' in the ' + selected.team + ' number ' + selected.player.number + ' kit';
+  element('concept-caption').textContent =
+    'Character concept · Pass to #' +
+    selected.player.number +
+    ' in the stadium to control ' +
+    selected.player.name +
+    '.';
   image.src = concept.src;
   element('original').setAttribute('href', concept.src);
   await image.decode();

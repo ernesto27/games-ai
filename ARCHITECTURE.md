@@ -89,7 +89,7 @@ Open `/?scene=player&kit=river` or `/sheet.html?kit=river` for Luna's River Plat
 The running player is drawn from joint positions. The sleeves follow the elbows
 and wrists, and the shorts and stripes rotate with the thighs. Both the sheet
 and the stadium call the same portrait renderer for Luna. The sheet plays at 12 frames per second for slow inspection. Speed controls
-the blend from idle to running. The running player blinks. River #9 scans the pitch while standing. Directional views remain available on the sheet.
+the blend from idle to running. The running player blinks. River #7 and #9 breathe with their heads steady while standing. Directional views remain available on the sheet.
 The gait defines two 112-unit leg segments and solves for each knee from the
 hip and ankle. The renderer rotates the pose into the selected view, orders
 limbs by depth and adjusts the shadow with foot clearance.
@@ -103,16 +103,23 @@ which samples the continuous motion at 24 points per stride.
 ## Player artwork for both teams
 
 Open `/sheet.html?kit=river&player=RIV-8` and switch Player to VIO #1.
-The sheet normally shows the same designs as practice. River #9 has a static
+The sheet reads each optional `concept` from [roster.js](src/roster.js).
+River #7 has a [Salas illustration](public/players/river/salas/portrait.png) at
+`/sheet.html?kit=river&player=RIV-7`, a [pass avatar](public/players/river/salas/avatar.png)
+and a [command portrait](public/players/river/salas/menu.png). On the pitch, Salas uses
+[front](public/players/river/salas/head.png) and [turned](public/players/river/salas/turn.png)
+head sprites, short sleeves, wrist tape and a 3.3 m visual stride.
+The `river97` setting selects the reference shirt and sleeve length independently
+of the captain's armband. It has no effect on match speed. River #9 has a static
 [Francescoli concept](public/players/river/francescoli/portrait.png) at
 `/sheet.html?kit=river&player=RIV-9`. Only the sheet uses this illustration.
 The optional `menu` entry in [roster.js](src/roster.js) supplies a static
 [avatar](public/players/river/francescoli/avatar.png) during pass selection and a
 [portrait](public/players/river/francescoli/menu.png) in the paused command menu.
 In practice, #9 uses [front](public/players/river/francescoli/head.png) and
-[turned](public/players/river/francescoli/turn.png) head sprites. When a player
-has a turned sprite, `preview.js` passes elapsed time to `gait.js` for breathing
-and glances. The knees bend with the hips while both boots stay planted.
+[turned](public/players/river/francescoli/turn.png) head sprites. The turned sprite is reserved for angled views. For custom portraits,
+`preview.js` passes elapsed time to `gait.js` for breathing. Head height follows the running stride independently of breathing.
+The stadium draws the player and ball 8% larger, with a slight vertical adjustment at speed to keep the ball shadow in view. The knees bend with the hips while both boots stay planted.
 The pose fades into the running stride without changing match speed or possession.
 The captain wears an armband and the reference shirt design. The stadium link starts a new
 practice session with the team's opening player. The AI spectator map uses markers.
