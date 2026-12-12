@@ -155,3 +155,23 @@ button[aria-pressed='true'] {
   color: #ffcf63;
   border-color: currentColor;
 }
+#player-tools:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font: 14px system-ui;
+  margin-top: 6px;
+}
+main:has(#player-tools:not([hidden])) {
+  width: min(96vw, 1280px, calc((100dvh - 96px) * 8 / 7));
+}
+#player-tools a {
+  color: #ffcf63;
+}
+select {
+  font: inherit;
+  color: inherit;
+  background: #14244a;
+  border: 1px solid #435276;
+  padding: 4px;
+}

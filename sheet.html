@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Rivera • Character sheet</title>
+    <script type="module" src="/src/sheet.js"></script>
+    <style>
+      body {
+        background: #101d38;
+        color: #fff4da;
+        font: 16px system-ui;
+        margin: 0 auto;
+        padding: 18px;
+        max-width: 1180px;
+      }
+      header,
+      section {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      h1,
+      h2 {
+        font:
+          italic 800 clamp(24px, 4vw, 44px) 'Barlow Condensed',
+          sans-serif;
+        text-transform: uppercase;
+        margin: 10px 0;
+      }
+      a,
+      output {
+        color: #ffc755;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        background: #e8e9d9;
+        border-radius: 4px;
+      }
+      button {
+        font: inherit;
+        font-weight: 700;
+        border: 0;
+        border-radius: 4px;
+        background: #ffc755;
+        color: #101d38;
+        padding: 8px 22px;
+        cursor: pointer;
+      }
+      input {
+        width: min(36vw, 360px);
+        accent-color: #ffc755;
+      }
+      label {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+      }
+      p {
+        color: #b8d1e4;
+      }
+      @media (max-width: 640px) {
+        article {
+          overflow-x: auto;
+        }
+        canvas {
+          min-width: 820px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1 id="title">17 &nbsp; Rivera / BAY</h1>
+      <a id="switch" href="/sheet.html?kit=river">River ’97</a
+      ><a id="stadium" href="/?scene=player">Stadium preview</a>
+    </header>
+    <article>
+      <canvas
+        width="1920"
+        height="700"
+        id="model"
+        aria-label="Front, side, rear, and four expressions"
+      ></canvas>
+    </article>
+    <section>
+      <h2>Running cycle</h2>
+      <button id="play">Play</button>
+      <label
+        >Frame <input type="range" min="0" max="23" value="0" id="frame" /><output
+          for="frame"
+          id="count"
+        ></output
+      ></label>
+    </section>
+    <article>
+      <canvas width="2400" height="560" id="cycle" aria-label="Eight running directions"></canvas>
+    </article>
+    <p>
+      Use the slider or its arrow keys to step through one full stride. On small screens, swipe
+      across each row to inspect every view.
+    </p>
+  </body>
+</html>

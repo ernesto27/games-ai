@@ -1,20 +1,32 @@
 import Phaser from 'phaser';
 import sky from '../generated_images/sky.png';
 import cloud from '../generated_images/cloud.png';
-import { createEnvironment } from './environment.js';
+import { startPreview } from './preview.js';
 import artwork from '../generated_images/exec-ef5c2037-0e1e-45f9-b7cd-e644d2433b8d.png';
 import { debugMessage, loadingMessage } from './metrics.js';
 
 import '@fontsource/barlow-condensed/latin-800-italic.css';
 import './layout.css';
 import { renderHud, drawFormation, element } from './hud.js';
+import { selectKit } from './kits.js';
 import { preview } from './match.js';
 
-const environment = new URLSearchParams(location.search).get('scene') === 'environment';
-if (environment)
+const mode = new URLSearchParams(location.search).get('scene');
+const kit = selectKit(mode === 'player' ? location.search : '');
+const environment = mode === 'environment' || mode === 'player';
+if (mode === 'player')
+  element('game').setAttribute('aria-label', kit.player.name + ' on the stadium pitch');
+else if (environment)
   element('game').setAttribute('aria-label', 'Football stadium under a sunlit blue sky');
 
-renderHud(preview);
+if (kit.river) {
+  element('home-mark').setAttribute('fill', kit.sash);
+  element('home-mark').setAttribute('d', 'M5 6H17L41 28Q40 34 34 38L5 12Z');
+  element('sheet-link').setAttribute('href', '/sheet.html?kit=river');
+  element('swap').setAttribute('href', '/?scene=player');
+  element('swap').textContent = 'Rivera';
+}
+renderHud({ ...preview, player: kit.player, home: { ...preview.home, name: kit.team } });
 drawFormation();
 
 const status = element('status');
@@ -57,7 +69,7 @@ class Pitch extends Phaser.Scene {
     if (environment) {
       const control = element('run');
       if (!(control instanceof HTMLButtonElement)) throw new Error('Missing Run button');
-      createEnvironment(this, control);
+      startPreview(this, control, mode === 'player' ? kit : null);
     } else {
       const background = this.add.image(0, 0, 'background').setOrigin(0);
       // Cover the scene from the top so the preview's baked-in scoreboard stays below it.

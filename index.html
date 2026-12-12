@@ -24,6 +24,7 @@
                 <svg viewBox="0 0 46 50" aria-hidden="true">
                   <path fill="#fff4da" d="M2 3H44V25Q44 40 23 49Q2 40 2 25Z" />
                   <path
+                    id="home-mark"
                     fill="#178ec8"
                     d="M6 7H40V15L6 28ZM8 33L40 20V26L12 38ZM17 41L38 32L23 45Z"
                   /></svg
@@ -68,6 +69,14 @@
           </svg>
         </section>
         <div id="debug" hidden></div>
+      </div>
+      <div id="player-tools" hidden>
+        <label
+          >Facing
+          <select id="direction"></select
+        ></label>
+        <a id="swap" href="/?scene=player&amp;kit=river">River ’97</a
+        ><a id="sheet-link" href="/sheet.html">Character sheet</a>
       </div>
       <footer>
         <span id="status" role="status">Loading Phaser…</span

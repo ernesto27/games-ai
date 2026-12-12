@@ -8,15 +8,21 @@ possession must have one owner so both views agree, even when frames are dropped
 
 The default route shows the static [Phase 1](PLAN.md#phase-1--visual-layout) preview.
 Open `/?scene=environment` for the [Phase 2](PLAN.md#phase-2--stadium-and-environment)
-stadium. Run and Stop move the preview camera. The clock, players and score
-remain static until the match simulation exists.
+stadium or `/?scene=player` for the [Phase 3](PLAN.md#phase-3--player-artwork-and-animation)
+player. Run and Stop control preview speed. Facing turns Rivera in place while
+the camera continues down the pitch. The tactical map, clock and score remain static.
 
 | File | Responsibility |
 | --- | --- |
 | [index.html](index.html) | Page structure, HUD elements, SVG pitch, status and controls |
 | [src/layout.css](src/layout.css) | Responsive 8:7 stage, typography, meter and canvas sizing |
 | [src/main.js](src/main.js) | Startup, asset imports, Phaser configuration, `Pitch` scene, retry and diagnostics |
-| [src/environment.js](src/environment.js) | Preview controls, cloud parallax, grass projection and scene texture lifetime |
+| [src/preview.js](src/preview.js) | Run, Stop and Facing controls, shared distance and scene update lifecycle |
+| [src/environment.js](src/environment.js) | Cloud parallax, grass projection and scene texture lifetime |
+| [src/kits.js](src/kits.js) | Player, kit colours and stride length shared by the stadium and character sheet |
+| [src/gait.js](src/gait.js) | Pure stride, joint positions, idle breathing and turning |
+| [src/player.js](src/player.js) and [src/portrait.js](src/portrait.js) | Projected body, kit, shadow, hair and expressions |
+| [src/sheet.js](src/sheet.js) | Character references and frame inspection in [sheet.html](sheet.html) |
 | [src/stadium.js](src/stadium.js) | One-time drawing of stands, spectators, flags, floodlights and boards |
 | [src/scroll.js](src/scroll.js) | Browser-independent preview speed and distance calculation |
 | [src/hud.js](src/hud.js) | DOM updates, accessible energy meter and static SVG player markers |
@@ -48,6 +54,23 @@ and width. Randomness affects only decoration generated at scene creation.
 The renderer skips updates at rest. On shutdown it removes its controls, update
 listener and canvas textures. When match movement exists, replace the preview
 distance source with simulation movement. Keep projection in the renderer.
+
+## Player animation
+
+The preview derives stride phase from distance modulo each player's stride length.
+Rivera uses 3.6 metres. Luna uses 3.15 metres and dips his shoulders with each step.
+Open `/?scene=player&kit=river` or `/sheet.html?kit=river` for Luna's River Plate
+1997 home kit. The sheet plays at 12 frames per second for slow inspection. Speed controls
+the blend from idle to running. Time drives breathing, blinking and turns.
+The gait defines two 112-unit leg segments and solves for each knee from the
+hip and ankle. The renderer rotates the pose into the selected view, orders
+limbs by depth and adjusts the shadow with foot clearance.
+
+Rivera stands about 480 drawing units tall with a 238-unit hip height. His
+silhouette uses swept navy hair and a gold streak. The cream shirt and socks
+use teal trim, a diagonal sash and dark shorts. Use a single hard-edged shadow
+tone per material with dark outlines. Inspect changes on the character sheet,
+which samples the continuous motion at 24 points per stride.
 
 ## When gameplay arrives
 

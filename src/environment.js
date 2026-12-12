@@ -1,4 +1,3 @@
-import { advance } from './scroll.js';
 import { drawStadium } from './stadium.js';
 
 const grassTop = 410;
@@ -111,8 +110,8 @@ function skyRenderer(scene) {
   return drawSky;
 }
 
-/** @param {import('phaser').Scene} scene @param {HTMLButtonElement} control */
-export function createEnvironment(scene, control) {
+/** @param {import('phaser').Scene} scene */
+export function createEnvironment(scene) {
   const { width, height } = scene.scale;
   const drawSky = skyRenderer(scene);
   drawSky(0);
@@ -125,33 +124,16 @@ export function createEnvironment(scene, control) {
   drawGrass(0);
   scene.add.image(0, grassTop, 'grass').setOrigin(0);
 
-  let speed = 0;
-  let metres = 0;
-  let running = false;
-  control.textContent = 'Run';
-  control.hidden = false;
-  control.onclick = () => {
-    running = !running;
-    control.textContent = running ? 'Stop' : 'Run';
-  };
   scene.events.once('shutdown', () => {
-    scene.events.off('update', scroll);
-    control.onclick = null;
-    control.hidden = true;
     scene.textures.remove('sky');
     scene.textures.remove('stands');
     scene.textures.remove('grass');
   });
 
-  /** @param {number} _time @param {number} deltaMs */
-  function scroll(_time, deltaMs) {
-    if (!running && speed === 0) return;
-    const step = advance(speed, running, deltaMs / 1000);
-    speed = step.speed;
-    metres += step.metres;
+  /** @param {number} metres */
+  return (metres) => {
     drawGrass(metres);
     stadium.setScale(0.92 + 0.08 * Math.exp(-metres / 50));
     drawSky(metres);
-  }
-  scene.events.on('update', scroll);
+  };
 }

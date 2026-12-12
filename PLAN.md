@@ -1,6 +1,6 @@
 # Development roadmap — Cinematic Football RPG
 
-**Phase 2 complete** · **Next approval** Before Phase 3
+**Phase 3 complete** · **Next approval** Before Phase 4
 
 Run `npm ci` and `npm run dev` with Node 22.20 or later in the Node 22 series. Use Debug to inspect FPS, frame time and scene. For browser tests, install Chromium with `npx playwright install chromium`.
 
@@ -94,29 +94,33 @@ about 60 FPS during motion. Unit tests compare travel at 30, 60 and 144 FPS.
 
 ### 3A Character design
 
-- [ ] 3.1 Define character proportions
-- [ ] 3.2 Create original character concept
-- [ ] 3.3 Create front-facing character reference
-- [ ] 3.4 Create side-facing character reference
-- [ ] 3.5 Create rear-facing character reference
-- [ ] 3.6 Define uniform colors and details
-- [ ] 3.7 Define consistent cel shading
-- [ ] 3.8 Create character expression sheet
+- [x] 3.1 Define character proportions
+- [x] 3.2 Create original character concept
+- [x] 3.3 Create front-facing character reference
+- [x] 3.4 Create side-facing character reference
+- [x] 3.5 Create rear-facing character reference
+- [x] 3.6 Define uniform colors and details
+- [x] 3.7 Define consistent cel shading
+- [x] 3.8 Create character expression sheet
 
 ### 3B Running animation
 
-- [ ] 3.9 Create idle animation
-- [ ] 3.10 Create front-facing running cycle
-- [ ] 3.11 Create left-facing running cycle
-- [ ] 3.12 Create right-facing running cycle
-- [ ] 3.13 Create rear-facing running cycle
-- [ ] 3.14 Create diagonal running animations
-- [ ] 3.15 Implement animation state transitions
-- [ ] 3.16 Implement dynamic ground shadow
-- [ ] 3.17 Synchronize running and scrolling speeds
-- [ ] 3.18 Review animation frame by frame
+- [x] 3.9 Create idle animation
+- [x] 3.10 Create front-facing running cycle
+- [x] 3.11 Create left-facing running cycle
+- [x] 3.12 Create right-facing running cycle
+- [x] 3.13 Create rear-facing running cycle
+- [x] 3.14 Create diagonal running animations
+- [x] 3.15 Implement animation state transitions
+- [x] 3.16 Implement dynamic ground shadow
+- [x] 3.17 Synchronize running and scrolling speeds
+- [x] 3.18 Review animation frame by frame
 
-**Checkpoint 3** — Verify consistent proportions, foot placement and transitions in all directions.
+**Checkpoint 3 passed** — Open `/?scene=player` and use Facing, Run and Stop.
+The selector previews eight orientations in place. Directional game input arrives
+in Phase 5. Open `/sheet.html` to inspect the three references, four expressions
+and 24 samples of the running cycle. Reviewed all eight directions and checked
+leg lengths, ground contact, turning and idle transitions.
 
 ## Phase 4 — Ball animation
 
