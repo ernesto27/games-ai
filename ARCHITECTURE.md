@@ -9,25 +9,27 @@ possession must have one owner so both views agree, even when frames are dropped
 The default route shows the static [Phase 1](PLAN.md#phase-1--visual-layout) preview.
 Open `/?scene=environment` for the [Phase 2](PLAN.md#phase-2--stadium-and-environment)
 stadium or `/?scene=player` for the [Phase 3](PLAN.md#phase-3--player-artwork-and-animation)
-player. Run and Stop control preview speed. Facing turns Rivera in place while
-the camera continues down the pitch. The tactical map, clock and score remain static.
+player. Run and Stop apply only to the environment preview. Both player previews
+run continuously toward the camera. Arrow keys and WASD move the highlighted
+marker and ball on the map independently. Other markers, clock and score stay fixed.
 
 | File | Responsibility |
 | --- | --- |
 | [index.html](index.html) | Page structure, HUD elements, SVG pitch, status and controls |
 | [src/layout.css](src/layout.css) | Responsive 8:7 stage, typography, meter and canvas sizing |
 | [src/main.js](src/main.js) | Startup, asset imports, Phaser configuration, `Pitch` scene, retry and diagnostics |
-| [src/preview.js](src/preview.js) | Run, Stop and Facing controls, shared distance and scene update lifecycle |
+| [src/preview.js](src/preview.js) | Continuous front-facing player animation, environment controls and scene update lifecycle |
+| [src/mapControls.js](src/mapControls.js) | Held keys, normalized movement, pitch bounds and focus loss |
 | [src/environment.js](src/environment.js) | Cloud parallax, grass projection and scene texture lifetime |
 | [src/kits.js](src/kits.js) | Player, kit colours and stride length shared by the stadium and character sheet |
-| [src/gait.js](src/gait.js) | Pure stride, joint positions, idle breathing and turning |
+| [src/gait.js](src/gait.js) | Pure stride, joint positions, idle breathing and contact timing |
 | [src/dribble.js](src/dribble.js) | Ball position, rebound height and roll from gait and distance |
 | [src/ball.js](src/ball.js) | Football panel geometry, projected rotation, shading and ground shadow |
 | [src/player.js](src/player.js) and [src/portrait.js](src/portrait.js) | Projected body, kit, shadow, hair and expressions |
 | [src/sheet.js](src/sheet.js) | Character references and frame inspection in [sheet.html](sheet.html) |
 | [src/stadium.js](src/stadium.js) | One-time drawing of stands, spectators, flags, floodlights and boards |
 | [src/scroll.js](src/scroll.js) | Browser-independent preview speed and distance calculation |
-| [src/hud.js](src/hud.js) | DOM updates, accessible energy meter and static SVG player markers |
+| [src/hud.js](src/hud.js) | DOM updates, accessible energy meter and SVG formation and controlled marker updates |
 | [src/match.js](src/match.js) | Preview data, elapsed-time formatting and energy clamping |
 | [src/metrics.js](src/metrics.js) | Pure formatting of loading progress and frame diagnostics |
 
@@ -63,7 +65,7 @@ The preview derives stride phase from distance modulo each player's stride lengt
 Rivera uses 3.6 metres. Luna uses 3.15 metres and dips his shoulders with each step.
 Open `/?scene=player&kit=river` or `/sheet.html?kit=river` for Luna's River Plate
 1997 home kit. The sheet plays at 12 frames per second for slow inspection. Speed controls
-the blend from idle to running. Time drives breathing, blinking and turns.
+the blend from idle to running. Time drives breathing and blinking. Directional views remain available on the sheet.
 The gait defines two 112-unit leg segments and solves for each knee from the
 hip and ankle. The renderer rotates the pose into the selected view, orders
 limbs by depth and adjusts the shadow with foot clearance.

@@ -44,7 +44,7 @@
             class="pitch"
             viewBox="-4 -2 113 72"
             role="img"
-            aria-label="Tactical pitch with both teams at kickoff"
+            aria-label="Tactical pitch with both teams"
           >
             <defs>
               <pattern id="grass" width="21" height="68" patternUnits="userSpaceOnUse">
@@ -65,16 +65,21 @@
               <use href="#end" transform="translate(105 0) scale(-1 1)" />
             </g>
             <g id="players" stroke="#0c1636" stroke-width=".65"></g>
-            <circle cx="55" cy="36" r="1.35" fill="white" stroke="#111830" stroke-width=".6" />
+            <circle
+              id="map-ball"
+              cx="55"
+              cy="36"
+              r="1.35"
+              fill="white"
+              stroke="#111830"
+              stroke-width=".6"
+            />
           </svg>
         </section>
         <div id="debug" hidden></div>
       </div>
       <div id="player-tools" hidden>
-        <label
-          >Facing
-          <select id="direction"></select
-        ></label>
+        <span>Move on map · WASD / ↑ ↓ ← →</span>
         <a id="swap" href="/?scene=player&amp;kit=river">River ’97</a
         ><a id="sheet-link" href="/sheet.html">Character sheet</a>
       </div>

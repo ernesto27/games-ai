@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { gait, turn } from '../src/gait.js';
+import { gait } from '../src/gait.js';
 import { topSpeed } from '../src/scroll.js';
 
 test('thigh and shin lengths stay fixed during acceleration and running', () => {
@@ -31,10 +31,4 @@ test('idle breath keeps both boots planted at any stopping phase', () => {
     expect(ankle.y).toBe(18);
     expect(ankle.z).toBeCloseTo(0);
   }
-});
-
-test('turn takes the short route across zero without overshooting', () => {
-  const target = (7 * Math.PI) / 4;
-  expect(turn(0, target, 0.01)).toBeCloseTo(-Math.PI * 0.04);
-  expect(turn(0, target, 1)).toBeCloseTo(-Math.PI / 4);
 });

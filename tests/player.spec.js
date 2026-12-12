@@ -1,33 +1,45 @@
 import { test, expect } from '@playwright/test';
 
-test('preview turns, runs and stops', async ({ page }) => {
+test('automatic run continues while keys steer only the tactical marker', async ({ page }) => {
   await page.goto('/?scene=player');
   await expect(page.getByRole('status')).toContainText('Canvas ready');
-  const facing = page.getByLabel('Facing');
-  await expect(facing.locator('option')).toHaveCount(8);
-  await page.locator('canvas').screenshot({ path: 'test-results/rivera.png' });
-  // Measure the silhouette against the blue sky. The profile must be narrower.
-  const silhouette = () =>
-    page.locator('canvas').evaluate((/** @type {HTMLCanvasElement} */ canvas) => {
-      const ctx = canvas.getContext('2d');
-      if (!ctx) throw new Error('Missing scene context');
-      const line = ctx.getImageData(540, 184, 200, 1).data;
-      let count = 0;
-      for (let j = 0; j < line.length; j += 4) if (line[j] > 120 || line[j + 2] < 150) count++;
-      return count;
+  await expect(page.getByLabel('Facing')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Run' })).toBeHidden();
+  const marker = page.locator('#controlled');
+  const x = async () => Number(await marker.getAttribute('cx'));
+  const y = async () => Number(await marker.getAttribute('cy'));
+  const grass = () =>
+    page.locator('canvas').evaluate((/** @type {HTMLCanvasElement} */ el) => {
+      const ctx = el.getContext('2d');
+      if (!ctx) throw new Error('Missing canvas');
+      return Array.from(ctx.getImageData(260, 500, 30, 1).data);
     });
-  const front = await silhouette();
-  expect(front).toBeGreaterThan(115);
-  await facing.selectOption({ label: 'Right' });
-  await expect.poll(silhouette).toBeLessThan(front * 0.65);
-  await page.getByRole('button', { name: 'Run' }).click();
-  await expect(page.getByRole('button', { name: 'Stop' })).toBeVisible();
+  const initial = await grass();
+  await expect.poll(grass).not.toEqual(initial);
+  expect(await x()).toBe(52.5);
+  await page.keyboard.down('ArrowLeft');
+  await page.keyboard.down('w');
+  await expect.poll(x).toBeLessThan(52);
+  await expect.poll(y).toBeLessThan(33.5);
+  await page.locator('canvas').screenshot({ path: 'test-results/rivera.png' });
+  await page.keyboard.up('ArrowLeft');
+  const stopped = await x();
+  const before = await y();
+  await expect.poll(y).toBeLessThan(before);
+  expect(await x()).toBe(stopped);
+  await page.evaluate(() => globalThis.dispatchEvent(new globalThis.Event('blur')));
+  const after = await y();
+  const moving = await grass();
+  await expect.poll(grass).not.toEqual(moving);
+  expect(await y()).toBe(after);
+  expect(Number(await page.locator('#map-ball').getAttribute('cy'))).toBeCloseTo(after + 2);
+  await page.keyboard.up('w');
   await page.setViewportSize({ width: 390, height: 844 });
   await page.locator('main').screenshot({ path: 'test-results/phone.png' });
-  await page.getByRole('button', { name: 'Stop' }).click();
   await page.getByRole('link', { name: 'Character sheet' }).click();
   await expect(page.getByRole('slider')).toBeVisible();
 });
+
 test('inspect every direction at each stride frame', async ({ page }) => {
   await page.goto('/sheet.html');
   await expect(page.getByText('1 / 24', { exact: true })).toBeVisible();
@@ -69,7 +81,11 @@ test('River 97 sheet plays and links to the matching stadium player', async ({ p
   await expect(page.locator('#home')).toHaveText('RIV');
   await page.setViewportSize({ width: 390, height: 844 });
   await page.locator('main').screenshot({ path: 'test-results/river-mobile.png' });
-  await page.getByRole('button', { name: 'Run' }).click();
+  await page.keyboard.down('d');
+  await expect
+    .poll(async () => Number(await page.locator('#controlled').getAttribute('cx')))
+    .toBeGreaterThan(53);
+  await page.keyboard.up('d');
   await page.getByRole('link', { name: 'Rivera' }).click();
   await expect(page.locator('#number')).toHaveText('17');
 });

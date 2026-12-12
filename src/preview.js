@@ -1,17 +1,16 @@
 import { dribble } from './dribble.js';
-import { advance } from './scroll.js';
+import { advance, topSpeed } from './scroll.js';
 import { createEnvironment } from './environment.js';
-import { gait, directions, turn } from './gait.js';
+import { gait } from './gait.js';
 import { drawPlayer } from './player.js';
-import { element } from './hud.js';
+import { controlMap } from './mapControls.js';
+import { element, kickoff, renderMapPosition } from './hud.js';
 
 /** @typedef {ReturnType<typeof import('./kits.js').selectKit>} Kit */
 /** @param {import('phaser').Scene} scene @param {Kit} kit */
 function createPlayer(scene, kit) {
   const tools = element('player-tools');
-  const select = element('direction');
-  if (!(select instanceof HTMLSelectElement)) throw new Error('Missing direction selector');
-  select.replaceChildren(...directions.map((name) => new Option(name)));
+  controlMap(scene, kickoff, renderMapPosition);
   tools.hidden = false;
   const texture = scene.textures.createCanvas('player', 580, 592);
   if (!texture) throw new Error('Could not create player texture');
@@ -22,17 +21,15 @@ function createPlayer(scene, kit) {
   });
   const ctx = texture.context;
   ctx.translate(290, 532);
-  let angle = 0;
   let seconds = 0;
   /** @param {number} delta @param {number} speed @param {number} metres */
   return (delta, speed, metres) => {
     seconds += delta;
-    angle = turn(angle, (select.selectedIndex * Math.PI) / 4, delta);
     ctx.clearRect(-290, -532, 580, 592);
     const pose = gait((metres / kit.strideMetres) % 1, speed, seconds);
     drawPlayer(
       ctx,
-      angle,
+      0,
       pose,
       seconds % 3.8 > 3.68 ? 'Blink' : speed > 5 ? 'Calling' : 'Focused',
       kit,
@@ -45,15 +42,17 @@ function createPlayer(scene, kit) {
 export function startPreview(scene, control, kit) {
   const scroll = createEnvironment(scene);
   const player = kit ? createPlayer(scene, kit) : null;
-  let speed = 0;
+  let speed = kit ? topSpeed : 0;
   let metres = 0;
-  let running = false;
-  control.textContent = 'Run';
-  control.hidden = false;
-  control.onclick = () => {
-    running = !running;
-    control.textContent = running ? 'Stop' : 'Run';
-  };
+  let running = !!kit;
+  if (!kit) {
+    control.textContent = 'Run';
+    control.hidden = false;
+    control.onclick = () => {
+      running = !running;
+      control.textContent = running ? 'Stop' : 'Run';
+    };
+  }
   /** @param {number} _time @param {number} deltaMs */
   function update(_time, deltaMs) {
     const seconds = deltaMs / 1000;

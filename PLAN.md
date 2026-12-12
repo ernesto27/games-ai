@@ -1,6 +1,6 @@
 # Development roadmap — Cinematic Football RPG
 
-**Phase 4 complete** · **Next approval** Before Phase 5
+**Phase 5 in progress** · Keyboard movement on the tactical map
 
 Run `npm ci` and `npm run dev` with Node 22.20 or later in the Node 22 series. Use Debug to inspect FPS, frame time and scene. For browser tests, install Chromium with `npx playwright install chromium`.
 
@@ -116,9 +116,7 @@ about 60 FPS during motion. Unit tests compare travel at 30, 60 and 144 FPS.
 - [x] 3.17 Synchronize running and scrolling speeds
 - [x] 3.18 Review animation frame by frame
 
-**Checkpoint 3 passed** — Open `/?scene=player` and use Facing, Run and Stop.
-The selector previews eight orientations in place. Directional game input arrives
-in Phase 5. Open `/sheet.html` to inspect the three references, four expressions
+**Checkpoint 3 passed** — Open `/?scene=player` to see continuous front-facing running. Open `/sheet.html` to inspect the three references, four expressions
 and 24 samples of the running cycle. Reviewed all eight directions and checked
 leg lengths, ground contact, turning and idle transitions.
 
@@ -139,17 +137,20 @@ Stop settles on frame 24. Both player previews use the same ball renderer.
 
 ## Phase 5 — Player controls
 
-- [ ] 5.1 Create keyboard input manager
-- [ ] 5.2 Support arrow keys
-- [ ] 5.3 Support WASD
-- [ ] 5.4 Support diagonal movement
-- [ ] 5.5 Normalize diagonal speed
-- [ ] 5.6 Handle direction changes
-- [ ] 5.7 Synchronize animation direction
+- [x] 5.1 Create keyboard input manager
+- [x] 5.2 Support arrow keys
+- [x] 5.3 Support WASD
+- [x] 5.4 Support diagonal movement
+- [x] 5.5 Normalize diagonal speed
+- [x] 5.6 Handle direction changes
+- [x] 5.7 Keep the close-up running toward the camera independently of map input
 - [ ] 5.8 Add command button
 - [ ] 5.9 Implement pause and resume
-- [ ] 5.10 Handle browser focus loss
+- [x] 5.10 Handle browser focus loss
 - [ ] 5.11 Add gamepad support
+
+Use WASD or arrow keys on either player preview to move the gold marker and ball.
+Releasing the keys stops map movement. The close-up keeps running.
 
 **Checkpoint 5** — Test movement, direction changes and focus loss without stuck inputs.
 

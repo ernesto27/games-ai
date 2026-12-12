@@ -168,10 +168,13 @@ main:has(#player-tools:not([hidden])) {
 #player-tools a {
   color: #ffcf63;
 }
-select {
-  font: inherit;
-  color: inherit;
-  background: #14244a;
-  border: 1px solid #435276;
-  padding: 4px;
+@media (max-width: 500px) {
+  #player-tools:not([hidden]) {
+    font-size: 12px;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  #player-tools span {
+    flex-basis: 100%;
+  }
 }

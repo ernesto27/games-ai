@@ -30,7 +30,7 @@ export function renderHud({ player, half, seconds, home, away }) {
   element('score').textContent = `${home.score} – ${away.score}`;
 }
 
-// Static formation in metres on a 105 × 68 pitch.
+// Starting formation in metres on a 105 × 68 pitch.
 const formation = [
   [5, 34],
   [21, 9],
@@ -57,14 +57,34 @@ const opposition = [
   [62, 37],
   [57, 60],
 ];
+const controlledIndex = 9;
+const [x, y] = formation[controlledIndex];
+export const kickoff = { x, y };
+
 export function drawFormation() {
   const group = element('players');
   for (const [i, [x, y]] of [...formation, ...opposition].entries()) {
     const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
     dot.setAttribute('cx', String(x));
     dot.setAttribute('cy', String(y));
-    dot.setAttribute('r', i === 9 ? '2.6' : '2');
-    dot.setAttribute('fill', i === 9 ? '#ffbb28' : i < formation.length ? '#fff6de' : '#ac70ff');
+    dot.setAttribute('r', i === controlledIndex ? '2.6' : '2');
+    dot.setAttribute(
+      'fill',
+      i === controlledIndex ? '#ffbb28' : i < formation.length ? '#fff6de' : '#ac70ff',
+    );
+    if (i === controlledIndex) dot.id = 'controlled';
     group.append(dot);
   }
+  // Keep the controlled marker visible when it crosses another player.
+  group.append(element('controlled'));
+}
+
+/** @param {{x:number,y:number}} position */
+export function renderMapPosition({ x, y }) {
+  const player = element('controlled');
+  const ball = element('map-ball');
+  player.setAttribute('cx', String(x));
+  player.setAttribute('cy', String(y));
+  ball.setAttribute('cx', String(x + (x > 102.5 ? -2.5 : 2.5)));
+  ball.setAttribute('cy', String(y + (y > 66 ? -2 : 2)));
 }

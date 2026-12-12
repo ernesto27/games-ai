@@ -59,10 +59,3 @@ export function gait(phase, speed, seconds) {
   });
   return { hip, breath, swing, legs, phase };
 }
-
-/** @param {number} angle @param {number} target @param {number} seconds */
-export function turn(angle, target, seconds) {
-  const delta = Math.atan2(Math.sin(target - angle), Math.cos(target - angle));
-  const limit = seconds * Math.PI * 4;
-  return angle + Math.max(-limit, Math.min(limit, delta));
-}
