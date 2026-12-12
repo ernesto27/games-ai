@@ -81,3 +81,52 @@ test('shows progress and recovers from a missing asset', async ({ page }) => {
   await page.getByRole('button', { name: 'Retry' }).click();
   await expect(page.getByRole('status')).toContainText('Canvas ready');
 });
+
+test('stadium runs and comes to rest independently of Rivera', async ({ page }) => {
+  await page.route('**/generated_images/exec-*.png', (route) => route.abort());
+  await page.goto('/?scene=environment');
+  await expect(page.getByRole('status')).toContainText('Canvas ready');
+  const canvas = page.getByRole('img', { name: /Football stadium/ }).locator('canvas');
+  const sample = () =>
+    canvas.evaluate((/** @type {HTMLCanvasElement} */ el) => {
+      const ctx = el.getContext('2d');
+      if (!ctx) throw new Error('Missing canvas context');
+      return [20, 350, 520].map((y) => Array.from(ctx.getImageData(620, y, 32, 1).data));
+    });
+  const [sky, crowd, grass] = await sample();
+  expect(sky[2]).toBeGreaterThan(100);
+  expect(new Set(crowd).size).toBeGreaterThan(8);
+  expect(grass[1]).toBeGreaterThan(grass[2]);
+  for (const [width, height] of [
+    [1280, 720],
+    [390, 844],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.locator('#stage').screenshot({ path: `test-results/stadium-${width}.png` });
+  }
+  await page.getByRole('button', { name: 'Run' }).click();
+  await expect.poll(async () => (await sample())[2]).not.toEqual(grass);
+  await expect.poll(async () => (await sample())[1]).not.toEqual(crowd);
+  await page.getByRole('button', { name: 'Stop' }).click();
+  await expect(async () => {
+    const before = await sample();
+    await page.evaluate(
+      () =>
+        new Promise((resolve) =>
+          globalThis.requestAnimationFrame(() => globalThis.requestAnimationFrame(resolve)),
+        ),
+    );
+    expect(await sample()).toEqual(before);
+  }).toPass({ timeout: 4000 });
+});
+
+test('missing cloud leaves the stadium retryable', async ({ page }) => {
+  const cloud = '**/generated_images/cloud.png';
+  await page.route(cloud, (route) => route.abort());
+  await page.goto('/?scene=environment');
+  await expect(page.getByRole('status')).toContainText('Could not load stadium artwork');
+  await expect(page.getByRole('button', { name: 'Run' })).toBeHidden();
+  await page.unroute(cloud);
+  await page.getByRole('button', { name: 'Retry' }).click();
+  await expect(page.getByRole('button', { name: 'Run' })).toBeVisible();
+});

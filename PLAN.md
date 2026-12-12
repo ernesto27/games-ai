@@ -1,6 +1,6 @@
 # Development roadmap — Cinematic Football RPG
 
-**Phase 1 complete** · **Next approval** Before Phase 2
+**Phase 2 complete** · **Next approval** Before Phase 3
 
 Run `npm ci` and `npm run dev` with Node 22.20 or later in the Node 22 series. Use Debug to inspect FPS, frame time and scene. For browser tests, install Chromium with `npx playwright install chromium`.
 
@@ -72,18 +72,23 @@ Build an original football RPG in Phaser, JavaScript ES modules and Vite. Use a 
 
 ## Phase 2 — Stadium and environment
 
-- [ ] 2.1 Create illustrated sky
-- [ ] 2.2 Create cloud layers
-- [ ] 2.3 Create stadium stands
-- [ ] 2.4 Create spectator layer
-- [ ] 2.5 Create grass texture
-- [ ] 2.6 Implement perspective grass bands
-- [ ] 2.7 Implement environment scrolling
-- [ ] 2.8 Implement parallax
-- [ ] 2.9 Implement acceleration and deceleration
-- [ ] 2.10 Optimize environment rendering
+- [x] 2.1 Create illustrated sky
+- [x] 2.2 Create cloud layers
+- [x] 2.3 Create stadium stands
+- [x] 2.4 Create spectator layer
+- [x] 2.5 Create grass texture
+- [x] 2.6 Implement perspective grass bands
+- [x] 2.7 Implement environment scrolling
+- [x] 2.8 Implement parallax
+- [x] 2.9 Implement acceleration and deceleration
+- [x] 2.10 Optimize environment rendering
 
-**Checkpoint 2** — Scroll smoothly from rest to full speed and back without visible seams.
+**Checkpoint 2 passed** — Open `/?scene=environment` on the Vite server. Select
+Run to accelerate to 8 m/s and Stop to brake. Check the grass bands, stands and
+clouds as the camera moves. The default route keeps the Rivera preview.
+
+Reviewed desktop and phone layouts in Chromium. Three 2.2-second samples averaged
+about 60 FPS during motion. Unit tests compare travel at 30, 60 and 144 FPS.
 
 ## Phase 3 — Player artwork and animation
 

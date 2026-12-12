@@ -1,4 +1,7 @@
 import Phaser from 'phaser';
+import sky from '../generated_images/sky.png';
+import cloud from '../generated_images/cloud.png';
+import { createEnvironment } from './environment.js';
 import artwork from '../generated_images/exec-ef5c2037-0e1e-45f9-b7cd-e644d2433b8d.png';
 import { debugMessage, loadingMessage } from './metrics.js';
 
@@ -6,6 +9,10 @@ import '@fontsource/barlow-condensed/latin-800-italic.css';
 import './layout.css';
 import { renderHud, drawFormation, element } from './hud.js';
 import { preview } from './match.js';
+
+const environment = new URLSearchParams(location.search).get('scene') === 'environment';
+if (environment)
+  element('game').setAttribute('aria-label', 'Football stadium under a sunlit blue sky');
 
 renderHud(preview);
 drawFormation();
@@ -37,18 +44,25 @@ class Pitch extends Phaser.Scene {
     this.load.on('progress', (/** @type {number} */ progress) => {
       if (retry.hidden) status.textContent = loadingMessage(progress);
     });
-    this.load.once('loaderror', () => fail('Could not load Rivera artwork.'));
-    this.load.image('rivera', artwork);
+    this.load.once('loaderror', () =>
+      fail(environment ? 'Could not load stadium artwork.' : 'Could not load Rivera artwork.'),
+    );
+    this.load.image('background', environment ? sky : artwork);
+    if (environment) this.load.image('cloud', cloud);
   }
 
   create() {
-    if (!this.textures.exists('rivera')) return;
+    if (!retry.hidden) return;
     const { width, height } = this.scale;
-    // Frame the illustration above the artwork's baked-in scoreboard.
-    this.add
-      .image(0, 0, 'rivera')
-      .setOrigin(0)
-      .setDisplaySize(width, (width * 941) / 1672);
+    if (environment) {
+      const control = element('run');
+      if (!(control instanceof HTMLButtonElement)) throw new Error('Missing Run button');
+      createEnvironment(this, control);
+    } else {
+      const background = this.add.image(0, 0, 'background').setOrigin(0);
+      // Cover the scene from the top so the preview's baked-in scoreboard stays below it.
+      background.setScale(Math.max(width / background.width, height / background.height));
+    }
     this.game.events.once('postrender', () => {
       status.textContent = `Phaser ${Phaser.VERSION} · Canvas ready · ${width} × ${height}`;
     });
