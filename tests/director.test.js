@@ -1,0 +1,65 @@
+import { expect, test } from 'vitest';
+import { sequence, playback } from '../src/director.js';
+import { createMatch, snapshot } from '../src/simulation.js';
+import { commands, checkEncounter, finishEncounter } from '../src/encounters.js';
+import { preview } from '../src/match.js';
+
+test.each(['normal', 'fast', 'skip', 'slow'])(
+  'a resolved goal stays unchanged during %s playback',
+  (mode) => {
+    const match = createMatch(preview, 8);
+    checkEncounter(match, true);
+    finishEncounter(match, commands[2]);
+    const saved = snapshot(match);
+    const result = match.lastAction;
+    if (!result) throw new Error('Expected a shot');
+    const script = sequence(result, match.players);
+    expect(script.clips.map((c) => c.scene)).toEqual([
+      'closeup',
+      'strike',
+      'flight',
+      'goalmouth',
+      'celebrate',
+    ]);
+    const movie = playback(script);
+    if (mode === 'skip') movie.skip();
+    if (mode === 'fast' || mode === 'slow') movie.changeSpeed();
+    if (mode === 'slow') movie.changeSpeed();
+    const duration = script.clips.reduce((ms, c) => ms + c.durationMs, 0);
+    const rate = mode === 'slow' ? 0.5 : mode === 'fast' ? 2 : 1;
+    expect(movie.rate).toBe(rate);
+    movie.advance(duration / rate - 1);
+    expect(movie.frame?.scene).toBe(mode === 'skip' ? undefined : 'celebrate');
+    movie.advance(1);
+    expect(movie.frame).toBeNull();
+    movie.skip();
+    expect(match).toEqual(saved);
+  },
+);
+
+test('consecutive challenges keep their order across frame boundaries and speed changes', () => {
+  const match = createMatch(preview);
+  const script = sequence(
+    { action: 'Dribble', outcome: 'Tackled', critical: false, playerId: 12, faced: [20, 12] },
+    match.players,
+  );
+  const movie = playback(script);
+  movie.advance(script.clips[0].durationMs + 100);
+  expect(movie.frame).toMatchObject({ scene: 'duel', number: 10, final: false });
+  movie.changeSpeed();
+  movie.advance((script.clips[1].durationMs - 100) / 2);
+  expect(movie.frame).toMatchObject({ scene: 'duel', number: 2, final: true, progress: 0 });
+  movie.advance(5000);
+  expect(movie.frame).toBeNull();
+});
+
+test('only a keeper rebound uses the goalmouth camera', () => {
+  const match = createMatch(preview);
+  for (const id of [17, 11]) {
+    const script = sequence(
+      { action: 'Shoot', outcome: 'Loose ball', critical: false, playerId: id, faced: [id] },
+      match.players,
+    );
+    expect(script.clips.at(-1)?.scene).toBe(id === 11 ? 'goalmouth' : 'receive');
+  }
+});

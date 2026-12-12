@@ -192,9 +192,10 @@ test('contact freezes the entire preview until one command is confirmed', async 
   const energy = async () => Number(await page.locator('#energy').textContent());
   const before = await energy();
   await page.keyboard.press('Enter');
-  await expect(page.locator('#outcome')).toContainText('Beat tackle');
   await expect(menu).toBeHidden();
+  await expect(page.locator('#playback')).toBeVisible();
   await expect.poll(energy).toBe(before - 6);
+  await expect(page.locator('#outcome')).toContainText('Beat tackle');
   await expect.poll(energy).toBeGreaterThan(before - 6);
   await expect(menu).toBeHidden();
   await expect(page.locator('#controlled')).toHaveAttribute('cx', String(x));
@@ -256,8 +257,50 @@ test('repeated seeded shots update the scoreboard once and preserve it on reset'
   for (const outcome of ['Saved', 'Saved', 'Saved', 'Loose ball', 'Goal']) {
     await page.keyboard.press('c');
     await page.getByRole('button', { name: /Shoot/ }).click();
+    await expect(page.locator('#playback')).toBeVisible();
+    if (outcome === 'Goal') await page.keyboard.press('f');
+    else await page.getByRole('button', { name: /Skip/ }).click();
+    await expect(page.locator('#playback')).toBeHidden();
     await expect(page.locator('#outcome')).toContainText(outcome);
     await page.getByRole('button', { name: 'New attack' }).click();
   }
   await expect(page.locator('#score')).toHaveText('2 – 1');
+});
+
+test('cinematic playback changes frames while the match stays frozen and skips exactly once', async ({
+  page,
+}) => {
+  const errors = /** @type {string[]} */ ([]);
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('/?scene=player&kit=river');
+  await expect(page.getByRole('status')).toContainText('Canvas ready');
+  await page.keyboard.press('c');
+  const clock = await page.locator('#clock').textContent();
+  const energy = Number(await page.locator('#energy').textContent());
+  await page.getByRole('button', { name: /Shoot/ }).click();
+  const controls = page.locator('#playback');
+  await expect(controls).toBeVisible();
+  const speed = page.getByRole('button', { name: 'Playback speed' });
+  await page.keyboard.press('f');
+  await expect(speed).toHaveText('2×');
+  await speed.click();
+  await expect(speed).toHaveText('0.5×');
+  const frame = () => page.locator('#game canvas').screenshot();
+  const start = await frame();
+  await page.keyboard.down('a');
+  await page.keyboard.press('c');
+  await page.waitForTimeout(1100);
+  expect((await frame()).equals(start)).toBe(false);
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(page.locator('#clock')).toHaveText(String(clock));
+  await expect(page.locator('#result')).toBeHidden();
+  await page.keyboard.press('Space');
+  await expect(controls).toBeHidden();
+  await expect(page.locator('#outcome')).toContainText('Saved');
+  await expect(page.locator('#energy')).toHaveText(String(energy - 12));
+  await expect(page.locator('.owner text')).toHaveText('1');
+  await expect(page.locator('#controlled')).toHaveAttribute('cx', '52.5');
+  await page.keyboard.up('a');
+  await expect(page.locator('#clock')).not.toHaveText(String(clock));
+  expect(errors).toEqual([]);
 });

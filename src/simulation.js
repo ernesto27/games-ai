@@ -1,3 +1,4 @@
+import { createAI, planPlay, clockScale } from './ai.js';
 import { giveBall } from './actions.js';
 import { checkEncounter } from './encounters.js';
 import { energyLevel, pitch, random } from './match.js';
@@ -28,8 +29,8 @@ const opposition = formation.map(([x, y]) => [pitch.width - x, y]);
 // Leave space around the centre spot for the opening carrier.
 opposition[9] = [62, 37];
 
-/** @param {typeof import('./match.js').preview} initial @param {number} [seed] */
-export function createMatch(initial, seed = 1) {
+/** @param {typeof import('./match.js').preview} initial @param {number} [seed] @param {import('./ai.js').Difficulty} [difficulty] */
+export function createMatch(initial, seed = 1, difficulty) {
   const players = [...formation, ...opposition].map(([x, y], id) => {
     const number = (id % formation.length) + 1;
     const profile =
@@ -62,10 +63,11 @@ export function createMatch(initial, seed = 1) {
     players,
     controlledId,
     ball,
-    home: { ...initial.home },
-    away: { ...initial.away },
-    half: initial.half,
-    startSeconds: initial.seconds,
+    ai: difficulty ? createAI(difficulty, ticksPerSecond) : null,
+    home: { ...initial.home, score: difficulty ? 0 : initial.home.score },
+    away: { ...initial.away, score: difficulty ? 0 : initial.away.score },
+    half: difficulty ? '1st' : initial.half,
+    startSeconds: difficulty ? 0 : initial.seconds,
     tick: 0,
     /** @type {import('./encounters.js').Encounter | null} */
     encounter: null,
@@ -94,7 +96,9 @@ export function snapshot(match) {
 
 /** @param {Match} match */
 export function elapsedSeconds(match) {
-  return match.startSeconds + Math.floor(match.tick / ticksPerSecond);
+  return (
+    match.startSeconds + Math.floor((match.tick * (match.ai ? clockScale : 1)) / ticksPerSecond)
+  );
 }
 
 /** @param {Vector} position @param {Vector} input @param {number} seconds */
@@ -127,6 +131,21 @@ function updateBall(match, events) {
   ball.y = owner.y;
 }
 
+/** @param {Match['players'][number]} player @param {number} x @param {number} y @param {number} maxStep */
+function approach(player, x, y, maxStep) {
+  const dx = x - player.x;
+  const dy = y - player.y;
+  const distance = Math.hypot(dx, dy);
+  player.moving = distance > 0;
+  if (distance <= maxStep) {
+    player.x = x;
+    player.y = y;
+  } else {
+    player.x += (dx * maxStep) / distance;
+    player.y += (dy * maxStep) / distance;
+  }
+}
+
 /** @param {Match} match */
 function shiftFormations({ players, ball, controlledId }) {
   // Shift each line as a unit. Keep the keepers close to the goalmouth.
@@ -140,17 +159,36 @@ function shiftFormations({ players, ball, controlledId }) {
     const keeper = player.role === 'keeper';
     const x = player.anchor.x + (ball.x - pitch.width / 2) * (keeper ? 0.06 : 0.3);
     const y = player.anchor.y + (ball.y - pitch.height / 2) * (keeper ? 0.1 : 0.18);
-    const dx = x - player.x;
-    const dy = y - player.y;
-    const distance = Math.hypot(dx, dy);
-    player.moving = distance > 0;
-    if (distance <= maxStep) {
-      player.x = x;
-      player.y = y;
-    } else {
-      player.x += (dx * maxStep) / distance;
-      player.y += (dy * maxStep) / distance;
-    }
+    approach(player, x, y, maxStep);
+  }
+}
+
+/** @param {Match['players'][number]} player @param {boolean} spending @param {number} tick @param {MatchEvent[]} events */
+function updateEnergy(player, spending, tick, events) {
+  const previous = player.energy;
+  const units = Math.round(previous * ticksPerSecond) + (spending ? -2 : 1);
+  player.energy = energyLevel(units / ticksPerSecond, player.capacity);
+  if (previous > 0 && player.energy === 0)
+    events.push({ tick, type: 'exhausted', playerId: player.id });
+  if (previous < player.capacity && player.energy === player.capacity)
+    events.push({ tick, type: 'recovered', playerId: player.id });
+}
+
+/** @param {Match} match @param {import('./ai.js').AI} ai @param {MatchEvent[]} events */
+function aiStep(match, ai, events) {
+  const tick = ++match.tick;
+  planPlay(match, ai);
+  for (const p of match.players) {
+    const target = ai.targets[p.id];
+    approach(p, target.x, target.y, target.speed / ticksPerSecond);
+    updateEnergy(p, p.moving && target.speed > 4, tick, events);
+  }
+  updateBall(match, events);
+  if (tick >= ai.fullTime / 2) match.half = '2nd';
+  if (tick >= ai.fullTime) {
+    ai.finished = true;
+    match.half = 'FT';
+    for (const player of match.players) player.moving = false;
   }
 }
 
@@ -166,13 +204,7 @@ function step(match, input, events) {
   }
   player.x = next.x;
   player.y = next.y;
-  const previous = player.energy;
-  const units = Math.round(previous * ticksPerSecond) + (moving ? -2 : 1);
-  player.energy = energyLevel(units / ticksPerSecond, player.capacity);
-  if (previous > 0 && player.energy === 0)
-    events.push({ tick, type: 'exhausted', playerId: player.id });
-  if (previous < player.capacity && player.energy === player.capacity)
-    events.push({ tick, type: 'recovered', playerId: player.id });
+  updateEnergy(player, moving, tick, events);
   updateBall(match, events);
   shiftFormations(match);
   checkEncounter(match, false);
@@ -181,16 +213,19 @@ function step(match, input, events) {
 /** @param {Match} match */
 export function createRunner(match) {
   let pending = 0;
-  /** @param {number} deltaMs @param {(tick:number)=>Vector} readInput */
+  /** @param {number} deltaMs @param {(tick:number)=>Vector} [readInput] */
   return (deltaMs, readInput) => {
-    if (match.encounter) return [];
+    if (match.encounter || match.ai?.finished) return [];
     pending += deltaMs * ticksPerSecond;
     const count = Math.floor((pending + 1e-8) / 1000);
     pending -= count * 1000;
     /** @type {MatchEvent[]} */
     const events = [];
     for (let i = 0; i < count; i++) {
-      step(match, readInput(match.tick), events);
+      if (match.ai) {
+        aiStep(match, match.ai, events);
+        if (match.ai.finished) break;
+      } else step(match, readInput?.(match.tick) ?? { x: 0, y: 0 }, events);
       if (match.encounter) {
         pending = 0;
         break;

@@ -12,7 +12,7 @@ stadium or `/?scene=player` for the [Phase 3](PLAN.md#phase-3--player-artwork-an
 player. Run and Stop apply only to the environment preview. Both player previews
 start at rest and run toward the camera when the controlled marker moves. Arrow keys and WASD move the highlighted
 marker on the map. The ball follows its owner. The match clock and energy meter update live.
-Both formations shift with the ball. Goals update the scoreboard immediately.
+Both formations shift with the ball. The scoreboard reveals goals when playback ends.
 
 | File | Responsibility |
 | --- | --- |
@@ -23,7 +23,12 @@ Both formations shift with the ball. Goals update the scoreboard immediately.
 | [src/mapControls.js](src/mapControls.js) | Held keys, input axes and focus loss |
 | [src/actions.js](src/actions.js) | Receiver selection, contested actions, possession outcomes and scoring |
 | [src/encounters.js](src/encounters.js) | Opponent proximity, repeat contact, possession checks, command costs and confirmation |
+| [src/director.js](src/director.js) | Converts a resolved play to timed clips and advances the playback clock |
+| [src/cinema.js](src/cinema.js) | Phaser overlay texture, speed and skip controls, and shutdown cleanup |
+| [src/cinematicArt.js](src/cinematicArt.js) | Draws each camera view, player poses, ball flight and effects |
 | [src/commandMenu.js](src/commandMenu.js) | Player preview dialog, keyboard navigation, command button and cancellation |
+| [src/ai.js](src/ai.js) | Team tactics, movement targets, command selection and difficulty |
+| [src/spectator.js](src/spectator.js) | Playback speed, tactical display and AI match controls |
 | [src/simulation.js](src/simulation.js) | Match state, fixed ticks, movement, possession, energy, clock, events and snapshots |
 | [src/environment.js](src/environment.js) | Cloud parallax, grass projection and scene texture lifetime |
 | [src/kits.js](src/kits.js) | Player, kit colours and stride length shared by the stadium and character sheet |
@@ -40,7 +45,7 @@ Both formations shift with the ball. Goals update the scoreboard immediately.
 | [src/metrics.js](src/metrics.js) | Pure formatting of loading progress and frame diagnostics |
 
 On startup, `main.js` creates a match from the preview and selected kit.
-`drawFormation` replaces the SVG markers from that state. Only player previews
+`drawFormation` replaces the SVG markers from that state. Player previews and AI matches
 start a simulation runner. The static preview and stadium retain their initial HUD.
 
 The scene loads either the Rivera illustration or the sky and cloud images.
@@ -107,7 +112,7 @@ belong to the simulation. The map offsets the ball icon for readability.
 
 Coordinates are metres from the top left. Positive x moves right and positive y
 moves down. The 22 players have stable array IDs, team membership and positions.
-Each player has a 4-3-3 starting position. After ball updates, off-ball players
+Each player has a 4-3-3 starting position. In player mode, after ball updates, off-ball players
 outside keyboard control move up to 4 m/s toward their starting positions shifted
 by the ball’s displacement from midfield. Keepers shift less. Automated movement
 pauses for loose balls. Movement events and energy apply to keyboard control.
@@ -120,7 +125,7 @@ the selected player for the next simulation tick to resolve.
 A possessed ball follows its owner. A loose ball goes to the closest player within
 one metre. Equal distances use the seeded generator stored in the match.
 
-`createRunner` accumulates elapsed milliseconds and reads input once per 60 Hz
+`createRunner` accumulates elapsed milliseconds and in player mode reads input once per 60 Hz
 tick. It normalizes diagonals and clamps movement to the 105 × 68 pitch. Maximum
 speed is 9 m/s. Actual movement costs two energy points per second. Stationary
 players under keyboard control regain one per second. Zero energy emits an event
@@ -131,6 +136,38 @@ Each call returns movement, energy threshold and possession events in tick order
 The HUD reads the latest state once per frame. A snapshot copies match data at
 a tick boundary, including random state. It excludes pending frame time and device
 state. See [simulation tests](tests/simulation.test.js) for replay examples.
+
+## AI spectator match
+
+Open `/?scene=ai&kit=river`. The home team uses Normal. Changing the away
+difficulty starts a new run. Restart uses the same seed so a replay is repeatable.
+
+```text
+elapsed time × speed → 60 Hz runner → planPlay → movement and recovery
+                                          ↓
+                                 shared command validation
+                                          ↓
+                                 action result → score and possession
+                                          ↓
+                                 SVG pitch and scoreboard
+```
+
+AI replaces keyboard input. Every 12 ticks and when possession changes, each
+team assigns movement targets around its starting formation. One fresh player
+closes down the ball carrier and Hard can send a second. Defenders stay near
+individual opponents. Keepers cover the goal, collect nearby rebounds and pass.
+Sprinting costs energy and walking restores it. After minute 60 the trailing
+team pushes forward and the leader drops deeper.
+
+Each new carrier waits for its own reaction time. The AI weighs distance to
+goal, energy, pressure and passing lanes. It submits a command directly to
+`finishEncounter`, using the same costs and outcomes as player mode. The
+spectator counts attempts and displays the latest outcome without cutscenes.
+
+One simulation second advances the clock by 30 seconds. At 90 minutes the
+runner freezes the match. The half label changes at 45 minutes without an
+interval. Goals still return possession to the opposing keeper. See the
+[AI tests](tests/ai.test.js) and [spectator test](tests/ai.spec.js).
 
 ## Encounters and commands
 
@@ -179,6 +216,31 @@ Control stays with the featured player. New attack resets positions and possessi
 while preserving score, seed, clock and energy. This preview control lets you
 play successive attacks before team AI and match restarts arrive. See the
 [action tests](tests/actions.test.js) for seeded outcomes and balance checks.
+
+## Cinematic playback
+
+The simulation commits each action once. Think of the animation as a reader
+of the committed result. It never makes a second decision about who won.
+
+```text
+Confirm → resolve action → show energy cost → copy result into clips
+                                                    ↓
+                               advance playback or skip to the end
+                                                    ↓
+                         reveal score and possession → resume ticks
+```
+
+For example, a saved shot goes from the player's close-up to the kick, the ball
+in flight and the keeper catching it. The last opponent's role distinguishes a
+keeper deflection from a field block. Dribbles show each defender in order.
+The clips use fixed camera compositions and the selected kit. They illustrate
+what happened without reconstructing exact field coordinates.
+
+During playback, `main.js` advances the director with Phaser's elapsed frame
+time and suspends match ticks. The hidden runner and pitch stay still.
+`cinema.js` clears held keys on exit and releases its controls and texture
+on scene shutdown. Cancelled commands never start a sequence. See the
+[director tests](tests/director.test.js) and [browser tests](tests/player.spec.js).
 
 ## Where changes belong
 

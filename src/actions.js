@@ -15,13 +15,13 @@ export function passTargets({ players, controlledId }) {
 }
 
 /** @param {{x:number,y:number}} a @param {{x:number,y:number}} b */
-function distance(a, b) {
+export function distance(a, b) {
   return Math.hypot(a.x - b.x, a.y - b.y);
 }
 
 /** Opponents within two metres of the ball's path, in travel order.
  * @param {Player} from @param {{x:number,y:number}} to @param {Player[]} opponents */
-function inLane(from, to, opponents) {
+export function inLane(from, to, opponents) {
   const dx = to.x - from.x;
   const dy = to.y - from.y;
   const length = distance(from, to);

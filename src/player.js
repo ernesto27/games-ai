@@ -169,8 +169,9 @@ function shirt(ctx, angle, kit) {
 
 /** @param {Context} ctx @param {number} angle @param {ReturnType<typeof import('./gait.js').gait>} pose
  * @param {string} expression @param {Kit} kit
- * @param {ReturnType<typeof import('./dribble.js').dribble>} [ball] */
-export function drawPlayer(ctx, angle, pose, expression, kit, ball) {
+ * @param {ReturnType<typeof import('./dribble.js').dribble>} [ball]
+ * @param {{reach?:number, gloves?:boolean, airborne?:boolean}} [gesture] */
+export function drawPlayer(ctx, angle, pose, expression, kit, ball, gesture = {}) {
   const { shirt: cream, shorts, shadow: dark } = kit;
   const { hip, legs, swing, breath } = pose;
   const sin = Math.sin(angle);
@@ -188,12 +189,13 @@ export function drawPlayer(ctx, angle, pose, expression, kit, ball) {
       scale: 1 + depth / 1100,
     };
   }
-  const air = Math.min(...legs.map((l) => l.ankle.y)) - 18;
-  ctx.fillStyle = `rgba(11,33,41,${0.48 - air / 240})`;
-  ctx.beginPath();
-  ctx.ellipse(16, 0, 104 - air * 0.38, 15 - air * 0.05, 0, 0, Math.PI * 2);
-  ctx.fill();
-
+  if (!gesture.airborne) {
+    const air = Math.min(...legs.map((l) => l.ankle.y)) - 18;
+    ctx.fillStyle = `rgba(11,33,41,${0.48 - air / 240})`;
+    ctx.beginPath();
+    ctx.ellipse(16, 0, 104 - air * 0.38, 15 - air * 0.05, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
   const ground = ball && project(ball.side, 0, ball.lead);
   if (ball && ground && ground.y < 0) drawBall(ctx, ball, angle, ground.x, ground.y, ground.scale);
 
@@ -202,11 +204,12 @@ export function drawPlayer(ctx, angle, pose, expression, kit, ball) {
     const top = project(side * 26, hip, 0);
     const joint = project(spread, knee.y, knee.z);
     const heel = project(spread, ankle.y, ankle.z);
-    const shoulder = project(side * 55, hip + 119 + breath * 3, lean * 120);
+    const shoulderHeight = hip + 119 + breath * 3;
+    const shoulder = project(side * 55, shoulderHeight, lean * 120);
     // Rotate fixed-length arm segments. The elbow folds as the arm drives forward.
     const upper = arm * 0.97;
     const lower = 0.25 + 1.55 * swing + arm * 0.69;
-    const elbowY = hip + 119 + breath * 3 - 78 * Math.cos(upper);
+    const elbowY = shoulderHeight - 78 * Math.cos(upper);
     const elbowZ = lean * 120 + 78 * Math.sin(upper);
     const elbow = project(side * 80, elbowY, elbowZ);
     const wrist = project(
@@ -214,6 +217,35 @@ export function drawPlayer(ctx, angle, pose, expression, kit, ball) {
       elbowY - 73 * Math.cos(lower),
       elbowZ + 73 * Math.sin(lower),
     );
+    if (gesture.reach) {
+      // Raise the arms in the frontal plane for a save or a celebration.
+      const lift = gesture.reach;
+      const spread = gesture.gloves ? 0.12 : 0.83;
+      const angle = lift * (Math.PI - spread);
+      const forearm = lift * (Math.PI + (gesture.gloves ? 0.6 : 0.04));
+      const raisedElbow = project(
+        side * (55 + 78 * Math.sin(angle)),
+        shoulderHeight - 78 * Math.cos(angle),
+        0,
+      );
+      const raisedWrist = project(
+        side * (55 + 78 * Math.sin(angle) + 73 * Math.sin(forearm)),
+        shoulderHeight - 78 * Math.cos(angle) - 73 * Math.cos(forearm),
+        0,
+      );
+      return {
+        side,
+        top,
+        joint,
+        heel,
+        ankle,
+        knee,
+        shoulder,
+        elbow: raisedElbow,
+        wrist: raisedWrist,
+        arm,
+      };
+    }
     return { side, top, joint, heel, ankle, knee, shoulder, elbow, wrist, arm };
   });
   /** @param {Point} start @param {Point} end @param {number} radius @param {number} t */
@@ -310,6 +342,17 @@ export function drawPlayer(ctx, angle, pose, expression, kit, ball) {
     ctx.save();
     ctx.translate(wrist.x, wrist.y);
     ctx.scale(side, 1);
+    if (gesture.gloves) {
+      shape(
+        ctx,
+        'M-17 9 L-21 -9 L-14 -12 L-13 -27 Q-7 -34 -3 -28 Q4 -37 10 -28 Q20 -28 19 -11 L15 11Z',
+        '#fffbdd',
+        3,
+      );
+      shape(ctx, 'M-17 0 L16 -6 L15 11 L-16 10Z', '#00aeb3', 2);
+      ctx.restore();
+      return;
+    }
     if (kit.river) ctx.scale(0.83, 0.83);
     shape(ctx, 'M-13 -8 L-4 -18 L12 -15 L17 3 L9 16 L-10 13 L-16 4Z', skin);
     shape(ctx, 'M-15 4 L-9 0 L-2 6 L7 2 L15 4 L9 14 L-9 11Z', shade, 0);

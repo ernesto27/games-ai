@@ -69,6 +69,17 @@
             <circle id="map-ball" r="1.35" fill="white" stroke="#111830" stroke-width=".6" />
           </svg>
         </section>
+        <div id="playback" hidden>
+          <button
+            id="speed"
+            aria-label="Playback speed"
+            aria-keyshortcuts="F"
+            title="Playback speed (F)"
+          >
+            1×
+          </button>
+          <button id="skip" aria-keyshortcuts="Escape Space">Skip ››</button>
+        </div>
         <div id="result" hidden>
           <span id="outcome" aria-live="polite"></span>
           <button id="new-attack">New attack</button>
@@ -87,7 +98,35 @@
         <a id="swap" href="/?scene=player&amp;kit=river">River ’97</a
         ><a id="sheet-link" href="/sheet.html">Character sheet</a>
       </div>
+      <div id="ai-tools" hidden>
+        <div class="numbers">
+          <span id="home-stats"></span><span id="latest"></span><span id="away-stats"></span>
+        </div>
+        <div class="controls">
+          <strong>AI vs AI</strong>
+          <label
+            >Away AI
+            <select id="difficulty">
+              <option value="easy">Easy</option>
+              <option value="normal">Normal</option>
+              <option value="hard">Hard</option>
+            </select></label
+          >
+          <label
+            >Speed
+            <select id="rate">
+              <option value="1">1×</option>
+              <option value="4">4×</option>
+              <option value="12">12×</option>
+              <option value="60">60×</option>
+            </select></label
+          >
+          <button id="restart">Restart</button>
+          <a id="practice" href="/?scene=player">Player mode</a>
+        </div>
+      </div>
       <footer>
+        <a id="ai-link" href="/?scene=ai">AI match</a>
         <span id="status" role="status">Loading Phaser…</span
         ><button id="retry" hidden>Retry</button><button id="run" hidden>Run</button
         ><button id="toggle" aria-controls="debug" aria-pressed="false">Debug</button>

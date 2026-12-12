@@ -13,7 +13,7 @@ function createPlayer(scene, kit, match) {
   tools.hidden = false;
   const texture = scene.textures.createCanvas('player', 580, 592);
   if (!texture) throw new Error('Could not create player texture');
-  scene.add.image(scene.scale.width / 2, 0, 'player').setOrigin(0.5, 0);
+  const sprite = scene.add.image(scene.scale.width / 2, 0, 'player').setOrigin(0.5, 0);
   scene.events.once('shutdown', () => {
     tools.hidden = true;
     scene.textures.remove('player');
@@ -22,7 +22,7 @@ function createPlayer(scene, kit, match) {
   ctx.translate(290, 532);
   let seconds = 0;
   /** @param {number} delta @param {number} speed @param {number} metres */
-  return (delta, speed, metres) => {
+  function draw(delta, speed, metres) {
     seconds = speed > 0 ? seconds + delta : 0;
     ctx.clearRect(-290, -532, 580, 592);
     // A still stance at either end keeps breathing from snapping back on release.
@@ -35,11 +35,12 @@ function createPlayer(scene, kit, match) {
       kit,
       match.ball.ownerId === match.controlledId ? dribble(pose, metres) : undefined,
     );
-  };
+  }
+  return { sprite, draw };
 }
 
-/** @param {import('phaser').Scene} scene @param {HTMLButtonElement} control @param {Kit|null} kit @param {Match} match */
-export function startPreview(scene, control, kit, match) {
+/** @param {import('phaser').Scene} scene @param {HTMLButtonElement} control @param {Kit|null} kit @param {Match} match @param {{playing:boolean}} [cinema] */
+export function startPreview(scene, control, kit, match, cinema) {
   const scroll = createEnvironment(scene);
   const player = kit ? createPlayer(scene, kit, match) : null;
   let stadiumSpeed = 0;
@@ -56,14 +57,15 @@ export function startPreview(scene, control, kit, match) {
   }
   /** @param {number} _time @param {number} deltaMs */
   function update(_time, deltaMs) {
-    if (match.encounter) return;
+    if (player) player.sprite.setVisible(!cinema?.playing);
+    if (match.encounter || cinema?.playing) return;
     const seconds = deltaMs / 1000;
     if (player) {
       const step = advanceRun(progress, match.players[match.controlledId].moving, seconds);
       progress = step.progress;
       metres += step.metres;
       if (step.metres > 0) scroll(metres);
-      player(seconds, step.speed, metres);
+      player.draw(seconds, step.speed, metres);
     } else if (running || stadiumSpeed > 0) {
       const step = advance(stadiumSpeed, running, seconds);
       stadiumSpeed = step.speed;

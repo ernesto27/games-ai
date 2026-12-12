@@ -41,6 +41,12 @@ through one concrete example from input to state change to visible result.
 Identify which module owns each rule and which parts only display state.
 Call out what is still a preview and give a quick way to try the change.
 
+When explaining a code change, include a short, syntax-highlighted excerpt
+from the actual implementation. Link to the source file and name the function.
+Use the same example as the diagram to explain what the code receives, what
+it changes or returns, and how that affects the player. Label any additional
+simplified code as pseudocode.
+
 For example, Phase 8 treats an encounter as a pending decision in the match.
 While the decision is pending, the match clock and players stop advancing.
 

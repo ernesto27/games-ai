@@ -1,3 +1,5 @@
+import { watchMatch } from './spectator.js';
+import { createCinema } from './cinema.js';
 import { commandMenu } from './commandMenu.js';
 import { createMatch, createRunner } from './simulation.js';
 import { keyboard } from './mapControls.js';
@@ -15,7 +17,7 @@ import { selectKit } from './kits.js';
 import { preview } from './match.js';
 
 const mode = new URLSearchParams(location.search).get('scene');
-const kit = selectKit(mode === 'player' ? location.search : '');
+const kit = selectKit(mode === 'player' || mode === 'ai' ? location.search : '');
 const environment = mode === 'environment' || mode === 'player';
 if (mode === 'player')
   element('game').setAttribute('aria-label', kit.player.name + ' on the stadium pitch');
@@ -23,6 +25,8 @@ else if (environment)
   element('game').setAttribute('aria-label', 'Football stadium under a sunlit blue sky');
 
 if (kit.river) {
+  element('ai-link').setAttribute('href', '/?scene=ai&kit=river');
+  element('practice').setAttribute('href', '/?scene=player&kit=river');
   element('home-mark').setAttribute('fill', kit.sash);
   element('home-mark').setAttribute('d', 'M5 6H17L41 28Q40 34 34 38L5 12Z');
   element('sheet-link').setAttribute('href', '/sheet.html?kit=river');
@@ -30,7 +34,9 @@ if (kit.river) {
   element('swap').textContent = 'Rivera';
 }
 const initial = { ...preview, player: kit.player, home: { ...preview.home, name: kit.team } };
-const match = createMatch(initial);
+const level = new URLSearchParams(location.search).get('difficulty');
+const difficulty = level === 'easy' || level === 'hard' ? level : 'normal';
+const match = createMatch(initial, 1, mode === 'ai' ? difficulty : undefined);
 renderHud(initial);
 const renderMap = drawFormation(match);
 
@@ -77,9 +83,13 @@ class Pitch extends Phaser.Scene {
 
       if (mode === 'player') {
         const { readInput, clear } = keyboard(this);
-        const syncMenu = commandMenu(this, match, clear);
+        const cinema = createCinema(this, kit, clear);
         const run = createRunner(match);
         const render = liveHud(match);
+        const syncMenu = commandMenu(this, match, clear, () => {
+          cinema.play(match);
+          render(cinema.playing);
+        });
         const recipient = element('recipient');
         if (!(recipient instanceof HTMLSelectElement)) throw new Error('Missing recipient');
         element('ball-tools').hidden = false;
@@ -104,7 +114,10 @@ class Pitch extends Phaser.Scene {
         });
         /** @param {number} _time @param {number} deltaMs */
         const updateMatch = (_time, deltaMs) => {
-          run(deltaMs, readInput);
+          if (cinema.playing) {
+            cinema.update(deltaMs);
+            if (cinema.playing) return;
+          } else run(deltaMs, readInput);
           syncMenu();
           render();
           renderMap();
@@ -113,8 +126,8 @@ class Pitch extends Phaser.Scene {
         };
         this.events.on('update', updateMatch);
         this.events.once('shutdown', () => this.events.off('update', updateMatch));
-      }
-      startPreview(this, control, mode === 'player' ? kit : null, match);
+        startPreview(this, control, kit, match, cinema);
+      } else startPreview(this, control, null, match);
     } else {
       const background = this.add.image(0, 0, 'background').setOrigin(0);
       // Cover the scene from the top so the preview's baked-in scoreboard stays below it.
@@ -135,17 +148,19 @@ class Pitch extends Phaser.Scene {
   }
 }
 
-try {
-  new Phaser.Game({
-    type: Phaser.CANVAS,
-    parent: 'game',
-    width: 1280,
-    height: 592,
-    scale: { mode: Phaser.Scale.NONE, autoRound: false },
-    backgroundColor: '#14244a',
-    scene: Pitch,
-  });
-} catch (error) {
-  console.error(error);
-  fail('Phaser could not start.');
-}
+if (match.ai) watchMatch(match, match.ai, renderMap);
+else
+  try {
+    new Phaser.Game({
+      type: Phaser.CANVAS,
+      parent: 'game',
+      width: 1280,
+      height: 592,
+      scale: { mode: Phaser.Scale.NONE, autoRound: false },
+      backgroundColor: '#14244a',
+      scene: Pitch,
+    });
+  } catch (error) {
+    console.error(error);
+    fail('Phaser could not start.');
+  }

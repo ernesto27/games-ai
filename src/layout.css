@@ -300,3 +300,117 @@ button:disabled {
 #new-attack {
   font: 600 12px system-ui;
 }
+
+#playback:not([hidden]) {
+  position: absolute;
+  bottom: 39.5%;
+  left: 1%;
+  display: flex;
+  gap: 5px;
+  font: bold clamp(12px, 2cqw, 22px) system-ui;
+}
+#playback button {
+  min-width: 44px;
+  min-height: 32px;
+  background: #0b1735ec;
+  color: #ffce67;
+}
+#playback:not([hidden]) ~ #result,
+#playback:not([hidden]) ~ #debug {
+  display: none;
+}
+
+#ai-link,
+.controls a {
+  color: #ffcf63;
+}
+.spectator main {
+  width: min(96vw, 1024px, max(340px, calc((100dvh - 112px) * 1.27)));
+}
+.spectator #stage {
+  display: block;
+  aspect-ratio: auto;
+}
+.spectator header,
+.spectator #game,
+.spectator footer {
+  display: none;
+}
+.spectator section {
+  flex-direction: column;
+  gap: 1.5cqw;
+  padding: 1.5cqw;
+}
+.spectator .board {
+  width: 100%;
+  display: flex;
+  height: 10cqw;
+}
+.spectator .time {
+  width: 34%;
+  font-size: 6cqw;
+  gap: 1.5cqw;
+  border: none;
+}
+.spectator .teams {
+  flex: 1;
+  justify-content: space-evenly;
+}
+.spectator .teams div {
+  display: flex;
+  gap: 1cqw;
+}
+.spectator #score {
+  font-size: 7cqw;
+}
+.spectator .pitch {
+  width: 100%;
+}
+.spectator #players .owner circle {
+  fill: #ffce67;
+}
+.numbers,
+.controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.numbers {
+  padding: 12px 1.5cqw;
+  background: #152952;
+  font-size: clamp(14px, 2.6cqw, 22px);
+}
+#latest,
+.controls strong {
+  color: #ffce67;
+  text-transform: uppercase;
+}
+#latest {
+  text-align: center;
+}
+#away-stats {
+  text-align: right;
+  color: #d6bdff;
+}
+.controls {
+  margin-top: 12px;
+  font: 14px system-ui;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.controls select {
+  background: #14244a;
+  color: white;
+  font: inherit;
+  padding: 5px;
+  border: 1px solid #819cc0;
+}
+@container (max-width:540px) {
+  .controls {
+    font-size: 13px;
+    justify-content: center;
+  }
+  .numbers span {
+    width: 33%;
+  }
+}

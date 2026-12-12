@@ -1,0 +1,75 @@
+import { playback, sequence } from './director.js';
+import { drawScene } from './cinematicArt.js';
+import { element } from './hud.js';
+
+/** @param {import('phaser').Scene} scene
+ * @param {ReturnType<typeof import('./kits.js').selectKit>} kit
+ * @param {()=>void} clearMovement */
+export function createCinema(scene, kit, clearMovement) {
+  const texture = scene.textures.createCanvas('cinema', scene.scale.width, scene.scale.height);
+  if (!texture) throw new Error('Could not create cinematic texture');
+  const screen = scene.add.image(0, 0, 'cinema').setOrigin(0).setDepth(1).setVisible(false);
+  const controls = element('playback');
+  const speed = element('speed');
+  const skip = element('skip');
+  const tools = element('player-tools');
+  const listeners = new AbortController();
+  const { signal } = listeners;
+  /** @type {ReturnType<typeof playback>|null} */
+  let movie = null;
+  function changeSpeed() {
+    if (!movie) return;
+    movie.changeSpeed();
+    speed.textContent = `${movie.rate}×`;
+  }
+  function finish() {
+    movie = null;
+    clearMovement();
+    controls.hidden = true;
+    tools.inert = false;
+    screen.setVisible(false);
+  }
+  speed.addEventListener('click', changeSpeed, { signal });
+  skip.addEventListener('click', () => movie?.skip(), { signal });
+  window.addEventListener(
+    'keydown',
+    (event) => {
+      if (!movie || event.altKey || event.ctrlKey || event.metaKey || event.code === 'Tab') return;
+      event.stopPropagation();
+      if (event.code === 'Enter' && !event.repeat) return;
+      event.preventDefault();
+      if (event.repeat) return;
+      if (event.code === 'Escape' || event.code === 'Space') movie.skip();
+      if (event.code === 'KeyF') changeSpeed();
+    },
+    { signal, capture: true },
+  );
+  scene.events.once('shutdown', () => {
+    listeners.abort();
+    finish();
+    scene.textures.remove('cinema');
+  });
+  return {
+    get playing() {
+      return movie !== null;
+    },
+    /** @param {ReturnType<typeof import('./simulation.js').createMatch>} match */
+    play(match) {
+      if (!match.lastAction) return;
+      movie = playback(sequence(match.lastAction, match.players));
+      controls.hidden = false;
+      tools.inert = true;
+      speed.textContent = '1×';
+      screen.setVisible(true);
+      skip.focus({ preventScroll: true });
+    },
+    /** @param {number} deltaMs */
+    update(deltaMs) {
+      if (!movie) return;
+      movie.advance(deltaMs);
+      const frame = movie.frame;
+      if (!frame) return finish();
+      drawScene(texture.context, kit, frame);
+    },
+  };
+}

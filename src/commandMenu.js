@@ -6,8 +6,9 @@ import { element } from './hud.js';
 
 /** @param {import('phaser').Scene} scene
  * @param {ReturnType<typeof import('./simulation.js').createMatch>} match
- * @param {()=>void} clearMovement */
-export function commandMenu(scene, match, clearMovement) {
+ * @param {()=>void} clearMovement
+ * @param {()=>void} playAction */
+export function commandMenu(scene, match, clearMovement, playAction) {
   const dialog = element('encounter');
   const trigger = element('command');
   if (!(dialog instanceof HTMLDialogElement) || !(trigger instanceof HTMLButtonElement))
@@ -35,6 +36,7 @@ export function commandMenu(scene, match, clearMovement) {
     if (!finishEncounter(match, command, target)) return;
     dialog.close();
     clearMovement();
+    if (command) playAction();
   };
   const buttons = commands.map((command) => {
     const button = document.createElement('button');

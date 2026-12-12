@@ -42,7 +42,7 @@ export function drawFormation(match) {
   const debug = element('debug');
   group.replaceChildren();
   const markers = match.players.map(({ id, team, number }) => {
-    const controlled = id === match.controlledId;
+    const controlled = !match.ai && id === match.controlledId;
     const marker = document.createElementNS(svg, 'g');
     const dot = document.createElementNS(svg, 'circle');
     dot.setAttribute('r', controlled ? '3.45' : '3');
@@ -55,7 +55,7 @@ export function drawFormation(match) {
     group.append(marker);
     return { marker, dot, label, lastX: NaN, lastY: NaN };
   });
-  group.append(markers[match.controlledId].marker);
+  if (!match.ai) group.append(markers[match.controlledId].marker);
   /** @type {number|null} */
   let previousOwner = null;
   function render() {
@@ -110,7 +110,14 @@ export function liveHud(match) {
   /** @type {Match['lastAction']} */
   let shown = null;
   let owner = match.ball.ownerId;
-  return () => {
+  return (playing = false) => {
+    const level = Math.floor(player.energy);
+    if (energy !== level) {
+      energy = level;
+      setEnergy(energy, player.capacity);
+    }
+    // Commit the cost immediately, but reveal the outcome only after playback.
+    if (playing) return;
     const action = match.lastAction;
     if (shown !== action || owner !== match.ball.ownerId) {
       owner = match.ball.ownerId;
@@ -129,11 +136,6 @@ export function liveHud(match) {
     if (now !== seconds) {
       seconds = now;
       time.textContent = clock(now);
-    }
-    const level = Math.floor(player.energy);
-    if (energy !== level) {
-      energy = level;
-      setEnergy(energy, player.capacity);
     }
   };
 }

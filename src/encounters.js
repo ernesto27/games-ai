@@ -9,7 +9,7 @@ export const commands = [
   { name: 'Shoot', cost: 12 },
 ];
 
-const contactMetres = 4;
+export const contactMetres = 4;
 const releaseMetres = 5;
 
 /** @param {Match} match @param {boolean} manual */

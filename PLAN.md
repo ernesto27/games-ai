@@ -1,6 +1,6 @@
 # Development roadmap — Cinematic Football RPG
 
-**Phase 9 complete** · Phase 5 pause and gamepad controls remain open · **Next approval** Before Phase 10
+**Phase 11 complete** · Phase 5 pause and gamepad controls remain open · **Next approval** Before Phase 12
 
 Run `npm ci` and `npm run dev` with Node 22.20 or later in the Node 22 series. Use Debug to inspect FPS, frame time and scene. For browser tests, install Chromium with `npx playwright install chromium`.
 
@@ -245,45 +245,53 @@ without resetting score, clock, energy or the random sequence.
 
 ## Phase 10 — Cinematic action system
 
-- [ ] 10.1 Build cinematic director infrastructure
-- [ ] 10.2 Camera transitions
-- [ ] 10.3 Character close-ups
-- [ ] 10.4 Opponent approach
-- [ ] 10.5 Successful dribble
-- [ ] 10.6 Failed dribble
-- [ ] 10.7 Successful tackle
-- [ ] 10.8 Failed tackle
-- [ ] 10.9 Normal pass
-- [ ] 10.10 Intercepted pass
-- [ ] 10.11 Normal shot
-- [ ] 10.12 Ball trajectory
-- [ ] 10.13 Defensive block
-- [ ] 10.14 Goalkeeper dive
-- [ ] 10.15 Goalkeeper catch
-- [ ] 10.16 Goalkeeper deflection
-- [ ] 10.17 Goal animation
-- [ ] 10.18 Celebration
-- [ ] 10.19 Cinematic skipping
-- [ ] 10.20 Playback speed controls
+- [x] 10.1 Build cinematic director infrastructure
+- [x] 10.2 Camera transitions
+- [x] 10.3 Character close-ups
+- [x] 10.4 Opponent approach
+- [x] 10.5 Successful dribble
+- [x] 10.6 Failed dribble
+- [x] 10.7 Successful tackle
+- [x] 10.8 Failed tackle
+- [x] 10.9 Normal pass
+- [x] 10.10 Intercepted pass
+- [x] 10.11 Normal shot
+- [x] 10.12 Ball trajectory
+- [x] 10.13 Defensive block
+- [x] 10.14 Goalkeeper dive
+- [x] 10.15 Goalkeeper catch
+- [x] 10.16 Goalkeeper deflection
+- [x] 10.17 Goal animation
+- [x] 10.18 Celebration
+- [x] 10.19 Cinematic skipping
+- [x] 10.20 Playback speed controls
 
-**Checkpoint 10** — Playing, speeding up or skipping a sequence preserves the resolved match state.
+**Checkpoint 10 passed** — Open `/?scene=player&kit=river`, press C and choose
+Shoot. Use F or the speed button to cycle through 1×, 2× and 0.5×. Use Space,
+Escape or Skip to finish early. Verified that the clock pauses during playback,
+the cost applies once and all playback modes preserve the resolved match.
+To see a goal from a fresh preview, shoot from the starting position five times
+using New attack between shots.
 
 ## Phase 11 — Artificial intelligence
 
-- [ ] 11.1 Offensive positioning
-- [ ] 11.2 Defensive positioning
-- [ ] 11.3 Formation maintenance
-- [ ] 11.4 Player marking
-- [ ] 11.5 Defensive pressing
-- [ ] 11.6 Passing decisions
-- [ ] 11.7 Shooting decisions
-- [ ] 11.8 Energy management
-- [ ] 11.9 Goalkeeper decisions
-- [ ] 11.10 Tactical behavior
-- [ ] 11.11 Difficulty levels
-- [ ] 11.12 Automated AI match testing
+- [x] 11.1 Offensive positioning
+- [x] 11.2 Defensive positioning
+- [x] 11.3 Formation maintenance
+- [x] 11.4 Player marking
+- [x] 11.5 Defensive pressing
+- [x] 11.6 Passing decisions
+- [x] 11.7 Shooting decisions
+- [x] 11.8 Energy management
+- [x] 11.9 Goalkeeper decisions
+- [x] 11.10 Tactical behavior
+- [x] 11.11 Difficulty levels
+- [x] 11.12 Automated AI match testing
 
-**Checkpoint 11** — Two AI-controlled teams can complete a match independently.
+**Checkpoint 11 passed** — Open `/?scene=ai&kit=river` and select 60× to
+watch two autonomous teams reach 90:00 in about three seconds. Verified all
+three away difficulties, deterministic replays and a frozen final state.
+Regulation restarts and halftime remain in Phase 12.
 
 ## Phase 12 — Complete match
 
