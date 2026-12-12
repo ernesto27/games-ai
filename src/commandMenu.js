@@ -1,3 +1,5 @@
+import { passTargets } from './actions.js';
+import { newAttack } from './simulation.js';
 import { bindings } from './mapControls.js';
 import { checkEncounter, commands, finishEncounter } from './encounters.js';
 import { element } from './hud.js';
@@ -10,15 +12,27 @@ export function commandMenu(scene, match, clearMovement) {
   const trigger = element('command');
   if (!(dialog instanceof HTMLDialogElement) || !(trigger instanceof HTMLButtonElement))
     throw new Error('Missing command controls');
+  const receiver = element('pass-target');
+  if (!(receiver instanceof HTMLSelectElement)) throw new Error('Missing receiver');
   const cancel = element('cancel');
   const choices = element('choices');
   const listeners = new AbortController();
   const { signal } = listeners;
   const player = match.players[match.controlledId];
 
+  element('new-attack').addEventListener(
+    'click',
+    () => {
+      clearMovement();
+      newAttack(match);
+    },
+    { signal },
+  );
+
   /** @param {typeof commands[number] | null} command */
   const finish = (command) => {
-    if (!finishEncounter(match, command)) return;
+    const target = command?.name === 'Pass' ? Number(receiver.value) : undefined;
+    if (!finishEncounter(match, command, target)) return;
     dialog.close();
     clearMovement();
   };
@@ -49,6 +63,12 @@ export function commandMenu(scene, match, clearMovement) {
     element('command-tip').textContent = buttons.every((b) => b.disabled)
       ? 'Low energy · Rest to recover'
       : '← → Choose · Enter Confirm';
+    receiver.replaceChildren(
+      ...passTargets(match).map((p) => {
+        const metres = Math.round(Math.hypot(player.x - p.x, player.y - p.y));
+        return new Option(`#${p.number} · ${p.role} · ${metres} m`, String(p.id));
+      }),
+    );
     dialog.showModal();
   };
   const open = () => {
@@ -89,6 +109,7 @@ export function commandMenu(scene, match, clearMovement) {
     'keydown',
     (event) => {
       if (event.repeat && ['Enter', 'Space'].includes(event.code)) event.preventDefault();
+      if (event.target === receiver) return;
       const direction = bindings.get(event.code);
       if (!direction) return;
       event.preventDefault();

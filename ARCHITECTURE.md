@@ -10,17 +10,18 @@ The default route shows the static [Phase 1](PLAN.md#phase-1--visual-layout) pre
 Open `/?scene=environment` for the [Phase 2](PLAN.md#phase-2--stadium-and-environment)
 stadium or `/?scene=player` for the [Phase 3](PLAN.md#phase-3--player-artwork-and-animation)
 player. Run and Stop apply only to the environment preview. Both player previews
-run toward the camera between encounters. Arrow keys and WASD move the highlighted
+start at rest and run toward the camera when the controlled marker moves. Arrow keys and WASD move the highlighted
 marker on the map. The ball follows its owner. The match clock and energy meter update live.
-Both formations shift with the ball. The score remains fixed.
+Both formations shift with the ball. Goals update the scoreboard immediately.
 
 | File | Responsibility |
 | --- | --- |
 | [index.html](index.html) | Page structure, HUD elements, SVG pitch, status and controls |
 | [src/layout.css](src/layout.css) | Responsive 8:7 stage, typography, meter and canvas sizing |
 | [src/main.js](src/main.js) | Startup, asset imports, Phaser configuration, `Pitch` scene, retry and diagnostics |
-| [src/preview.js](src/preview.js) | Continuous front-facing player animation, environment controls and scene update lifecycle |
+| [src/preview.js](src/preview.js) | Movement-driven player animation, environment controls and scene update lifecycle |
 | [src/mapControls.js](src/mapControls.js) | Held keys, input axes and focus loss |
+| [src/actions.js](src/actions.js) | Receiver selection, contested actions, possession outcomes and scoring |
 | [src/encounters.js](src/encounters.js) | Opponent proximity, repeat contact, possession checks, command costs and confirmation |
 | [src/commandMenu.js](src/commandMenu.js) | Player preview dialog, keyboard navigation, command button and cancellation |
 | [src/simulation.js](src/simulation.js) | Match state, fixed ticks, movement, possession, energy, clock, events and snapshots |
@@ -30,11 +31,12 @@ Both formations shift with the ball. The score remains fixed.
 | [src/dribble.js](src/dribble.js) | Ball position, rebound height and roll from gait and distance |
 | [src/ball.js](src/ball.js) | Football panel geometry, projected rotation, shading and ground shadow |
 | [src/player.js](src/player.js) and [src/portrait.js](src/portrait.js) | Projected body, kit, shadow, hair and expressions |
+| [src/luna.js](src/luna.js) | Luna’s inked curls, headband, side and rear views and facial expressions |
 | [src/sheet.js](src/sheet.js) | Character references and frame inspection in [sheet.html](sheet.html) |
 | [src/stadium.js](src/stadium.js) | One-time drawing of stands, spectators, flags, floodlights and boards |
 | [src/scroll.js](src/scroll.js) | Browser-independent preview speed and distance calculation |
 | [src/hud.js](src/hud.js) | DOM updates, accessible energy meter and numbered SVG markers, ball and formation debug lines |
-| [src/match.js](src/match.js) | Preview data, elapsed-time formatting and energy clamping |
+| [src/match.js](src/match.js) | Pitch size, preview ratings, seeded randomness, elapsed time and energy limits |
 | [src/metrics.js](src/metrics.js) | Pure formatting of loading progress and frame diagnostics |
 
 On startup, `main.js` creates a match from the preview and selected kit.
@@ -53,22 +55,31 @@ display pixels.
 
 ## Environment rendering
 
-The scene passes elapsed seconds to `advance`. Its distance increment drives every
+The standalone stadium demo uses `advance`. Its distance increment drives every
 moving layer. Clouds wrap offscreen at two speeds. The renderer reuses the sky
 until a cloud changes pixel position. The stands recede as one cached texture.
 Each grass row samples a repeating eight-metre strip using a precomputed depth
 and width. Randomness affects only decoration generated at scene creation.
 
 The renderer skips updates at rest. On shutdown it removes its controls, update
-listener and canvas textures. Camera travel stays independent of tactical movement.
+listener and canvas textures. The stadium demo retains its own Run and Stop buttons.
 
 ## Player animation
+
+The player preview reads the controlled player’s `moving` flag after each match
+update. `advanceRun` eases the stride, ball and pitch together over 260 ms to
+start and 340 ms to stop. A quick reversal continues from the current pace.
+The map responds immediately. The close-up holds a still pose at rest while
+the clock, possession and energy continue to update.
 
 The preview derives stride phase from distance modulo each player's stride length.
 Rivera uses 3.6 metres. Luna uses 3.15 metres and dips his shoulders with each step.
 Open `/?scene=player&kit=river` or `/sheet.html?kit=river` for Luna's River Plate
-1997 home kit. The sheet plays at 12 frames per second for slow inspection. Speed controls
-the blend from idle to running. Time drives breathing and blinking. Directional views remain available on the sheet.
+1997 home kit. The River sheet links to the [still artwork](generated_images/ortega-river-concept.png).
+The running player is drawn from joint positions. The sleeves follow the elbows
+and wrists, and the shorts and stripes rotate with the thighs. Both the sheet
+and the stadium call the same portrait renderer for Luna. The sheet plays at 12 frames per second for slow inspection. Speed controls
+the blend from idle to running. The running player blinks. The idle pose stays still. Directional views remain available on the sheet.
 The gait defines two 112-unit leg segments and solves for each knee from the
 hip and ankle. The renderer rotates the pose into the selected view, orders
 limbs by depth and adjusts the shadow with foot clearance.
@@ -134,8 +145,40 @@ also stops advancing while the dialog is open. Manual commands use the same
 match state. The menu clears held movement keys on entry and exit. Arrow keys
 and WASD move focus among enabled buttons. Enter confirms and Escape cancels.
 `finishEncounter` checks affordability and charges a confirmed choice once.
-The displayed energy rounds down to whole spendable points. Costs are provisional
-and possession and score stay unchanged until Phase 9 adds action resolution.
+The displayed energy rounds down to whole spendable points. Dribble costs 6,
+Pass 4 and Shoot 12, regardless of the number of opponents or the outcome.
+
+## Action resolution
+
+The menu submits a command and optional receiver ID. The encounter validates
+possession, available energy and receiver before drawing randomness. The match
+stores the last result, including the opponents faced in order. The HUD reads
+it alongside current ownership so that a rebound can change from loose to
+recovered without resolving a second command.
+
+```text
+Command → validate → resolve challenges → update ball, score and energy → HUD
+              ↓
+         Invalid choices keep the menu open and leave the seed untouched.
+```
+
+The preview copies role ratings to each player. For each contest, the attack
+threshold is 0.5 plus the attacking rating minus the defending rating divided
+by 100, or `0.5 + (attack - defence) / 100`. A seeded roll below 0.05 wins
+outright and one at or above 0.95 loses outright. Otherwise a margin under
+0.04 produces a loose ball. Lower rolls favour the attacker.
+
+- Dribble faces nearby tacklers starting with the closest.
+- Pass defaults to the closest teammate. Opponents within two metres of the
+  pass segment can intercept in travel order.
+- Shoot checks the same corridor toward the goal centre, then tests the
+  goalkeeper once. Every metre beyond 12 reduces shooting by 1.3 points
+  against the keeper. A goal increments the score and gives the keeper the ball.
+
+Control stays with the featured player. New attack resets positions and possession
+while preserving score, seed, clock and energy. This preview control lets you
+play successive attacks before team AI and match restarts arrive. See the
+[action tests](tests/actions.test.js) for seeded outcomes and balance checks.
 
 ## Where changes belong
 

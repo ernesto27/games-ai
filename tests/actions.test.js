@@ -1,0 +1,166 @@
+import { expect, test } from 'vitest';
+import { preview } from '../src/match.js';
+import { createMatch, createRunner, newAttack, snapshot } from '../src/simulation.js';
+import { checkEncounter, commands, finishEncounter } from '../src/encounters.js';
+
+test('a clear pass moves possession and charges the passer once', () => {
+  const match = createMatch(preview);
+  checkEncounter(match, true);
+  const target = match.players[6];
+  expect(finishEncounter(match, commands[1], target.id)).toBe(true);
+  expect(match.ball).toEqual({ ownerId: target.id, x: target.x, y: target.y });
+  expect(match.players[match.controlledId].energy).toBe(74);
+  expect(finishEncounter(match, commands[1], target.id)).toBe(false);
+});
+
+const [dribble, pass, shoot] = commands;
+
+test('invalid receivers, stale ownership and cancellation leave energy and seed untouched', () => {
+  const match = createMatch(preview);
+  checkEncounter(match, true);
+  const before = snapshot(match);
+  for (const id of [match.controlledId, 12, -1, 99])
+    expect(finishEncounter(match, pass, id)).toBe(false);
+  expect(match).toEqual(before);
+  match.ball.ownerId = 12;
+  expect(finishEncounter(match, shoot)).toBe(false);
+  expect(finishEncounter(match, null)).toBe(true);
+  expect(match.lastAction).toBeNull();
+  expect(match.randomState).toBe(before.randomState);
+  expect(match.players[9].energy).toBe(78);
+});
+
+test.each([
+  [1, 'Beat tackle', 9, [20, 12], false],
+  [800, 'Tackled', 12, [20, 12], false],
+  [1900, 'Tackled', 20, [20], true],
+])(
+  'dribble resolves defenders nearest first, seed %i',
+  (seed, outcome, ownerId, faced, critical) => {
+    const match = createMatch(preview, Number(seed));
+    Object.assign(match.players[12], { x: 56, y: 34 });
+    Object.assign(match.players[20], { x: 54, y: 34 });
+    checkEncounter(match, false);
+    expect(finishEncounter(match, dribble)).toBe(true);
+    expect(match.lastAction).toMatchObject({ outcome, faced, critical });
+    expect(match.ball.ownerId).toBe(ownerId);
+    expect(match.players[9].energy).toBe(72);
+  },
+);
+
+test('pass resolves only defenders on the segment in travel order', () => {
+  const match = createMatch(preview, 800);
+  Object.assign(match.players[20], { x: 49, y: 34 });
+  Object.assign(match.players[12], { x: 43, y: 34 });
+  Object.assign(match.players[13], { x: 51, y: 37 });
+  Object.assign(match.players[14], { x: 53, y: 34 });
+  Object.assign(match.players[15], { x: 32, y: 34 });
+  checkEncounter(match, true);
+  expect(finishEncounter(match, pass, 6)).toBe(true);
+  expect(match.lastAction).toMatchObject({ outcome: 'Intercepted', faced: [20, 12] });
+  expect(match.ball).toEqual({ ownerId: 12, x: 43, y: 34 });
+  expect(match.players[9].energy).toBe(74);
+});
+
+test.each([
+  [1, 'Saved', [17, 11], 11, false],
+  [1600, 'Blocked', [17], 17, false],
+  [8, 'Goal', [17, 11], 11, true],
+  [1100, 'Loose ball', [17, 11], null, false],
+  [1300, 'Loose ball', [17], null, false],
+])(
+  'a midfield shot resolves the block before the keeper, seed %i',
+  (seed, outcome, faced, ownerId, critical) => {
+    const match = createMatch(preview, Number(seed));
+    checkEncounter(match, true);
+    expect(finishEncounter(match, shoot)).toBe(true);
+    expect(match.lastAction).toMatchObject({ outcome, faced, critical });
+    expect(match.ball.ownerId).toBe(ownerId);
+    expect(match.players[9].energy).toBe(66);
+    expect(match.home.score).toBe(outcome === 'Goal' ? 2 : 1);
+    expect(match.away.score).toBe(1);
+  },
+);
+
+test('a critical shot can beat a superior keeper and replay identically', () => {
+  const match = createMatch(preview, 2000);
+  match.players[9].x = 96;
+  match.players[9].skills.shoot = 0;
+  checkEncounter(match, true);
+  const copy = snapshot(match);
+  for (const state of [match, copy]) {
+    finishEncounter(state, shoot);
+    expect(state.lastAction).toMatchObject({ outcome: 'Goal', critical: true, faced: [11] });
+  }
+  expect(copy).toEqual(match);
+  const seed = match.randomState;
+  newAttack(match);
+  expect(match.lastAction).toBeNull();
+  expect(match.players[9]).toMatchObject({ x: 52.5, energy: 66 });
+  expect(match.home.score).toBe(2);
+  expect(match.randomState).toBe(seed);
+  expect(match.ball.ownerId).toBe(9);
+});
+
+test('a loose ball stays in play and can be collected on a later tick', () => {
+  const match = createMatch(preview, 1400);
+  Object.assign(match.players[20], { x: 54, y: 34 });
+  checkEncounter(match, false);
+  finishEncounter(match, dribble);
+  expect(match.ball).toEqual({ ownerId: null, x: 54, y: 32 });
+  const events = createRunner(match)(250, () => ({ x: 1, y: -1 }));
+  expect(events).toContainEqual(expect.objectContaining({ type: 'possession', playerId: 9 }));
+  expect(match.ball.ownerId).toBe(9);
+});
+
+test('shot balance across 2000 reproducible trials separates distance and goalkeeper skill', () => {
+  function goals(/** @type {number} */ x, /** @type {number} */ save) {
+    let goals = 0;
+    const state = createMatch(preview, 77);
+    state.players[11].skills.save = save;
+    for (let i = 0; i < 2000; i++) {
+      newAttack(state);
+      state.players[9].x = x;
+      state.players[9].energy = 100;
+      checkEncounter(state, true);
+      finishEncounter(state, shoot);
+      if (state.lastAction?.outcome === 'Goal') goals++;
+    }
+    return goals / 2000;
+  }
+  const close = goals(96, 78);
+  const far = goals(70, 78);
+  expect(close).toBeGreaterThan(0.47);
+  expect(close).toBeLessThan(0.57);
+  expect(far).toBeGreaterThan(0.16);
+  expect(far).toBeLessThan(0.28);
+  expect(goals(96, 98)).toBeLessThan(close - 0.15);
+});
+
+test('one extra defender reduces dribble success across the same 2000 seeds', () => {
+  const state = createMatch(preview);
+  const wins = [0, 0];
+  for (let i = 0; i < 2000; i++) {
+    for (const count of [1, 2]) {
+      newAttack(state);
+      state.randomState = Math.imul(i, 2654435761) >>> 0;
+      state.players[9].energy = 100;
+      for (let j = 0; j < count; j++) Object.assign(state.players[12 + j], { x: 54 + j, y: 34 });
+      checkEncounter(state, false);
+      finishEncounter(state, dribble);
+      if (state.lastAction?.outcome === 'Beat tackle') wins[count - 1]++;
+    }
+  }
+  expect(wins[0] / 2000).toBeCloseTo(0.52, 1);
+  expect(wins[1] / 2000).toBeCloseTo(0.27, 1);
+});
+
+test('a contested pass can spill without being awarded to the receiver', () => {
+  const match = createMatch(preview, 700);
+  Object.assign(match.players[12], { x: 45, y: 34 });
+  checkEncounter(match, true);
+  finishEncounter(match, pass, 6);
+  expect(match.lastAction?.outcome).toBe('Loose ball');
+  expect(match.ball.ownerId).toBeNull();
+  expect(match.players[9].energy).toBe(74);
+});

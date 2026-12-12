@@ -1,5 +1,5 @@
-import { elapsedSeconds, pitch } from './simulation.js';
-import { clock, energyLevel } from './match.js';
+import { elapsedSeconds } from './simulation.js';
+import { clock, energyLevel, pitch } from './match.js';
 
 /** @param {string} id */
 export function element(id) {
@@ -104,7 +104,27 @@ export function liveHud(match) {
   const time = element('clock');
   let seconds = elapsedSeconds(match);
   let energy = player.energy;
+  const banner = element('result');
+  const outcome = element('outcome');
+  const restart = element('new-attack');
+  /** @type {Match['lastAction']} */
+  let shown = null;
+  let owner = match.ball.ownerId;
   return () => {
+    const action = match.lastAction;
+    if (shown !== action || owner !== match.ball.ownerId) {
+      owner = match.ball.ownerId;
+      shown = action;
+      element('score').textContent = `${match.home.score} – ${match.away.score}`;
+      banner.hidden = !action;
+      if (action) {
+        const recoveryId = action.outcome === 'Loose ball' ? owner : null;
+        const actor = match.players[recoveryId ?? action.playerId];
+        const team = actor.team === 'home' ? match.home : match.away;
+        outcome.textContent = `${action.critical ? 'Critical · ' : ''}${recoveryId !== null ? 'Recovered' : action.outcome} · ${team.name} #${actor.number}`;
+        restart.hidden = match.ball.ownerId === match.controlledId;
+      }
+    }
     const now = elapsedSeconds(match);
     if (now !== seconds) {
       seconds = now;

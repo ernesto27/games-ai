@@ -1,0 +1,120 @@
+import { pitch, random } from './match.js';
+
+/** @typedef {ReturnType<typeof import('./simulation.js').createMatch>} Match */
+/** @typedef {Match['players'][number]} Player */
+/** @typedef {'Dribble'|'Pass'|'Shoot'} Action */
+/** @typedef {'Beat tackle'|'Kept possession'|'Tackled'|'Pass complete'|'Intercepted'|'Blocked'|'Saved'|'Goal'|'Loose ball'} Outcome */
+/** @typedef {{action:Action, outcome:Outcome, playerId:number, faced:number[], critical:boolean}} ActionResult */
+
+/** @param {Match} match */
+export function passTargets({ players, controlledId }) {
+  const carrier = players[controlledId];
+  return players
+    .filter((p) => p.id !== controlledId && p.team === carrier.team)
+    .sort((a, b) => distance(carrier, a) - distance(carrier, b));
+}
+
+/** @param {{x:number,y:number}} a @param {{x:number,y:number}} b */
+function distance(a, b) {
+  return Math.hypot(a.x - b.x, a.y - b.y);
+}
+
+/** Opponents within two metres of the ball's path, in travel order.
+ * @param {Player} from @param {{x:number,y:number}} to @param {Player[]} opponents */
+function inLane(from, to, opponents) {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const length = distance(from, to);
+  if (!length) return [];
+  const lane = [];
+  for (const player of opponents) {
+    const x = player.x - from.x;
+    const y = player.y - from.y;
+    const along = (x * dx + y * dy) / length;
+    const across = Math.abs(x * dy - y * dx) / length;
+    if (along >= 0 && along <= length && across <= 2) lane.push({ player, along });
+  }
+  return lane.sort((a, b) => a.along - b.along).map((entry) => entry.player);
+}
+
+/** @param {Match} match @param {Player} player */
+export function giveBall(match, player) {
+  match.ball = { ownerId: player.id, x: player.x, y: player.y };
+  if (player.id !== match.controlledId) match.engaged.clear();
+}
+
+/** A single seeded roll per opponent. A near tie spills the ball.
+ * @param {Match} match @param {number} attack @param {number} defence */
+function contest(match, attack, defence) {
+  const chance = 0.5 + (attack - defence) / 100;
+  const roll = random(match);
+  if (roll < 0.05 || roll >= 0.95) return { won: roll < 0.05, loose: false, critical: true };
+  return { won: roll < chance, loose: Math.abs(roll - chance) < 0.04, critical: false };
+}
+
+/** Resolve one validated command, stopping at the first lost challenge.
+ * @param {Match} match @param {Action} action @param {number[]} defenderIds @param {Player} target @returns {ActionResult} */
+export function resolveAction(match, action, defenderIds, target) {
+  const { players, controlledId } = match;
+  const carrier = players[controlledId];
+  const opponents = players.filter((p) => p.team !== carrier.team);
+  const goal = { x: carrier.team === 'home' ? pitch.width : 0, y: pitch.height / 2 };
+  /** @type {number[]} */
+  const faced = [];
+  let critical = false;
+  /** @param {Outcome} outcome @param {Player} player @returns {ActionResult} */
+  function result(outcome, player) {
+    if (outcome === 'Loose ball') {
+      // Leave the rebound outside the one-metre pickup radius, even at the touchline.
+      match.ball = {
+        ownerId: null,
+        x: player.x,
+        y: player.y + (player.y < pitch.height / 2 ? 2 : -2),
+      };
+      match.engaged.clear();
+    } else giveBall(match, player);
+    return { action, outcome, playerId: player.id, faced, critical };
+  }
+
+  if (action === 'Dribble') {
+    const defenders = defenderIds
+      .map((id) => players[id])
+      .sort((a, b) => distance(carrier, a) - distance(carrier, b));
+    for (const defender of defenders) {
+      faced.push(defender.id);
+      const duel = contest(match, carrier.skills.dribble, defender.skills.tackle);
+      critical ||= duel.critical;
+      if (duel.loose) return result('Loose ball', defender);
+      if (!duel.won) return result('Tackled', defender);
+    }
+    return result(faced.length ? 'Beat tackle' : 'Kept possession', carrier);
+  }
+
+  const pass = action === 'Pass';
+  const path = inLane(carrier, pass ? target : goal, opponents);
+  for (const opponent of path) {
+    if (!pass && opponent.role === 'keeper') continue;
+    faced.push(opponent.id);
+    const duel = pass
+      ? contest(match, carrier.skills.pass, opponent.skills.intercept)
+      : contest(match, carrier.skills.shoot, opponent.skills.block);
+    critical ||= duel.critical;
+    if (duel.loose) return result('Loose ball', opponent);
+    if (!duel.won) return result(pass ? 'Intercepted' : 'Blocked', opponent);
+  }
+  if (pass) return result('Pass complete', target);
+
+  const keeper = opponents.find((p) => p.role === 'keeper');
+  if (!keeper) throw new Error('Missing opposing goalkeeper');
+  faced.push(keeper.id);
+  const distancePenalty = Math.max(0, distance(carrier, goal) - 12) * 1.3;
+  const save = contest(match, carrier.skills.shoot - distancePenalty, keeper.skills.save);
+  critical ||= save.critical;
+  if (save.loose) return result('Loose ball', keeper);
+  if (!save.won) return result('Saved', keeper);
+  const team = carrier.team === 'home' ? match.home : match.away;
+  team.score++;
+  // The preview gives the keeper the next ball until kickoffs arrive in Phase 12.
+  giveBall(match, keeper);
+  return { action, outcome: 'Goal', playerId: carrier.id, faced, critical };
+}

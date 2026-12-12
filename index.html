@@ -69,6 +69,10 @@
             <circle id="map-ball" r="1.35" fill="white" stroke="#111830" stroke-width=".6" />
           </svg>
         </section>
+        <div id="result" hidden>
+          <span id="outcome" aria-live="polite"></span>
+          <button id="new-attack">New attack</button>
+        </div>
         <div id="debug" hidden>
           <div id="timing"></div>
           <label id="ball-tools" hidden
@@ -96,6 +100,10 @@
       </div>
       <h2 id="challenge"></h2>
       <div id="choices"></div>
+      <label id="pass-label"
+        >Pass to
+        <select id="pass-target"></select
+      ></label>
       <div class="command-bar">
         <span id="command-tip">← → Choose · Enter Confirm</span>
         <button id="cancel">Cancel · Esc</button>

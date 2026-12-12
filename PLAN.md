@@ -1,6 +1,6 @@
 # Development roadmap — Cinematic Football RPG
 
-**Phase 8 complete** · Phase 5 pause and gamepad controls remain open · **Next approval** Before Phase 9
+**Phase 9 complete** · Phase 5 pause and gamepad controls remain open · **Next approval** Before Phase 10
 
 Run `npm ci` and `npm run dev` with Node 22.20 or later in the Node 22 series. Use Debug to inspect FPS, frame time and scene. For browser tests, install Chromium with `npx playwright install chromium`.
 
@@ -116,7 +116,7 @@ about 60 FPS during motion. Unit tests compare travel at 30, 60 and 144 FPS.
 - [x] 3.17 Synchronize running and scrolling speeds
 - [x] 3.18 Review animation frame by frame
 
-**Checkpoint 3 passed** — Open `/?scene=player` to see continuous front-facing running. Open `/sheet.html` to inspect the three references, four expressions
+**Checkpoint 3 passed** — Open `/?scene=player` and hold a movement key to run toward the camera. Open `/sheet.html` to inspect the three references, four expressions
 and 24 samples of the running cycle. Reviewed all eight directions and checked
 leg lengths, ground contact, turning and idle transitions.
 
@@ -143,14 +143,14 @@ Stop settles on frame 24. Both player previews use the same ball renderer.
 - [x] 5.4 Support diagonal movement
 - [x] 5.5 Normalize diagonal speed
 - [x] 5.6 Handle direction changes
-- [x] 5.7 Keep the close-up running toward the camera independently of map input
+- [x] 5.7 Face the camera and ease between standing and running as map movement changes
 - [x] 5.8 Add command button
 - [ ] 5.9 Implement pause and resume
 - [x] 5.10 Handle browser focus loss
 - [ ] 5.11 Add gamepad support
 
 Use WASD or arrow keys on either player preview to move the gold marker and ball.
-Releasing the keys stops map movement. The close-up keeps running.
+Releasing the keys stops map movement immediately. The close-up eases to a complete stop.
 
 **Checkpoint 5** — Test movement, direction changes and focus loss without stuck inputs.
 
@@ -223,20 +223,25 @@ displayed energy. Football outcomes and cost balancing belong to Phase 9.
 
 ## Phase 9 — Action resolution
 
-- [ ] 9.1 Define player attributes
-- [ ] 9.2 Define action effectiveness formulas
-- [ ] 9.3 Define energy costs
-- [ ] 9.4 Resolve dribble vs. tackle
-- [ ] 9.5 Resolve pass vs. interception
-- [ ] 9.6 Resolve shot vs. block
-- [ ] 9.7 Implement shot distance penalties
-- [ ] 9.8 Implement goalkeeper resolution
-- [ ] 9.9 Implement loose balls
-- [ ] 9.10 Implement consecutive defenders
-- [ ] 9.11 Implement critical outcomes
-- [ ] 9.12 Implement statistical balance tests
+- [x] 9.1 Define player attributes
+- [x] 9.2 Define action effectiveness formulas
+- [x] 9.3 Define energy costs
+- [x] 9.4 Resolve dribble vs. tackle
+- [x] 9.5 Resolve pass vs. interception
+- [x] 9.6 Resolve shot vs. block
+- [x] 9.7 Implement shot distance penalties
+- [x] 9.8 Implement goalkeeper resolution
+- [x] 9.9 Implement loose balls
+- [x] 9.10 Implement consecutive defenders
+- [x] 9.11 Implement critical outcomes
+- [x] 9.12 Implement statistical balance tests
 
-**Checkpoint 9** — Each resolver has independent unit tests covering outcomes, energy costs and possession.
+**Checkpoint 9 passed** — Verified seeded dribbles, interceptions, blocks, saves,
+goals, rebounds, energy charges and possession changes. Balance tests compare
+shot distance, keeper skill and multiple defenders over 2,000 trials per case.
+Open `/?scene=player&kit=river`, press C, select #8 under Pass to and choose
+Pass. The owner marker moves to #8. New attack restores the opening formation
+without resetting score, clock, energy or the random sequence.
 
 ## Phase 10 — Cinematic action system
 

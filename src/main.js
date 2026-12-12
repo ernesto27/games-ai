@@ -95,6 +95,7 @@ class Pitch extends Phaser.Scene {
         recipient.value = String(match.controlledId);
         recipient.onchange = () => {
           const { x, y } = match.players[Number(recipient.value)];
+          match.lastAction = null;
           match.ball = { x, y, ownerId: null };
         };
         this.events.once('shutdown', () => {

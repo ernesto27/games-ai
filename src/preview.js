@@ -1,5 +1,5 @@
 import { dribble } from './dribble.js';
-import { advance, topSpeed } from './scroll.js';
+import { advance, advanceRun } from './scroll.js';
 import { createEnvironment } from './environment.js';
 import { gait } from './gait.js';
 import { drawPlayer } from './player.js';
@@ -23,9 +23,10 @@ function createPlayer(scene, kit, match) {
   let seconds = 0;
   /** @param {number} delta @param {number} speed @param {number} metres */
   return (delta, speed, metres) => {
-    seconds += delta;
+    seconds = speed > 0 ? seconds + delta : 0;
     ctx.clearRect(-290, -532, 580, 592);
-    const pose = gait((metres / kit.strideMetres) % 1, speed, seconds);
+    // A still stance at either end keeps breathing from snapping back on release.
+    const pose = gait((metres / kit.strideMetres) % 1, speed, 0);
     drawPlayer(
       ctx,
       0,
@@ -41,9 +42,10 @@ function createPlayer(scene, kit, match) {
 export function startPreview(scene, control, kit, match) {
   const scroll = createEnvironment(scene);
   const player = kit ? createPlayer(scene, kit, match) : null;
-  let speed = kit ? topSpeed : 0;
+  let stadiumSpeed = 0;
+  let progress = 0;
   let metres = 0;
-  let running = !!kit;
+  let running = false;
   if (!kit) {
     control.textContent = 'Run';
     control.hidden = false;
@@ -56,13 +58,18 @@ export function startPreview(scene, control, kit, match) {
   function update(_time, deltaMs) {
     if (match.encounter) return;
     const seconds = deltaMs / 1000;
-    if (running || speed > 0) {
-      const step = advance(speed, running, seconds);
-      speed = step.speed;
+    if (player) {
+      const step = advanceRun(progress, match.players[match.controlledId].moving, seconds);
+      progress = step.progress;
+      metres += step.metres;
+      if (step.metres > 0) scroll(metres);
+      player(seconds, step.speed, metres);
+    } else if (running || stadiumSpeed > 0) {
+      const step = advance(stadiumSpeed, running, seconds);
+      stadiumSpeed = step.speed;
       metres += step.metres;
       scroll(metres);
     }
-    player?.(seconds, speed, metres);
   }
   update(0, 0);
   scene.events.on('update', update);

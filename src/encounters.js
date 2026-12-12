@@ -1,6 +1,8 @@
+import { passTargets, resolveAction } from './actions.js';
 /** @typedef {ReturnType<typeof import('./simulation.js').createMatch>} Match */
 /** @typedef {{defenderIds: number[], manual: boolean}} Encounter */
 
+/** @type {ReadonlyArray<{name:import('./actions.js').Action,cost:number}>} */
 export const commands = [
   { name: 'Dribble', cost: 6 },
   { name: 'Pass', cost: 4 },
@@ -34,13 +36,27 @@ export function checkEncounter(match, manual) {
   if (manual || newContact) match.encounter = { defenderIds, manual };
 }
 
-/** A null choice cancels. Football outcomes are resolved in Phase 9.
- * @param {Match} match @param {typeof commands[number] | null} choice */
-export function finishEncounter(match, choice) {
+/** A null choice cancels. Validate before spending energy or drawing randomness.
+ * @param {Match} match @param {typeof commands[number] | null} choice @param {number} [targetId] */
+export function finishEncounter(match, choice, targetId) {
   if (!match.encounter) return false;
   if (choice) {
     const player = match.players[match.controlledId];
-    if (!commands.includes(choice) || player.energy < choice.cost) return false;
+    if (
+      !commands.includes(choice) ||
+      player.energy < choice.cost ||
+      match.ball.ownerId !== player.id
+    )
+      return false;
+    let target = player;
+    if (choice.name === 'Pass') {
+      const receivers = passTargets(match);
+      const receiver =
+        targetId === undefined ? receivers[0] : receivers.find((p) => p.id === targetId);
+      if (!receiver) return false;
+      target = receiver;
+    }
+    match.lastAction = resolveAction(match, choice.name, match.encounter.defenderIds, target);
     player.energy -= choice.cost;
   }
   match.encounter = null;

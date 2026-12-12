@@ -1,7 +1,8 @@
+import reference from '../generated_images/ortega-river-concept.png';
 import '@fontsource/barlow-condensed/latin-800-italic.css';
 import { directions, gait } from './gait.js';
 import { dribble } from './dribble.js';
-import { topSpeed, advance, acceleration } from './scroll.js';
+import { topSpeed, advanceRun, stopSeconds } from './scroll.js';
 import { drawPlayer } from './player.js';
 import { expressions, portrait } from './portrait.js';
 import { selectKit } from './kits.js';
@@ -20,6 +21,9 @@ function context(id) {
 }
 const kit = selectKit(location.search);
 if (kit.river) {
+  const art = element('river-reference');
+  art.setAttribute('href', reference);
+  art.hidden = false;
   document.title = 'Luna • River Plate 1997';
   element('title').textContent = '10  Luna / River Plate ’97';
   element('stadium').setAttribute('href', '/?scene=player&kit=river');
@@ -51,7 +55,7 @@ const sequence = element('sequence');
 if (!(sequence instanceof HTMLSelectElement)) throw new Error('Missing sequence selector');
 function render(index = 0, stopping = false, strides = 0) {
   const { speed, metres } = stopping
-    ? advance(topSpeed, false, ((index / 23) * topSpeed) / acceleration)
+    ? advanceRun(1, false, (index / 23) * stopSeconds)
     : { speed: topSpeed, metres: kit.strideMetres * (strides + index / 24) };
   const pose = gait((metres / kit.strideMetres) % 1, speed, 0);
   const ball = dribble(pose, metres);

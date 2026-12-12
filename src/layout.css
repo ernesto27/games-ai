@@ -268,3 +268,35 @@ button:disabled {
   cursor: default;
   opacity: 0.5;
 }
+
+#pass-label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  font: 600 14px system-ui;
+}
+#pass-target {
+  flex: 1;
+  padding: 6px;
+  background: #102446;
+  border: 1px solid #819cc0;
+  color: #fff6de;
+  font: inherit;
+}
+#result:not([hidden]) {
+  position: absolute;
+  top: 10%;
+  right: 1%;
+  display: grid;
+  gap: 5px;
+  padding: 6px 10px;
+  color: #ffce67;
+  background: #0a1735ed;
+  border-left: 3px solid currentColor;
+  font-size: clamp(13px, 2.6cqw, 28px);
+  max-width: 40%;
+}
+#new-attack {
+  font: 600 12px system-ui;
+}

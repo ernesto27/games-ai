@@ -173,3 +173,31 @@ test('map redraw projects corners and centre onto the pitch without duplicate ma
   ]);
   await expect(page.locator('#players circle')).toHaveCount(22);
 });
+
+test('a loose ball result follows the recovery without another command', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('status')).toContainText('Canvas ready');
+  const labels = await page.evaluate(async () => {
+    const hudPath = '/src/hud.js';
+    const simPath = '/src/simulation.js';
+    const matchPath = '/src/match.js';
+    const commandsPath = '/src/encounters.js';
+    const { liveHud } = await import(hudPath);
+    const { createMatch, createRunner } = await import(simPath);
+    const { preview } = await import(matchPath);
+    const { checkEncounter, commands, finishEncounter } = await import(commandsPath);
+    const match = createMatch(preview, 1400);
+    Object.assign(match.players[20], { x: 54, y: 34 });
+    const render = liveHud(match);
+    const label = globalThis.document.querySelector('#outcome');
+    checkEncounter(match, false);
+    finishEncounter(match, commands[0]);
+    render();
+    const loose = label?.textContent;
+    createRunner(match)(250, () => ({ x: 1, y: -1 }));
+    render();
+    return [loose, label?.textContent];
+  });
+  expect(labels).toEqual(['Loose ball · VIO #10', 'Recovered · BAY #17']);
+  await expect(page.locator('#new-attack')).toBeHidden();
+});

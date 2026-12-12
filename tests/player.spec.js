@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test('automatic run continues while keys steer only the tactical marker', async ({ page }) => {
+test('player and pitch stay still until movement and stop on focus loss', async ({ page }) => {
   await page.goto('/?scene=player');
   await expect(page.getByRole('status')).toContainText('Canvas ready');
   await expect(page.getByLabel('Facing')).toHaveCount(0);
@@ -14,11 +14,16 @@ test('automatic run continues while keys steer only the tactical marker', async 
       if (!ctx) throw new Error('Missing canvas');
       return Array.from(ctx.getImageData(260, 500, 30, 1).data);
     });
+  const frame = () => page.locator('#game canvas').screenshot();
+  const idle = await frame();
+  const clock = page.locator('#clock');
+  await expect(clock).not.toHaveText(await clock.innerText());
+  expect((await frame()).equals(idle)).toBe(true);
   const initial = await grass();
-  await expect.poll(grass).not.toEqual(initial);
   expect(await x()).toBe(52.5);
   await page.keyboard.down('ArrowLeft');
   await page.keyboard.down('w');
+  await expect.poll(grass).not.toEqual(initial);
   await expect.poll(x).toBeLessThan(52);
   await expect.poll(y).toBeLessThan(33.5);
   await page.locator('canvas').screenshot({ path: 'test-results/rivera.png' });
@@ -29,8 +34,10 @@ test('automatic run continues while keys steer only the tactical marker', async 
   expect(await x()).toBe(stopped);
   await page.evaluate(() => globalThis.dispatchEvent(new globalThis.Event('blur')));
   const after = await y();
-  const moving = await grass();
-  await expect.poll(grass).not.toEqual(moving);
+  await expect.poll(async () => (await frame()).equals(await frame())).toBe(true);
+  const stoppedFrame = await frame();
+  await expect(clock).not.toHaveText(await clock.innerText());
+  expect((await frame()).equals(stoppedFrame)).toBe(true);
   expect(await y()).toBe(after);
   expect(Number(await page.locator('#map-ball').getAttribute('cy'))).toBeCloseTo(after + 2);
   await page.keyboard.up('w');
@@ -68,6 +75,9 @@ test('inspect every direction at each stride frame', async ({ page }) => {
 test('River 97 sheet plays and links to the matching stadium player', async ({ page }) => {
   await page.goto('/sheet.html?kit=river');
   await expect(page.getByRole('heading', { name: /Luna/ })).toBeVisible();
+  const artwork = await page.getByRole('link', { name: 'Ortega artwork' }).getAttribute('href');
+  if (!artwork) throw new Error('Missing River reference');
+  expect((await page.request.get(artwork)).ok()).toBe(true);
   await page.locator('#model').screenshot({ path: 'test-results/river-sheet.png' });
   await page.getByRole('button', { name: 'Play' }).click();
   await expect(page.locator('#count')).not.toHaveText('1 / 24');
@@ -79,13 +89,25 @@ test('River 97 sheet plays and links to the matching stadium player', async ({ p
   await expect(page.getByRole('status')).toContainText('Canvas ready');
   await expect(page.locator('#number')).toHaveText('10');
   await expect(page.locator('#home')).toHaveText('RIV');
+  await expect(page.locator('#name')).toHaveText('Luna');
+  // Sample the curls and forehead, above the jersey and moving grass.
+  const head = () =>
+    page.locator('#game canvas').evaluate((/** @type {HTMLCanvasElement} */ canvas) => {
+      const ctx = canvas.getContext('2d');
+      if (!ctx) throw new Error('Missing player canvas');
+      return Array.from(ctx.getImageData(640, 110, 1, 70).data);
+    });
+  const initial = await head();
+
   await page.setViewportSize({ width: 390, height: 844 });
   await page.locator('main').screenshot({ path: 'test-results/river-mobile.png' });
   await page.keyboard.down('d');
+  await expect.poll(head).not.toEqual(initial);
   await expect
     .poll(async () => Number(await page.locator('#controlled').getAttribute('cx')))
     .toBeGreaterThan(53);
   await page.keyboard.up('d');
+  await expect.poll(head).toEqual(initial);
   await page.getByRole('link', { name: 'Rivera' }).click();
   await expect(page.locator('#number')).toHaveText('17');
 });
@@ -169,12 +191,11 @@ test('contact freezes the entire preview until one command is confirmed', async 
   const x = await page.locator('#controlled').getAttribute('cx');
   const energy = async () => Number(await page.locator('#energy').textContent());
   const before = await energy();
-  await page.keyboard.press('ArrowRight');
-  await expect(menu.getByRole('button', { name: /Pass/ })).toBeFocused();
   await page.keyboard.press('Enter');
+  await expect(page.locator('#outcome')).toContainText('Beat tackle');
   await expect(menu).toBeHidden();
-  await expect.poll(energy).toBe(before - 4);
-  await expect.poll(energy).toBeGreaterThan(before - 4);
+  await expect.poll(energy).toBe(before - 6);
+  await expect.poll(energy).toBeGreaterThan(before - 6);
   await expect(menu).toBeHidden();
   await expect(page.locator('#controlled')).toHaveAttribute('cx', String(x));
   await page.keyboard.down('d');
@@ -209,4 +230,34 @@ test('manual commands can be cancelled by keyboard and touch without losing ener
   await page.locator('#recipient').blur();
   await page.keyboard.press('c');
   await expect(menu).toBeHidden();
+});
+
+test('a selected pass updates the map and a new attack restores control', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/?scene=player&kit=river');
+  await expect(page.getByRole('status')).toContainText('Canvas ready');
+  await page.keyboard.press('c');
+  await page.getByLabel('Pass to').selectOption('7');
+  await page.getByRole('button', { name: /Pass / }).click();
+  await expect(page.locator('#outcome')).toHaveText('Pass complete · RIV #8');
+  await expect(page.locator('.owner text')).toHaveText('8');
+  await expect(page.locator('#command')).toBeDisabled();
+  await page.getByRole('button', { name: 'New attack' }).click();
+  await expect(page.locator('.owner text')).toHaveText('10');
+  await expect(page.locator('#command')).toBeEnabled();
+  await expect(page.locator('#result')).toBeHidden();
+});
+
+test('repeated seeded shots update the scoreboard once and preserve it on reset', async ({
+  page,
+}) => {
+  await page.goto('/?scene=player');
+  await expect(page.getByRole('status')).toContainText('Canvas ready');
+  for (const outcome of ['Saved', 'Saved', 'Saved', 'Loose ball', 'Goal']) {
+    await page.keyboard.press('c');
+    await page.getByRole('button', { name: /Shoot/ }).click();
+    await expect(page.locator('#outcome')).toContainText(outcome);
+    await page.getByRole('button', { name: 'New attack' }).click();
+  }
+  await expect(page.locator('#score')).toHaveText('2 – 1');
 });

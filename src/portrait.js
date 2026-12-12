@@ -1,16 +1,22 @@
+import { luna } from './luna.js';
 const ink = '#17192b';
 const skin = '#ffbd84';
 const shade = '#d87858';
 export const expressions = ['Focused', 'Calling', 'Confident', 'Blink'];
 
 /** @param {CanvasRenderingContext2D} ctx @param {number} angle @param {string} expression */
-export function portrait(ctx, angle, expression, curls = false) {
+export function portrait(ctx, angle, expression, river = false) {
   ctx.save();
   const facing = Math.cos(angle);
   const profile = Math.abs(Math.sin(angle));
   ctx.scale(Math.sin(angle) < 0 ? -1 : 1, 1);
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
+  if (river) {
+    luna(ctx, angle, expression);
+    ctx.restore();
+    return;
+  }
   /** @param {string} d @param {string} fill @param {number} [width] */
   function paint(d, fill, width = 2.6) {
     const path = new Path2D(d);
@@ -66,25 +72,11 @@ export function portrait(ctx, angle, expression, curls = false) {
     paint('M-4 -3 L1 0 L-1 4', shade, 1);
     ctx.restore();
   }
-  if (curls) {
-    paint(
-      'M-36 17 Q-57 15 -49 -1 Q-65 -16 -49 -28 Q-55 -47 -35 -46 Q-29 -65 -10 -55 Q5 -69 19 -55 Q41 -60 43 -39 Q61 -34 49 -18 Q56 -5 40 3 L34 -21 Q18 -13 13 -26 Q0 -11 -12 -26 Q-26 -13 -32 -20Z',
-      '#442539',
-    );
-    paint('M-45 -21 Q-5 -34 43 -22 L43 -12 Q0 -22 -43 -10Z', '#fffdf8', 1.5);
-    paint('M-43 -16 Q0 -28 42 -17 L42 -14 Q0 -24 -43 -13Z', '#db1434', 0);
-    paint(
-      'M-35 -35 Q-20 -50 -12 -34 Q-22 -41 -35 -35 M-7 -37 Q2 -55 16 -38 Q4 -46 -7 -37 M21 -39 Q35 -47 39 -32Z',
-      '#a25342',
-      0,
-    );
-  } else {
-    // Swept locks form the same silhouette in every view.
-    paint(
-      'M-31 27 Q-47 26 -56 13 L-45 15 Q-58 9 -65 -8 Q-48 2 -44 -6 Q-58 -14 -60 -34 Q-42 -20 -33 -25 Q-51 -39 -43 -57 Q-33 -44 -13 -45 L-24 -60 Q-3 -60 17 -48 Q8 -59 7 -64 Q37 -57 42 -34 L52 -43 L49 -27 L61 -30 L51 -15 L59 -18 L43 3 L40 -13 L31 -4 L34 -20 Q17 -6 3 -5 L13 -22 Q-4 -5 -19 -3 L-14 -14 L-32 8Z',
-      ink,
-    );
-  }
+  // Swept locks form the same silhouette in every view.
+  paint(
+    'M-31 27 Q-47 26 -56 13 L-45 15 Q-58 9 -65 -8 Q-48 2 -44 -6 Q-58 -14 -60 -34 Q-42 -20 -33 -25 Q-51 -39 -43 -57 Q-33 -44 -13 -45 L-24 -60 Q-3 -60 17 -48 Q8 -59 7 -64 Q37 -57 42 -34 L52 -43 L49 -27 L61 -30 L51 -15 L59 -18 L43 3 L40 -13 L31 -4 L34 -20 Q17 -6 3 -5 L13 -22 Q-4 -5 -19 -3 L-14 -14 L-32 8Z',
+    ink,
+  );
   if (Math.abs(facing) <= 0.38) {
     paint(
       'M3 -8 L26 -15 L23 -5 L40 -14 L40 1 L50 13 L43 16 L40 33 L22 44 L0 29 L-3 15 Q-20 13 -16 1 Q-13 -4 -6 1 L-3 10Z',
@@ -104,15 +96,11 @@ export function portrait(ctx, angle, expression, curls = false) {
       1,
     );
   }
-  if (curls) {
-    if (facing < -0.38) paint('M-44 -17 Q0 -6 44 -17 L43 -6 Q0 3 -44 -6Z', '#fffdf8', 1.5);
-  } else {
-    paint(
-      'M-46 -29 Q-22 -15 8 -36 L-4 -24 L18 -32 Q-13 -10 -46 -29 M-37 -43 Q-20 -34 0 -43 Q-24 -29 -37 -43',
-      '#384466',
-      0,
-    );
-    paint('M12 -49 Q32 -43 29 -29 L34 -35 L32 -24 Q44 -38 12 -49', '#edac53', 0);
-  }
+  paint(
+    'M-46 -29 Q-22 -15 8 -36 L-4 -24 L18 -32 Q-13 -10 -46 -29 M-37 -43 Q-20 -34 0 -43 Q-24 -29 -37 -43',
+    '#384466',
+    0,
+  );
+  paint('M12 -49 Q32 -43 29 -29 L34 -35 L32 -24 Q44 -38 12 -49', '#edac53', 0);
   ctx.restore();
 }

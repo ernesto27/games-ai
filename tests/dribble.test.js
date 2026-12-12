@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { dribble, radius } from '../src/dribble.js';
 import { gait, touchPhase } from '../src/gait.js';
-import { advance, topSpeed } from '../src/scroll.js';
+import { advanceRun, topSpeed, stopSeconds } from '../src/scroll.js';
 import { selectKit } from '../src/kits.js';
 
 test('each touch aligns the grounded ball with the extended boot', () => {
@@ -38,8 +38,8 @@ test.each(['', '?kit=river'])(
     const { strideMetres } = selectKit(query);
     for (let frame = 0; frame < 24; frame++) {
       let previous = 0;
-      for (let tick = 0; tick <= 100; tick++) {
-        const step = advance(topSpeed, false, tick / 60);
+      for (let tick = 0; tick <= 24; tick++) {
+        const step = advanceRun(1, false, (tick / 24) * stopSeconds);
         const distance = step.metres + (strideMetres * frame) / 24;
         const ball = dribble(gait((distance / strideMetres) % 1, step.speed, 0), distance);
         expect(ball.roll).toBeGreaterThanOrEqual(previous);

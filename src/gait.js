@@ -39,12 +39,10 @@ function foot(phase) {
 
 /** @param {number} phase @param {number} speed @param {number} seconds */
 export function gait(phase, speed, seconds) {
-  const effort = speed / topSpeed;
-  const weight = Math.min(1, speed / 3);
-  const swing = weight * (0.6 + 0.4 * effort);
+  const swing = speed / topSpeed;
   const bounce = Math.cos(4 * Math.PI * (phase - 0.1));
   const hip = 238 - swing * (24 + 11 * bounce);
-  const breath = (1 - weight) * Math.sin(seconds * 2.6);
+  const breath = (1 - swing) * Math.sin(seconds * 2.6);
   const legs = [-1, 1].map((side) => {
     const step = (phase + (side + 1) / 4) % 1;
     const { forward, lift } = foot(step);

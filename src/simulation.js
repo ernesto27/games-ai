@@ -1,9 +1,9 @@
+import { giveBall } from './actions.js';
 import { checkEncounter } from './encounters.js';
-import { energyLevel } from './match.js';
+import { energyLevel, pitch, random } from './match.js';
 
 export const ticksPerSecond = 60;
 const mapSpeed = 9;
-export const pitch = { width: 105, height: 68 };
 const controlledId = 9;
 
 /** @typedef {{x:number,y:number}} Vector */
@@ -41,8 +41,12 @@ export function createMatch(initial, seed = 1) {
             energy: 100,
             capacity: 100,
           };
+    const role =
+      number === 1 ? 'keeper' : number <= 5 ? 'defender' : number <= 8 ? 'midfielder' : 'forward';
     return {
       ...profile,
+      role,
+      skills: { ...initial.ratings[role] },
       id,
       team: id < formation.length ? 'home' : 'away',
       x,
@@ -65,10 +69,22 @@ export function createMatch(initial, seed = 1) {
     tick: 0,
     /** @type {import('./encounters.js').Encounter | null} */
     encounter: null,
+    /** @type {import('./actions.js').ActionResult | null} */
+    lastAction: null,
     /** @type {Set<number>} */
     engaged: new Set(),
     randomState: seed >>> 0,
   };
+}
+
+/** Start another preview attack without rewinding energy, time, score or the seed.
+ * @param {Match} match */
+export function newAttack(match) {
+  if (match.encounter) return;
+  for (const p of match.players) Object.assign(p, p.anchor, { moving: false });
+  match.engaged.clear();
+  match.lastAction = null;
+  giveBall(match, match.players[match.controlledId]);
 }
 
 /** @param {Match} match */
@@ -88,13 +104,6 @@ export function move(position, input, seconds) {
     x: Math.max(0, Math.min(pitch.width, position.x + input.x * distance)),
     y: Math.max(0, Math.min(pitch.height, position.y + input.y * distance)),
   };
-}
-
-/** @param {Match} match */
-function random(match) {
-  // Keep the generator state in the snapshot so replays resume at the same draw.
-  match.randomState = (Math.imul(1664525, match.randomState) + 1013904223) >>> 0;
-  return match.randomState / 2 ** 32;
 }
 
 /** @param {Match} match @param {MatchEvent[]} events */
@@ -128,7 +137,7 @@ function shiftFormations({ players, ball, controlledId }) {
       player.moving = false;
       continue;
     }
-    const keeper = player.number === 1;
+    const keeper = player.role === 'keeper';
     const x = player.anchor.x + (ball.x - pitch.width / 2) * (keeper ? 0.06 : 0.3);
     const y = player.anchor.y + (ball.y - pitch.height / 2) * (keeper ? 0.1 : 0.18);
     const dx = x - player.x;
