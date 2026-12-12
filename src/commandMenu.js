@@ -66,6 +66,11 @@ export function commandMenu(scene, match, clearMovement, playAction) {
     const player = match.players[match.controlledId];
     const { defenderIds } = match.encounter;
     const opponents = defenderIds.map((id) => '#' + match.players[id].number);
+    const rival = defenderIds
+      .map((id) => roster[match.away.name]?.[match.players[id].number]?.concept)
+      .find((art) => art !== undefined);
+    element('rival-name').textContent = rival?.name ?? '';
+    menuLabel('rival-art', '', rival?.src);
     const menu = roster[match.home.name]?.[player.number]?.menu;
     menuLabel('attack', `${match.home.name} · ${player.name} #${player.number}`, menu?.portrait);
     element('available').textContent = `${Math.floor(player.energy)} energy`;

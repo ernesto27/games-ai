@@ -54,10 +54,8 @@ selector.onchange = () => {
 };
 const selected = designs[selector.selectedIndex];
 const concept = roster[selected.team]?.[selected.player.number]?.concept;
-const title =
-  (concept?.name ?? selected.player.name) +
-  ' / ' +
-  (selected.river ? 'River Plate ’97' : selected.team);
+const teamLabel = concept?.teamLabel ?? (selected.river ? 'River Plate ’97' : selected.team);
+const title = (concept?.name ?? selected.player.name) + ' / ' + teamLabel;
 document.title = title + ' • Character sheet';
 element('title').textContent = selected.player.number + '  ' + title;
 if (base.river) {
@@ -78,14 +76,11 @@ async function display() {
   element('motion-sheet').hidden = true;
   const image = element('illustration');
   if (!(image instanceof HTMLImageElement)) throw new Error('Missing illustration');
-  image.alt =
-    concept.name + ' in the ' + selected.team + ' number ' + selected.player.number + ' kit';
+  image.alt = `${concept.name} in the ${teamLabel} number ${selected.player.number} kit`;
   element('concept-caption').textContent =
-    'Character concept · Pass to #' +
-    selected.player.number +
-    ' in the stadium to control ' +
-    selected.player.name +
-    '.';
+    selected.team === match.away.name
+      ? `Rival portrait · Move right from kickoff to face ${selected.team} #${selected.player.number}.`
+      : `Character concept · Pass to #${selected.player.number} in the stadium to control ${selected.player.name}.`;
   image.src = concept.src;
   element('original').setAttribute('href', concept.src);
   await image.decode();

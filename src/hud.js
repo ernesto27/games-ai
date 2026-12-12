@@ -44,7 +44,7 @@ export function drawFormation(match) {
   const markers = match.players.map(({ team, number }) => {
     const marker = document.createElementNS(svg, 'g');
     const dot = document.createElementNS(svg, 'circle');
-    const fill = team === 'home' ? '#fff6de' : '#c29aff';
+    const fill = team === 'home' ? '#fff6de' : '#9ebdff';
     dot.setAttribute('r', '3');
     dot.setAttribute('fill', fill);
     const label = document.createElementNS(svg, 'text');

@@ -18,7 +18,7 @@ export const preview = {
   half: '2nd',
   seconds: 78 * 60 + 24,
   home: { name: 'BAY', score: 1 },
-  away: { name: 'VIO', score: 1 },
+  away: { name: 'BOC', score: 1 },
 };
 
 /** @param {number} seconds */

@@ -1,6 +1,6 @@
 /** @typedef {'idle'|'run'|'dribble'|'pass'|'shoot'|'receive'|'tackle'|'block'|'save'|'celebrate'} Motion */
 /** @typedef {{src:string, frames:number}} Strip */
-/** @typedef {{name?:string, concept?:{name:string,src:string}, captain?:boolean, river97?:'short'|'long', menu?:{avatar:string,portrait:string}, portrait?:'luna'|'rivera'|{src:string,turn?:string}, strideMetres?:number, animations?:Partial<Record<Motion,Strip>>}} Profile */
+/** @typedef {{name?:string, concept?:{name:string,src:string,teamLabel?:string}, captain?:boolean, river97?:'short'|'long', menu?:{avatar:string,portrait:string}, portrait?:'luna'|'rivera'|{src:string,turn?:string}, strideMetres?:number, animations?:Partial<Record<Motion,Strip>>}} Profile */
 
 // Team code, then shirt number. Omitted actions use the joint-based renderer.
 /** @type {Record<string,Record<number,Profile>>} */
@@ -36,8 +36,33 @@ export const roster = {
     10: { portrait: 'luna' },
   },
   BAY: { 17: { portrait: 'rivera' } },
-  VIO: {
-    1: { portrait: 'luna' },
-    10: { portrait: 'rivera', strideMetres: 3.3 },
+  // Boca Juniors' 2000 Copa Libertadores final XI, placed in the game's 4-3-3 slots:
+  // 1 keeper, 2–5 defenders, 6–8 midfielders, 9–11 forwards.
+  BOC: {
+    1: { name: 'Córdoba', portrait: 'luna' },
+    2: { name: 'Ibarra' },
+    3: { name: 'Bermúdez', captain: true },
+    4: { name: 'Samuel' },
+    5: { name: 'Arruabarrena' },
+    6: { name: 'Battaglia' },
+    7: { name: 'Traverso' },
+    8: { name: 'Basualdo' },
+    9: { name: 'Palermo' },
+    10: {
+      name: 'Riquelme',
+      concept: {
+        name: 'Juan Román Riquelme',
+        teamLabel: 'Boca Juniors 2000',
+        src: '/players/boca/riquelme/portrait.png',
+      },
+      // The front head is cut from the portrait; the side view is drawn to match it.
+      portrait: { src: '/players/boca/riquelme/head.png', turn: '/players/boca/riquelme/turn.png' },
+      menu: {
+        avatar: '/players/boca/riquelme/avatar.png',
+        portrait: '/players/boca/riquelme/portrait.png',
+      },
+      strideMetres: 3.3,
+    },
+    11: { name: 'Barros Schelotto' },
   },
 };

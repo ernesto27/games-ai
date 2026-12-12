@@ -60,7 +60,7 @@ function roof(x) {
 export function drawStadium(ctx, random) {
   for (const x of [196, 1244]) floodlight(ctx, x, roof(x) - 115);
   for (const x of [122, 340, 504, 936, 1100, 1318]) {
-    flag(ctx, x, roof(x), x < 720 ? '#127aa8' : '#843baf');
+    flag(ctx, x, roof(x), x < 720 ? '#127aa8' : '#1f3c9f');
   }
   // Paint the bowl in one-pixel columns so the tiers follow the same curve.
   for (let x = 0; x < 1440; x++) {

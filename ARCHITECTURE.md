@@ -102,7 +102,22 @@ which samples the continuous motion at 24 points per stride.
 
 ## Player artwork for both teams
 
-Open `/sheet.html?kit=river&player=RIV-8` and switch Player to VIO #1.
+Open `/sheet.html?kit=river&player=RIV-8` and switch Player to BOC #1.
+The practice opponent is Boca Juniors 2000 (`BOC`). [roster.js](src/roster.js) names
+its starting XI after the 2000 Copa Libertadores final, placed in the game's 4-3-3 shirt
+slots rather than their historical numbers. `appearance` in [appearances.js](src/appearances.js)
+gives outfield players the royal blue shirt with `band: true`. The shirt renderer in
+[player.js](src/player.js) then draws a gold chest band, Quilmes on the front and a
+gold back number above the band. Each kit's `fold` sets its cel-shading tone. The
+keeper keeps the amber shirt with a diagonal sash.
+
+BOC #10 has a [Riquelme portrait](public/players/boca/riquelme/portrait.png). The sheet
+and the paused encounter use this illustration. On the pitch, he wears a
+[head sprite](public/players/boca/riquelme/head.png) cut from that portrait. When he is
+side-on, such as in his slide tackle, he switches to a [side view](public/players/boca/riquelme/turn.png)
+drawn in the same colours. `commandMenu.js`
+shows the first defender with configured artwork and lists every defender's number.
+
 The sheet reads each optional `concept` from [roster.js](src/roster.js).
 River #7 has a [Salas illustration](public/players/river/salas/portrait.png) at
 `/sheet.html?kit=river&player=RIV-7`, a [pass avatar](public/players/river/salas/avatar.png)
@@ -140,7 +155,7 @@ entry with this configuration once the files exist.
 },
 ```
 
-Use the same fields under VIO for an opponent. Each field is optional.
+Use the same fields under BOC for an opponent. Each field is optional.
 The built-in heads are `'luna'` and `'rivera'`. A supplied head uses a centered image for every expression, including the
 opening close-up. Add an optional `turn` URL beside `src` for side views.
 Unconfigured actions keep the animated body with its team uniform and number.
@@ -253,7 +268,7 @@ team replaces its most tired outfield player. The new shirt takes the same
 formation slot and role at full energy. Both teams keep their map orientation.
 
 For example, if BAY scores, the action has already incremented the score.
-The competition records the goal, resets the formation and gives VIO the
+The competition records the goal, resets the formation and gives BOC the
 centre spot. After one simulation second the restart passes to the nearest
 outfield teammate. Each restart clears old movement targets. Because actions
 resolve instantly, seeded outcomes model fouls and deflections. A deflected

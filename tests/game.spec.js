@@ -198,6 +198,6 @@ test('a loose ball result follows the recovery without another command', async (
     render();
     return [loose, label?.textContent];
   });
-  expect(labels).toEqual(['Loose ball · VIO #10', 'Recovered · BAY #17']);
+  expect(labels).toEqual(['Loose ball · BOC #10', 'Recovered · BAY #17']);
   await expect(page.locator('#new-attack')).toBeHidden();
 });

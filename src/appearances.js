@@ -15,11 +15,14 @@ export function appearance(kit, match, player) {
   const uniform = home
     ? kit
     : {
+        // Boca Juniors 2000: royal blue with a gold chest band. The keeper keeps a sash.
         river: false,
-        shirt: keeper ? '#ffb428' : '#9251e6',
-        sash: keeper ? '#153047' : '#fff8d3',
-        shorts: '#201c46',
-        shadow: '#151029',
+        band: !keeper,
+        shirt: keeper ? '#ffb428' : '#1f3c9f',
+        sash: keeper ? '#153047' : '#f7c21b',
+        fold: keeper ? '#c3c8bd' : '#162d80',
+        shorts: '#17307f',
+        shadow: '#0b1645',
         strideMetres: 3.6,
       };
   return {

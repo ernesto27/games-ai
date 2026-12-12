@@ -4,14 +4,14 @@ test('inspect both teams, retry a missing strip and scrub a rival animation', as
   await page.route('**/src/roster.js*', (route) =>
     route.fulfill({
       contentType: 'application/javascript',
-      body: `export const roster={VIO:{10:{name:'Visitor',animations:{tackle:{src:'/strip.svg',frames:2}}}}}`,
+      body: `export const roster={BOC:{10:{name:'Visitor',animations:{tackle:{src:'/strip.svg',frames:2}}}}}`,
     }),
   );
   await page.route('**/strip.svg', (route) => route.abort(), { times: 1 });
   await page.goto('/sheet.html?kit=river');
   const player = page.locator('#player');
   await expect(player.locator('option')).toHaveCount(22);
-  await player.selectOption('VIO-10');
+  await player.selectOption('BOC-10');
   await expect(page.getByRole('alert')).toContainText('/strip.svg');
   await page.route('**/strip.svg', (route) =>
     route.fulfill({
@@ -20,7 +20,7 @@ test('inspect both teams, retry a missing strip and scrub a rival animation', as
     }),
   );
   await page.getByRole('button', { name: 'Retry' }).click();
-  await expect(page.locator('#title')).toContainText('Visitor / VIO');
+  await expect(page.locator('#title')).toContainText('Visitor / BOC');
   await page.locator('#sequence').selectOption('tackle');
   const pixel = () =>
     page
@@ -47,7 +47,7 @@ test('stadium draws the passer, receiver, rival tackle and save from their own f
  export const roster={
  RIV:{10:{name:'Captain',portrait:{src:'/fixtures/face.svg'},animations:{pass:strip('kick')}},
  8:{animations:{receive:strip('contact'),idle:strip('rest')}}},
- VIO:{10:{animations:{tackle:strip('slide')}},1:{animations:{save:strip('catch')}}}
+ BOC:{10:{animations:{tackle:strip('slide')}},1:{animations:{save:strip('catch')}}}
  };`,
     }),
   );
@@ -112,7 +112,7 @@ test('River number 9 shows the full-size Francescoli concept only on his sheet',
   await page.setViewportSize({ width: 390, height: 844 });
   const bounds = await art.boundingBox();
   expect(bounds && bounds.x + bounds.width).toBeLessThanOrEqual(390);
-  await page.locator('#player').selectOption('VIO-9');
+  await page.locator('#player').selectOption('BOC-9');
   await expect(page.locator('#play')).toBeVisible();
   await expect(art).toHaveCount(0);
 });
@@ -178,7 +178,7 @@ test('Salas artwork follows River #7 across the sheet and both menus', async ({ 
     '/players/river/salas/portrait.png',
   );
   await expect(page.locator('#concept-caption')).toContainText('Pass to #7');
-  await page.locator('#player').selectOption('VIO-7');
+  await page.locator('#player').selectOption('BOC-7');
   await expect(page.locator('#play')).toBeVisible();
   await expect(page.locator('#concept')).toBeHidden();
   await page.goto('/?scene=player&kit=river');
@@ -196,4 +196,38 @@ test('Salas artwork follows River #7 across the sheet and both menus', async ({ 
   await page.keyboard.press('c');
   await expect(page.locator('#attack')).toContainText('Salas #7');
   await expect(page.locator('#attack img')).toHaveAttribute('src', '/players/river/salas/menu.png');
+});
+
+test('Riquelme appears on the rival sheet and only in encounters with BOC #10', async ({
+  page,
+}) => {
+  const src = '/players/boca/riquelme/portrait.png';
+  await page.goto('/sheet.html?kit=river&player=BOC-10');
+  await expect(
+    page.getByRole('heading', { name: /Juan Román Riquelme.*Boca Juniors 2000/ }),
+  ).toBeVisible();
+  await expect(page.locator('#illustration')).toHaveAttribute('src', src);
+  await expect(page.locator('#concept-caption')).toContainText('BOC #10');
+  const head = page.waitForResponse('**/players/boca/riquelme/head.png');
+  const turn = page.waitForResponse('**/players/boca/riquelme/turn.png');
+  await page.goto('/?scene=player&kit=river');
+  expect((await head).ok()).toBe(true);
+  expect((await turn).ok()).toBe(true);
+  await expect(page.getByRole('status')).toContainText('Canvas ready');
+  await page.keyboard.down('ArrowRight');
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await page.keyboard.up('ArrowRight');
+  await expect(page.locator('#rival-name')).toHaveText('Juan Román Riquelme');
+  await expect(page.locator('#rival-art img')).toHaveAttribute('src', src);
+  await page.keyboard.press('Escape');
+  await page.keyboard.down('ArrowLeft');
+  await expect
+    .poll(async () => Number(await page.locator('#controlled').getAttribute('cx')))
+    .toBeLessThan(53);
+  await page.keyboard.up('ArrowLeft');
+  await page.keyboard.press('c');
+  await expect(dialog).toBeVisible();
+  await expect(page.locator('#rival-art img')).toHaveCount(0);
+  await expect(page.locator('#rival-name')).toBeEmpty();
 });

@@ -149,7 +149,7 @@ test('open play can earn a penalty or corners without injecting a restart', () =
   const penalty = createMatch(preview, 4, 'easy');
   createRunner(penalty)(300000);
   expect(penalty.ai?.away.penalties).toBe(1);
-  expect(penalty.ai?.log).toContain('61′ VIO missed penalty');
+  expect(penalty.ai?.log).toContain('61′ BOC missed penalty');
   const corners = createMatch(preview, 11, 'easy');
   createRunner(corners)(300000);
   expect(corners.ai?.home.corners).toBe(2);

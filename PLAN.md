@@ -216,7 +216,7 @@ corner and centre projection, and transfers across both teams in Chromium.
 - [x] 8.11 Implement multiple-defender encounters
 - [x] 8.12 Resume simulation after resolution
 
-**Checkpoint 8 passed** — Open `/?scene=player` and hold Right until VIO #10
+**Checkpoint 8 passed** — Open `/?scene=player` and hold Right until BOC #10
 closes in. Choose with arrows or WASD and confirm with Enter. Escape cancels.
 Press Right again to meet #7 and #10 together. Press C or tap Command while
 in possession to open the same menu manually. Verified that the scene, map,

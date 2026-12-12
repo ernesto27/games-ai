@@ -161,7 +161,7 @@ test('numbered teams shift together and possession stays distinct from control',
   await page.getByRole('button', { name: 'Debug' }).click();
   await expect(page.locator('#displacement')).toHaveAttribute('d', /^M/);
   const select = page.getByRole('combobox', { name: 'Give ball to' });
-  for (const team of ['VIO #6', 'BAY #3', 'BAY #17']) {
+  for (const team of ['BOC #6', 'BAY #3', 'BAY #17']) {
     await select.selectOption({ label: team });
     await expect(page.locator('.owner text')).toHaveText(team.split('#')[1]);
     const owner = page.locator('.owner circle');
@@ -180,7 +180,7 @@ test('contact freezes the entire preview until one command is confirmed', async 
   await page.keyboard.down('ArrowRight');
   const menu = page.getByRole('dialog');
   await expect(menu).toBeVisible();
-  await expect(menu).toHaveAccessibleName('VIO #10 closes in!');
+  await expect(menu).toHaveAccessibleName('BOC #10 closes in!');
   await page.keyboard.down('ArrowRight');
   await page.keyboard.up('ArrowRight');
   await expect(menu.getByRole('button', { name: /Dribble/ })).toBeFocused();
@@ -200,7 +200,7 @@ test('contact freezes the entire preview until one command is confirmed', async 
   await expect(menu).toBeHidden();
   await expect(page.locator('#controlled')).toHaveAttribute('cx', String(x));
   await page.keyboard.down('d');
-  await expect(menu).toHaveAccessibleName('VIO #7 + #10 close in!');
+  await expect(menu).toHaveAccessibleName('BOC #7 + #10 close in!');
   await page.keyboard.up('d');
   await page.keyboard.press('Escape');
   await expect(menu).toBeHidden();

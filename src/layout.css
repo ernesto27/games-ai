@@ -254,6 +254,32 @@ main:has(#player-tools:not([hidden])) {
 #available {
   color: #ffce67;
 }
+.challenge-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+#rival-name {
+  color: #ffce67;
+  text-transform: uppercase;
+  font-size: clamp(18px, 4vw, 24px);
+}
+#rival-art img {
+  display: block;
+  width: clamp(65px, 13vmin, 100px);
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 50%;
+  background: #ffcf63;
+  border: 2px solid #fff6de;
+  margin-top: 6px;
+}
+@media (max-height: 510px) {
+  #rival-art img {
+    width: 48px;
+  }
+}
 #challenge {
   font: inherit;
   font-size: clamp(26px, 7vw, 40px);

@@ -22,8 +22,29 @@ test('equal numbers on opposing teams have independent portraits and uniforms', 
   });
   expect(players[19].captain).toBe(false);
   expect(players[9]).toMatchObject({ team: 'RIV', portrait: 'luna', player: { number: 10 } });
-  expect(players[20]).toMatchObject({ team: 'VIO', portrait: 'rivera', player: { number: 10 } });
-  expect(players[11]).toMatchObject({ team: 'VIO', portrait: 'luna', shirt: '#ffb428' });
+  expect(players[20]).toMatchObject({
+    team: 'BOC',
+    player: { number: 10, name: 'Riquelme' },
+    portrait: {
+      src: '/players/boca/riquelme/head.png',
+      turn: '/players/boca/riquelme/turn.png',
+    },
+  });
+  expect(players[11]).toMatchObject({
+    team: 'BOC',
+    player: { name: 'Córdoba' },
+    portrait: 'luna',
+    shirt: '#ffb428',
+    band: false,
+  });
+  expect(players[12]).toMatchObject({
+    team: 'BOC',
+    player: { number: 2, name: 'Ibarra' },
+    shirt: '#1f3c9f',
+    sash: '#f7c21b',
+    band: true,
+  });
+  expect(players[13].captain).toBe(true);
   expect(players[6]).toMatchObject({
     player: { number: 7, name: 'Salas' },
     portrait: { src: '/players/river/salas/head.png', turn: '/players/river/salas/turn.png' },
@@ -31,7 +52,7 @@ test('equal numbers on opposing teams have independent portraits and uniforms', 
     river97: 'short',
     strideMetres: 3.3,
   });
-  expect(players[17]).toMatchObject({ team: 'VIO', player: { number: 7 }, portrait: 'rivera' });
+  expect(players[17]).toMatchObject({ team: 'BOC', player: { number: 7 }, portrait: 'rivera' });
   expect(players[5]).toMatchObject({
     portrait: 'luna',
     animations: {},

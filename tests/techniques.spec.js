@@ -20,7 +20,7 @@ test('only regular Shoot is offered alongside the pass and dribble techniques', 
   await page.keyboard.press('f');
   await expect(page.locator('#clock')).toHaveText(time);
   await page.keyboard.press('Space');
-  await expect(page.locator('#outcome')).toHaveText('Saved · VIO #1');
+  await expect(page.locator('#outcome')).toHaveText('Saved · BOC #1');
 });
 
 test('AI specials appear in the match log and survive a restart', async ({ page }) => {

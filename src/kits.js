@@ -7,6 +7,8 @@ const bay = {
   sash: '#12637a',
   shorts: '#12637a',
   shadow: '#103e56',
+  fold: '#c3c8bd',
+  band: false,
   river: false,
   strideMetres: 3.6,
 };
@@ -18,6 +20,8 @@ const river = {
   sash: '#e41b38',
   shorts: '#292934',
   shadow: '#10101c',
+  fold: '#b7b6c4',
+  band: false,
   river: true,
   strideMetres: 3.15,
 };

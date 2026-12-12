@@ -130,7 +130,7 @@ function shirt(ctx, angle, kit) {
     shape(
       ctx,
       'M-62 -114 L-45 -104 L-22 -69 L-46 -87 L-32 -49 L-7 -34 L-42 -42 L-48 -24 L-16 -18 L-40 -14 L-46 -6 Q0 5 47 -6 L39 -17 L12 -11 L46 -36 L43 -65 L27 -43 L38 -79 L58 -103 L49 -129 L38 -132 L24 -105 L16 -115 L-2 -90 L-33 -116 L-19 -98 L-45 -127Z',
-      '#b7b6c4',
+      kit.fold,
       0,
     );
     shape(
@@ -143,7 +143,7 @@ function shirt(ctx, angle, kit) {
     shape(
       ctx,
       'M-61 -117 L-39 -91 L-33 -39 L-15 -29 L-44 -32 L-47 -22 L-22 -15 L-42 -13 L-46 -6 Q-2 5 45 -6 L38 -18 L8 -12 L42 -28 L45 -80 L22 -48 L34 -81 L53 -113 L27 -127Z',
-      '#c3c8bd',
+      kit.fold,
       0,
     );
   }
@@ -152,8 +152,14 @@ function shirt(ctx, angle, kit) {
   // The 1997 reference shirts have the sash over his right shoulder.
   const mirrorSash = kit.river97 ? face > 0 : face < 0;
   if (kit.river && mirrorSash) ctx.scale(-1, 1);
-  shape(ctx, 'M-60 -4 L63 -139 L68 -103 L-38 5Z', sash, 0);
-  shape(ctx, 'M-60 -4 L63 -139 L63 -132 L-56 0Z', kit.river ? '#ad1032' : dark, 0);
+  if (kit.band) {
+    // Boca's horizontal band wraps the chest, with one hard shadow tone along its base.
+    shape(ctx, 'M-60 -80 H60 V-48 H-60Z', sash, 0);
+    shape(ctx, 'M-60 -54 H60 V-48 H-60Z', '#cf9a07', 0);
+  } else {
+    shape(ctx, 'M-60 -4 L63 -139 L68 -103 L-38 5Z', sash, 0);
+    shape(ctx, 'M-60 -4 L63 -139 L63 -132 L-56 0Z', kit.river ? '#ad1032' : dark, 0);
+  }
   if (kit.river) {
     shape(
       ctx,
@@ -203,14 +209,24 @@ function shirt(ctx, angle, kit) {
       ctx.restore();
       return;
     }
-    ctx.font = kit.river ? '900 61px sans-serif' : '900 43px sans-serif';
     ctx.textAlign = 'center';
-    ctx.strokeStyle = cream;
+    if (kit.band && face > 0) {
+      // The 2000 shirt carries the sponsor on the band instead of a front number.
+      ctx.font = 'italic bold 23px Georgia, serif';
+      ctx.fillStyle = ink;
+      ctx.fillText('Quilmes', 0, -57, 92);
+      ctx.restore();
+      return;
+    }
+    ctx.font = kit.river ? '900 61px sans-serif' : '900 43px sans-serif';
+    // Boca's gold back number sits above the band so it doesn't merge with it.
+    const baseline = kit.band ? -83 : -56;
+    ctx.strokeStyle = kit.band ? dark : cream;
     ctx.lineWidth = 5;
     const number = String(kit.player.number);
-    ctx.strokeText(number, 0, -56);
-    ctx.fillStyle = dark;
-    ctx.fillText(number, 0, -56);
+    ctx.strokeText(number, 0, baseline);
+    ctx.fillStyle = kit.band ? sash : dark;
+    ctx.fillText(number, 0, baseline);
     ctx.restore();
   }
 }
@@ -352,7 +368,7 @@ export function drawPlayer(ctx, angle, pose, expression, kit, ball, gesture = {}
       shape(
         ctx,
         'M18 7 Q20 29 11 55 L10 68 L-3 73 L8 63 L2 39 L11 47Z M-11 62 L-1 68 L-10 66Z',
-        '#b9c3be',
+        kit.fold,
         0,
       );
       ctx.restore();
@@ -449,7 +465,7 @@ export function drawPlayer(ctx, angle, pose, expression, kit, ball, gesture = {}
       trim(ctx, between(elbow, wrist, 0.9), wrist, 13, cream);
     } else {
       limb(ctx, shoulder, elbow, 20, 14, skin, shade);
-      limb(ctx, shoulder, between(shoulder, elbow, 0.46), 25, 23, cream, '#c3c8bd');
+      limb(ctx, shoulder, between(shoulder, elbow, 0.46), 25, 23, cream, kit.fold);
       trim(ctx, between(shoulder, elbow, 0.54), elbow, 22, kit.sash);
       limb(ctx, elbow, wrist, 16, 11, skin, shade);
     }
