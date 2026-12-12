@@ -13,15 +13,14 @@ import { debugMessage, loadingMessage } from './metrics.js';
 import '@fontsource/barlow-condensed/latin-800-italic.css';
 import './layout.css';
 import { renderHud, drawFormation, element, liveHud } from './hud.js';
+import { appearance, loadAppearances } from './appearances.js';
 import { selectKit } from './kits.js';
 import { preview } from './match.js';
 
 const mode = new URLSearchParams(location.search).get('scene');
 const kit = selectKit(mode === 'player' || mode === 'ai' ? location.search : '');
 const environment = mode === 'environment' || mode === 'player';
-if (mode === 'player')
-  element('game').setAttribute('aria-label', kit.player.name + ' on the stadium pitch');
-else if (environment)
+if (mode === 'environment')
   element('game').setAttribute('aria-label', 'Football stadium under a sunlit blue sky');
 
 if (kit.river) {
@@ -39,7 +38,10 @@ const difficulty = level === 'easy' || level === 'hard' ? level : 'normal';
 const knockout = new URLSearchParams(location.search).get('format') === 'knockout';
 const match = createMatch(initial, 1, mode === 'ai' ? difficulty : undefined, knockout);
 if (match.ai) match.ai.techniques = new URLSearchParams(location.search).get('specials') === 'on';
-renderHud(initial);
+const openingPlayer = match.players[match.controlledId];
+if (mode === 'player')
+  element('game').setAttribute('aria-label', openingPlayer.name + ' on the stadium pitch');
+renderHud({ ...initial, player: openingPlayer });
 const renderMap = drawFormation(match);
 
 const status = element('status');
@@ -60,8 +62,10 @@ function fail(message) {
 }
 
 class Pitch extends Phaser.Scene {
-  constructor() {
+  /** @param {import('./appearances.js').Appearance[]} kits */
+  constructor(kits) {
     super('Pitch');
+    this.kits = kits;
   }
 
   preload() {
@@ -85,7 +89,7 @@ class Pitch extends Phaser.Scene {
 
       if (mode === 'player') {
         const { readInput, clear } = keyboard(this);
-        const cinema = createCinema(this, kit, clear);
+        const cinema = createCinema(this, this.kits);
         const run = createRunner(match);
         const render = liveHud(match);
         const syncMenu = commandMenu(this, match, clear, () => {
@@ -128,7 +132,7 @@ class Pitch extends Phaser.Scene {
         };
         this.events.on('update', updateMatch);
         this.events.once('shutdown', () => this.events.off('update', updateMatch));
-        startPreview(this, control, kit, match, cinema);
+        startPreview(this, control, this.kits, match, cinema);
       } else startPreview(this, control, null, match);
     } else {
       const background = this.add.image(0, 0, 'background').setOrigin(0);
@@ -151,7 +155,20 @@ class Pitch extends Phaser.Scene {
 }
 
 if (match.ai) watchMatch(match, match.ai, renderMap);
-else
+else void start();
+
+async function start() {
+  /** @type {import('./appearances.js').Appearance[]} */
+  let kits = [];
+  if (mode === 'player') {
+    status.textContent = 'Loading player artwork…';
+    try {
+      kits = await loadAppearances(match.players.map((p) => appearance(kit, match, p)));
+    } catch (error) {
+      fail(error instanceof Error ? error.message : 'Could not load player artwork.');
+      return;
+    }
+  }
   try {
     new Phaser.Game({
       type: Phaser.CANVAS,
@@ -160,9 +177,10 @@ else
       height: 592,
       scale: { mode: Phaser.Scale.NONE, autoRound: false },
       backgroundColor: '#14244a',
-      scene: Pitch,
+      scene: new Pitch(kits),
     });
   } catch (error) {
     console.error(error);
     fail('Phaser could not start.');
   }
+}

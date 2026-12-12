@@ -20,20 +20,23 @@ Both formations shift with the ball. The scoreboard reveals goals when playback 
 | [src/layout.css](src/layout.css) | Responsive 8:7 stage, typography, meter and canvas sizing |
 | [src/main.js](src/main.js) | Startup, asset imports, Phaser configuration, `Pitch` scene, retry and diagnostics |
 | [src/preview.js](src/preview.js) | Movement-driven player animation, environment controls and scene update lifecycle |
-| [src/mapControls.js](src/mapControls.js) | Held keys, input axes and focus loss |
+| [src/mapControls.js](src/mapControls.js) | Held keys, input axes, directional receiver selection and focus loss |
 | [src/actions.js](src/actions.js) | Receiver selection, contested actions, defensive counters, possession outcomes and scoring |
-| [src/techniques.js](src/techniques.js) | Special moves, rating bonuses, costs, position and partner requirements |
+| [src/techniques.js](src/techniques.js) | Special moves, rating bonuses, costs and role requirements |
 | [src/encounters.js](src/encounters.js) | Opponent proximity, repeat contact, possession checks, command costs and confirmation |
 | [src/director.js](src/director.js) | Converts a resolved play to timed clips and advances the playback clock |
 | [src/cinema.js](src/cinema.js) | Phaser overlay texture, speed and skip controls, and shutdown cleanup |
 | [src/cinematicArt.js](src/cinematicArt.js) | Draws each camera view, player poses, ball flight and effects |
+| [src/passMap.js](src/passMap.js) | Temporary pass target, map highlight, confirmation and return to the command menu |
 | [src/commandMenu.js](src/commandMenu.js) | Player preview dialog, keyboard navigation, command button and cancellation |
 | [src/ai.js](src/ai.js) | Team tactics, movement targets, command selection and difficulty |
 | [src/competition.js](src/competition.js) | Period boundaries, restarts, substitutions, shootout and winner |
 | [src/spectator.js](src/spectator.js) | Format and speed controls, tactical display, event log and final scorecard |
 | [src/simulation.js](src/simulation.js) | Match state, fixed ticks, movement, possession, energy, clock, events and snapshots |
 | [src/environment.js](src/environment.js) | Cloud parallax, grass projection and scene texture lifetime |
-| [src/kits.js](src/kits.js) | Player, kit colours and stride length shared by the stadium and character sheet |
+| [src/kits.js](src/kits.js) | Opening player, home kit colours and default stride length |
+| [src/roster.js](src/roster.js) | Optional names, heads, strides and animation files by team and shirt number |
+| [src/appearances.js](src/appearances.js) | Combines each profile with the uniform, loads images once per URL and checks frame widths |
 | [src/gait.js](src/gait.js) | Pure stride, joint positions, idle breathing and contact timing |
 | [src/dribble.js](src/dribble.js) | Ball position, rebound height and roll from gait and distance |
 | [src/ball.js](src/ball.js) | Football panel geometry, projected rotation, shading and ground shadow |
@@ -76,7 +79,7 @@ listener and canvas textures. The stadium demo retains its own Run and Stop butt
 The player preview reads the controlled player’s `moving` flag after each match
 update. `advanceRun` eases the stride, ball and pitch together over 260 ms to
 start and 340 ms to stop. A quick reversal continues from the current pace.
-The map responds immediately. The close-up holds a still pose at rest while
+The map responds immediately. Most players hold a still pose at rest while
 the clock, possession and energy continue to update.
 
 The preview derives stride phase from distance modulo each player's stride length.
@@ -86,7 +89,7 @@ Open `/?scene=player&kit=river` or `/sheet.html?kit=river` for Luna's River Plat
 The running player is drawn from joint positions. The sleeves follow the elbows
 and wrists, and the shorts and stripes rotate with the thighs. Both the sheet
 and the stadium call the same portrait renderer for Luna. The sheet plays at 12 frames per second for slow inspection. Speed controls
-the blend from idle to running. The running player blinks. The idle pose stays still. Directional views remain available on the sheet.
+the blend from idle to running. The running player blinks. River #9 scans the pitch while standing. Directional views remain available on the sheet.
 The gait defines two 112-unit leg segments and solves for each knee from the
 hip and ankle. The renderer rotates the pose into the selected view, orders
 limbs by depth and adjusts the shadow with foot clearance.
@@ -96,6 +99,57 @@ silhouette uses swept navy hair and a gold streak. The cream shirt and socks
 use teal trim, a diagonal sash and dark shorts. Use a single hard-edged shadow
 tone per material with dark outlines. Inspect changes on the character sheet,
 which samples the continuous motion at 24 points per stride.
+
+## Player artwork for both teams
+
+Open `/sheet.html?kit=river&player=RIV-8` and switch Player to VIO #1.
+The sheet normally shows the same designs as practice. River #9 has a static
+[Francescoli concept](public/players/river/francescoli/portrait.png) at
+`/sheet.html?kit=river&player=RIV-9`. Only the sheet uses this illustration.
+The optional `menu` entry in [roster.js](src/roster.js) supplies a static
+[avatar](public/players/river/francescoli/avatar.png) during pass selection and a
+[portrait](public/players/river/francescoli/menu.png) in the paused command menu.
+In practice, #9 uses [front](public/players/river/francescoli/head.png) and
+[turned](public/players/river/francescoli/turn.png) head sprites. When a player
+has a turned sprite, `preview.js` passes elapsed time to `gait.js` for breathing
+and glances. The knees bend with the hips while both boots stay planted.
+The pose fades into the running stride without changing match speed or possession.
+The captain wears an armband and the reference shirt design. The stadium link starts a new
+practice session with the team's opening player. The AI spectator map uses markers.
+
+To supply artwork, put transparent PNGs under `public/players/` and edit the
+matching entry in [roster.js](src/roster.js). For example, replace the RIV #8
+entry with this configuration once the files exist.
+
+```js
+8: {
+  name: 'Vega',
+  portrait: { src: '/players/riv/8/head.png' },
+  strideMetres: 3.45,
+  animations: {
+    run: { src: '/players/riv/8/run.png', frames: 8 },
+    receive: { src: '/players/riv/8/receive.png', frames: 6 },
+  },
+},
+```
+
+Use the same fields under VIO for an opponent. Each field is optional.
+The built-in heads are `'luna'` and `'rivera'`. A supplied head uses a centered image for every expression, including the
+opening close-up. Add an optional `turn` URL beside `src` for side views.
+Unconfigured actions keep the animated body with its team uniform and number.
+A missing configured image or an invalid frame count shows an error and Retry.
+
+- Use one horizontal strip of equal-width frames per action. For example, eight
+  256 × 512 frames make a 2048 × 512 PNG. Include the kit and shirt number.
+  Center the feet at the bottom. Leave out the ball and shadow.
+- Draw one view per strip. Face forward for live play and right for side views.
+  The renderer mirrors leftward views and applies the cutscene's jump and tilt.
+  The sheet samples the motion at 24 points and mirrors the same strip for left views.
+- `idle` loops once a second. `run` loops once per stride. The other strips
+  play once per clip. Use `dribble` for the duel, `pass` and `shoot` for kicks,
+  `receive` for receptions and interceptions, `tackle` for challenges and counters,
+  `block` for a field block, `save` for the keeper dive and `celebrate` after a goal.
+  Set kick contact near 61% of the strip and pass reception at the end.
 
 ## Ball animation
 
@@ -225,6 +279,27 @@ and WASD move focus among enabled buttons. Enter confirms and Escape cancels.
 The displayed energy rounds down to whole spendable points. Dribble costs 6,
 Pass 4 and Shoot 12, regardless of the number of opponents or the outcome.
 
+### Choosing a pass receiver
+
+Pass and Laser Thread open a second view of the same pending encounter. The
+pitch uses SVG references to the existing field, players and ball. The
+highlight and dashed line are local to the dialog. The initial target comes
+from the pass selector, which defaults to the nearest teammate.
+
+```text
+Pass → highlight #7 → Down highlights #8 → Enter submits #8 to finishEncounter
+                           ↓
+                       Escape returns to Pass without spending energy
+```
+
+`passTargets` excludes opponents and the ball carrier. `nextReceiver` looks
+in the direction of an arrow key or WASD, preferring short moves with less
+sideways travel. Q and E cycle through the whole list, even when teammates
+overlap. Tapping a teammate also selects them. The clock, possession and
+energy stay frozen until confirmation. `finishEncounter` validates the chosen
+ID again and `resolveAction` checks the pass for interceptions. See the
+[map controls tests](tests/mapControls.test.js) and [player tests](tests/player.spec.js).
+
 ## Action resolution
 
 The menu submits a command and optional receiver ID. The encounter validates
@@ -252,55 +327,60 @@ outright and one at or above 0.95 loses outright. Otherwise a margin under
   goalkeeper once. Every metre beyond 12 reduces shooting by 1.3 points
   against the keeper. A goal increments the score and gives the keeper the ball.
 
-Control stays with the featured player. New attack resets positions and possession
-while preserving score, seed, clock and energy. This preview control lets you
-play successive attacks independently of the spectator match. See the
-[action tests](tests/actions.test.js) for seeded outcomes and balance checks.
+### Controlling the receiver
+
+In player mode, `finishEncounter` charges the passer and changes `controlledId`
+only for a completed Pass or Laser Thread. An interception or loose ball leaves
+keyboard control with the passer. Debug transfers still change possession alone.
+
+```text
+Luna #10 passes to #8 → resolve and charge #10
+                              ↓
+             Complete → #8 gets the ball and keyboard control
+                              ↓
+             Playback ends or is skipped → show #8 and resume input
+```
+
+The menu and pass map look up the current player each time they open. The
+next pass starts at #8, who can pass back to #10. During playback the HUD
+shows the passer's remaining energy. When playback ends, `preview.js` looks up
+the receiver's appearance by controlled ID. The HUD switches the gold marker,
+number, name and energy together. Each player keeps their own ratings and energy.
+
+On a completed pass the receiving clip ends at ball contact. The live runner
+starts in stride. With no input, the receiver takes a 1.5 metre touch toward
+the opposing goal and slows to a stop over 20 ticks (one third of a second).
+The simulation stores the start tick so a replay uses the same braking curve.
+The touch costs no extra energy. Steering replaces it immediately, and opening
+a command, losing the ball or starting a new attack cancels the remaining touch.
+
+New attack restores the opening formation and gives the original
+player control and possession, preserving score, seed, clock and energy.
+See the [action tests](tests/actions.test.js) for handoffs and interceptions.
 
 ## Special techniques
 
-Open `/?scene=player&kit=river`, press C and leave midfielder #7 selected.
-Choose Twin Arc. On a fresh match the keeper answers with Sky Wall and saves.
-The pass selector also chooses a partner. Changing it recalculates availability.
-
-```text
-Choose Twin Arc with #7 → validate possession, role, distance and energy
-                            ↓
-                 Resolve blocks → keeper if reached
-                            ↓
-                Commit result and energy charges
-                            ↓
-             Show setup → shot → counter → outcome
-```
-
-The menu uses `techniqueIssue` as a read-only eligibility check.
-`finishEncounter` repeats validation before changing the match. A rejected
-choice leaves the encounter open, preserving energy and random state. For
-Twin Arc, the forward spends 30 energy and the midfielder spends 10. The
-partner must be on the same team within 25 metres. The setup and shot form
-a single action with one set of contests. The setup adds no extra pass attempt.
+Open `/?scene=player&kit=river` and press C. Ghost Step improves dribbling
+and Laser Thread uses the same receiver map as Pass. Shoot costs 12 energy
+and always follows the standard block and goalkeeper checks. Special shots
+and the keeper's special counter are deferred.
 
 | Move | Eligible player | Energy | Rating bonus |
 | --- | --- | ---: | ---: |
 | Ghost Step | Outfield ball carrier | 16 | +22 dribble |
 | Laser Thread | Outfield passer | 12 | +16 pass |
-| Comet Drive | Forward | 24 | +23 shoot |
-| Twin Arc | Forward and nearby midfielder | 30 + 10 | +36 shoot |
 | Iron Slide | First eligible outfield tackler facing Ghost Step | 10 | +11 tackle |
-| Sky Wall | Keeper facing a special shot | 14 | +12 save |
 
-`resolveAction` applies the bonus only to the current contest. A counter
-costs energy when attempted, including a failed attempt. A shot blocked before
-reaching the keeper costs the keeper nothing. The result stores technique names,
-the partner ID and the countering player's ID so `sequence` can order the
-clips. Skipping or changing speed leaves all charges and outcomes intact.
+The menu and AI use `canUseTechnique` to check eligibility. `finishEncounter`
+validates the command again before spending energy or drawing randomness.
+`resolveAction` applies the bonus to the current action. Iron Slide costs
+energy when attempted, including a failed attempt. The result identifies
+the countering player so the director can show Iron Slide before that duel.
 
 Enable Specials in spectator mode or open `/?scene=ai&specials=on`.
-Both teams consider techniques when shooting or under pressure with at least
-40 energy. A forward prefers an eligible partner for Twin Arc. Match events
-records the techniques and outcomes. Disabling Specials restores the standard
-match sequence. See the [technique tests](tests/techniques.test.js) and
-[browser tests](tests/techniques.spec.js).
+Both teams consider techniques under pressure with at least 40 energy.
+Match events records the techniques and outcomes. See the
+[technique tests](tests/techniques.test.js) and [browser tests](tests/techniques.spec.js).
 
 ## Cinematic playback
 
@@ -318,13 +398,19 @@ Confirm → resolve action → show energy cost → copy result into clips
 For example, a saved shot goes from the player's close-up to the kick, the ball
 in flight and the keeper catching it. The last opponent's role distinguishes a
 keeper deflection from a field block. Dribbles show each defender in order.
-The clips use fixed camera compositions and the selected kit. They illustrate
+The result stores the original carrier in `actorId`. The director copies each
+participant's ID into the relevant clip, so the kick shows the passer and the
+reception shows the receiver even when control has already changed. The camera
+uses fixed positions. The clips illustrate
 what happened without reconstructing exact field coordinates.
 
 During playback, `main.js` advances the director with Phaser's elapsed frame
 time and suspends match ticks. The hidden runner and pitch stay still.
-`cinema.js` clears held keys on exit and releases its controls and texture
-on scene shutdown. Cancelled commands never start a sequence. See the
+The command menu clears movement before playback. During a successful pass,
+`cinema.js` lets the input handler track held directions so the receiver can
+move on the first live tick. Releasing a key before contact cancels that input.
+Other cinematics suppress movement. The scene releases controls and texture
+on shutdown. Cancelled commands never start a sequence. See the
 [director tests](tests/director.test.js) and [browser tests](tests/player.spec.js).
 
 ## Where changes belong

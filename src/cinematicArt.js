@@ -5,7 +5,7 @@ import { topSpeed } from './scroll.js';
 import { radius } from './dribble.js';
 
 /** @typedef {CanvasRenderingContext2D} Context */
-/** @typedef {ReturnType<typeof import('./kits.js').selectKit>} Kit */
+/** @typedef {import('./appearances.js').Appearance} Kit */
 /** @typedef {NonNullable<ReturnType<typeof import('./director.js').playback>['frame']>} Frame */
 const ink = '#101932';
 const gold = '#ffcf53';
@@ -68,9 +68,9 @@ function streaks(ctx, t, color) {
 
 /** @param {Context} ctx @param {Kit} kit @param {number} x @param {number} y
  * @param {number} direction @param {number} phase @param {number} scale
- * @param {{kick?:number, slide?:number, tilt?:number, jump?:number, reach?:number, gloves?:boolean}} [motion] */
-function actor(ctx, kit, x, y, direction, phase, scale, motion = {}) {
-  const { kick, slide = 0, tilt = 0, jump = 0, reach = 0, gloves = false } = motion;
+ * @param {{motion:import("./roster.js").Motion,progress:number,kick?:number, slide?:number, tilt?:number, jump?:number, reach?:number, gloves?:boolean}} movement */
+function actor(ctx, kit, x, y, direction, phase, scale, movement) {
+  const { kick, slide = 0, tilt = 0, jump = 0, reach = 0, gloves = false } = movement;
   const pose = gait(phase % 1, gloves ? 0 : topSpeed, 0);
   if (kick !== undefined) {
     // Rotate the thigh and shin in sequence, keeping the support boot planted.
@@ -108,6 +108,8 @@ function actor(ctx, kit, x, y, direction, phase, scale, motion = {}) {
     reach,
     gloves,
     airborne: true,
+    motion: movement.motion,
+    progress: movement.progress,
   });
   ctx.restore();
 }
@@ -127,18 +129,24 @@ function duel(ctx, kit, rival, frame) {
     for (let ghost = 3; ghost > 0; ghost--) {
       ctx.globalAlpha = 0.12 * (4 - ghost);
       actor(ctx, kit, x - ghost * 60, 500, side, t * 2.5 - ghost * 0.06 + 1, 0.84, {
+        motion: 'dribble',
+        progress: t,
         jump: leap * 100,
       });
     }
     ctx.restore();
   }
   actor(ctx, kit, x, 500, side, t * 2.5, 0.84, {
+    motion: 'dribble',
+    progress: t,
     jump: leap * 100,
     tilt: lost ? -through * 0.45 : 0,
   });
   if (challenged) {
     const slide = ease((t - 0.18) / 0.35);
     actor(ctx, rival, opponentX, 518, -side, t * 2.3, 0.83, {
+      motion: 'tackle',
+      progress: t,
       tilt: slide * 0.97,
       slide,
       jump: -slide * 116,
@@ -164,6 +172,8 @@ function strike(ctx, kit, frame) {
   ctx.scale(zoom, zoom);
   ctx.translate(-540, -460);
   actor(ctx, kit, 295 + 165 * ease(t / 0.64), 508, side, 0.6, 0.94, {
+    motion: shot ? 'shoot' : 'pass',
+    progress: t,
     kick: clamp((t - 0.12) / 0.78),
     tilt: -0.14 * ease(t),
   });
@@ -178,11 +188,15 @@ function receive(ctx, kit, frame) {
   const complete = frame.outcome === 'Pass complete';
   const block = frame.action === 'Shoot';
   const spill = frame.outcome === 'Loose ball';
-  const u = clamp(t / 0.61);
-  const after = clamp((t - 0.61) / 0.39);
+  // Cut straight to the live runner on contact. Other outcomes show the rebound.
+  const u = complete ? t : clamp(t / 0.61);
+  const after = complete ? 0 : clamp((t - 0.61) / 0.39);
   const high = block ? 175 : 0;
   const contact = 475 - high;
-  actor(ctx, kit, 1075 - 245 * ease(u) - after * 108, 510, -side, t * 1.7, 0.9, {
+  const approach = complete ? u : ease(u);
+  actor(ctx, kit, 1075 - 245 * approach - after * 108, 510, -side, complete ? t : t * 1.7, 0.9, {
+    motion: block ? 'block' : 'receive',
+    progress: t,
     jump: block ? 72 * Math.sin(Math.PI * clamp((t - 0.26) / 0.7)) : 0,
   });
   if (!complete) impact(ctx, 740, contact, after * 2);
@@ -224,7 +238,14 @@ function goalmouth(ctx, keeper, frame) {
   const tilt = 1.22 * dive + after * 0.29;
   const jump = 86 * dive * dive - 245 * after * after;
   const x = 595 + 240 * dive + 80 * after;
-  actor(ctx, keeper, x, 504, 0, 0, 0.84, { reach: dive, gloves: true, tilt, jump });
+  actor(ctx, keeper, x, 504, 0, 0, 0.84, {
+    motion: 'save',
+    progress: t,
+    reach: dive,
+    gloves: true,
+    tilt,
+    jump,
+  });
   // The gloves rotate about the hip with the torso. A catch stays in the hands.
   const handX = x + 216 * Math.sin(tilt);
   const handY = 504 - (238 + jump) * 0.84 - 216 * Math.cos(tilt);
@@ -248,19 +269,11 @@ function goalmouth(ctx, keeper, frame) {
   football(ctx, bx, by, 2.6 - 1.67 * flight, 16 * flight + (!saved ? after * 5 : 0));
 }
 
-/** @param {Context} ctx @param {Kit} kit @param {Frame} frame */
-export function drawScene(ctx, kit, frame) {
+/** @param {Context} ctx @param {Kit[]} kits @param {Frame} frame */
+export function drawScene(ctx, kits, frame) {
   const { scene, progress: t, number } = frame;
-  const keeper = scene === 'goalmouth' || (scene === 'counter' && frame.action === 'Shoot');
-  const rival = {
-    ...kit,
-    river: false,
-    shirt: keeper ? '#ffb428' : '#9251e6',
-    sash: keeper ? '#153047' : '#fff8d3',
-    shorts: '#201c46',
-    shadow: '#151029',
-    player: { ...kit.player, number },
-  };
+  const kit = kits[frame.actorId];
+  const participant = kits[frame.playerId];
   ctx.save();
   ctx.clearRect(0, 0, 1280, 592);
   switch (scene) {
@@ -288,35 +301,16 @@ export function drawScene(ctx, kit, frame) {
         ctx.fillText('SPECIAL  /  ' + frame.action.toUpperCase(), 64, 438);
       }
       break;
-    case 'link': {
-      streaks(ctx, t, '#693c9d');
-      const partner = { ...kit, player: { ...kit.player, number } };
-      const send = ease((t - 0.27) / 0.64);
-      actor(ctx, partner, 235, 497, side, 0.6, 0.72, { kick: ease(t * 2) });
-      actor(ctx, kit, 1030 - 132 * send, 509, -side, t * 1.4, 0.83);
-      football(ctx, 331 + 475 * send, 470 - 137 * Math.sin(send * Math.PI), 1, send * 12);
-      impact(ctx, 331, 470, (t - 0.27) * 5);
-      ctx.fillStyle = gold;
-      ctx.font = 'italic 800 70px "Barlow Condensed", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('#' + number + '  +  #' + kit.player.number, 640, 150);
-      break;
-    }
     case 'counter': {
-      streaks(ctx, t, keeper ? '#126e8b' : '#6e32ac');
-      const dive = ease(t);
-      actor(
-        ctx,
-        rival,
-        1070 - 190 * dive,
-        555,
-        -side,
-        0.2,
-        1.02,
-        keeper
-          ? { gloves: true, reach: dive, tilt: -0.35 * dive }
-          : { tilt: 0.85 * dive, slide: dive, jump: -92 * dive },
-      );
+      streaks(ctx, t, '#6e32ac');
+      const slide = ease(t);
+      actor(ctx, participant, 1070 - 190 * slide, 555, -side, 0.2, 1.02, {
+        motion: 'tackle',
+        progress: t,
+        tilt: 0.85 * slide,
+        slide,
+        jump: -92 * slide,
+      });
       ctx.fillStyle = gold;
       ctx.font = 'italic 800 45px "Barlow Condensed", sans-serif';
       ctx.fillText('COUNTER  /  #' + number, 80, 244);
@@ -326,7 +320,7 @@ export function drawScene(ctx, kit, frame) {
       break;
     }
     case 'duel':
-      duel(ctx, kit, rival, frame);
+      duel(ctx, kit, participant, frame);
       break;
     case 'strike':
       strike(ctx, kit, frame);
@@ -338,44 +332,36 @@ export function drawScene(ctx, kit, frame) {
       const arcHeight = frame.technique && frame.action === 'Pass' ? 55 : 156;
       const y = 405 - arcHeight * Math.sin(t * Math.PI);
       if (frame.technique) {
-        // Trace the preceding arc. Twin Arc winds a second ribbon around the first.
-        const twin = frame.technique === 'Twin Arc';
         ctx.save();
         ctx.lineCap = 'round';
-        for (const sign of twin ? [1, -1] : [1]) {
-          const color = sign < 0 ? '#ff68be' : frame.action === 'Pass' ? '#57ffe8' : '#ffbc37';
-          ctx.shadowBlur = 24;
-          ctx.shadowColor = color;
-          ctx.strokeStyle = color;
-          ctx.beginPath();
-          for (let i = 32; i >= 0; i--) {
-            const u = t - i / 80;
-            const dy = twin ? sign * 58 * Math.sin(i * 0.3) : 0;
-            ctx.lineTo(160 + 970 * u, 405 - arcHeight * Math.sin(u * Math.PI) + dy);
-          }
-          ctx.lineWidth = 24;
-          ctx.stroke();
-          ctx.strokeStyle = '#fffbd2';
-          ctx.lineWidth = 7;
-          ctx.stroke();
+        ctx.shadowBlur = 24;
+        ctx.shadowColor = '#57ffe8';
+        ctx.strokeStyle = '#57ffe8';
+        ctx.beginPath();
+        for (let i = 32; i >= 0; i--) {
+          const u = t - i / 80;
+          ctx.lineTo(160 + 970 * u, 405 - arcHeight * Math.sin(u * Math.PI));
         }
+        ctx.lineWidth = 24;
+        ctx.stroke();
+        ctx.strokeStyle = '#fffbd2';
+        ctx.lineWidth = 7;
+        ctx.stroke();
         ctx.restore();
       }
       football(ctx, x, y, 1 + scale * Math.sin(t * Math.PI), 18 * t);
       break;
     }
     case 'receive':
-      receive(
-        ctx,
-        frame.outcome === 'Pass complete' ? { ...kit, player: { ...kit.player, number } } : rival,
-        frame,
-      );
+      receive(ctx, participant, frame);
       break;
     case 'goalmouth':
-      goalmouth(ctx, rival, frame);
+      goalmouth(ctx, participant, frame);
       break;
     case 'celebrate':
       actor(ctx, kit, 800, 544, 0, 0.1, 0.92, {
+        motion: 'celebrate',
+        progress: t,
         reach: ease(t * 3),
         jump: 65 * Math.sin(Math.PI * clamp(t * 1.6)),
       });
@@ -395,7 +381,7 @@ export function drawScene(ctx, kit, frame) {
   ctx.fillRect(0, 0, 1280, 22);
   ctx.fillRect(0, 570, 1280, 22);
   const wipe = clamp((t - 0.92) / 0.08);
-  if (wipe > 0) {
+  if (wipe > 0 && !(frame.final && frame.outcome === 'Pass complete')) {
     ctx.transform(1, 0, -0.26, 1, 0, 0);
     ctx.fillRect(1450 - 1450 * wipe, 0, 1500, 592);
   }

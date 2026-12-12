@@ -57,7 +57,7 @@
                 <circle cx="11" cy="34" r=".36" />
               </g>
             </defs>
-            <g stroke="#d4f4d9" stroke-width=".5" fill="none">
+            <g id="pitch-lines" stroke="#d4f4d9" stroke-width=".5" fill="none">
               <rect width="105" height="68" fill="url(#grass)" />
               <path d="M52.5 0V68" />
               <circle cx="52.5" cy="34" r="9.15" />
@@ -154,16 +154,42 @@
         <span id="attack"></span>
         <span id="available"></span>
       </div>
-      <h2 id="challenge"></h2>
-      <div id="choices" aria-label="Standard and special moves"></div>
-      <label id="pass-label"
-        >Pass to / partner
-        <select id="pass-target"></select
-      ></label>
-      <p id="partner-hint" aria-live="polite"></p>
-      <div class="command-bar">
-        <span id="command-tip">← → Choose · Enter Confirm</span>
-        <button id="cancel">Cancel · Esc</button>
+      <div id="play-options">
+        <h2 id="challenge"></h2>
+        <div id="choices" aria-label="Standard and special moves"></div>
+        <label id="pass-label"
+          >Pass to
+          <select id="pass-target"></select
+        ></label>
+        <div class="command-bar">
+          <span id="command-tip">← → Choose · Enter Confirm</span>
+          <button id="cancel">Cancel · Esc</button>
+        </div>
+      </div>
+      <div id="pass-picker" hidden>
+        <div class="pass-heading">
+          <h2 id="pass-heading">Choose receiver</h2>
+          <span id="pass-cost"></span>
+        </div>
+        <svg
+          id="pass-map"
+          viewBox="-6 -6 117 80"
+          aria-label="Pass direction and teammates"
+          role="img"
+        >
+          <use href="#pitch-lines" />
+          <line id="pass-line" stroke="#fff7ab" stroke-width="0.9" stroke-dasharray="2 1.4" />
+          <use href="#players" />
+          <use href="#map-ball" />
+          <circle id="pass-ring" r="4.65" fill="none" stroke="#67fff1" stroke-width="1" />
+          <g id="pass-spots" fill="transparent"></g>
+        </svg>
+        <div class="pass-actions">
+          <button id="pass-back">Back · Esc</button>
+          <span id="pass-info" aria-live="polite"></span>
+          <button id="pass-confirm"></button>
+        </div>
+        <div id="pass-tip">Arrows / WASD to aim · Q / E to cycle · Enter to pass</div>
       </div>
     </dialog>
   </body>

@@ -41,25 +41,39 @@ export function drawFormation(match) {
   const lines = element('displacement');
   const debug = element('debug');
   group.replaceChildren();
-  const markers = match.players.map(({ id, team, number }) => {
-    const controlled = !match.ai && id === match.controlledId;
+  const markers = match.players.map(({ team, number }) => {
     const marker = document.createElementNS(svg, 'g');
     const dot = document.createElementNS(svg, 'circle');
-    dot.setAttribute('r', controlled ? '3.45' : '3');
-    dot.setAttribute('fill', controlled ? '#ffbb28' : team === 'home' ? '#fff6de' : '#c29aff');
-    if (controlled) dot.id = 'controlled';
+    const fill = team === 'home' ? '#fff6de' : '#c29aff';
+    dot.setAttribute('r', '3');
+    dot.setAttribute('fill', fill);
     const label = document.createElementNS(svg, 'text');
     label.textContent = String(number);
     label.setAttribute('dy', '0.36em');
     marker.append(dot, label);
     group.append(marker);
-    return { marker, dot, label, number, lastX: NaN, lastY: NaN };
+    return { marker, dot, label, number, fill, lastX: NaN, lastY: NaN };
   });
-  if (!match.ai) group.append(markers[match.controlledId].marker);
+  /** @type {number|null} */
+  let previousControl = null;
   /** @type {number|null} */
   let previousOwner = null;
   function render() {
     const { ownerId, x, y } = match.ball;
+    if (!match.ai && previousControl !== match.controlledId) {
+      if (previousControl !== null) {
+        const old = markers[previousControl];
+        old.dot.removeAttribute('id');
+        old.dot.setAttribute('r', '3');
+        old.dot.setAttribute('fill', old.fill);
+      }
+      const current = markers[match.controlledId];
+      current.dot.id = 'controlled';
+      current.dot.setAttribute('r', '3.45');
+      current.dot.setAttribute('fill', '#ffbb28');
+      group.append(current.marker);
+      previousControl = match.controlledId;
+    }
     if (ownerId !== previousOwner) {
       if (previousOwner !== null) markers[previousOwner].marker.classList.remove('owner');
       if (ownerId !== null) {
@@ -104,7 +118,7 @@ export function drawFormation(match) {
 
 /** @param {Match} match */
 export function liveHud(match) {
-  const player = match.players[match.controlledId];
+  let player = match.players[match.controlledId];
   const time = element('clock');
   let seconds = elapsedSeconds(match);
   let energy = player.energy;
@@ -115,8 +129,18 @@ export function liveHud(match) {
   let shown = null;
   let owner = match.ball.ownerId;
   return (playing = false) => {
+    const changedPlayer = !playing && player.id !== match.controlledId;
+    if (changedPlayer) {
+      player = match.players[match.controlledId];
+      element('number').textContent = String(player.number);
+      element('name').textContent = player.name;
+      element('game').setAttribute(
+        'aria-label',
+        player.name + ' #' + player.number + ' on the stadium pitch',
+      );
+    }
     const level = Math.floor(player.energy);
-    if (energy !== level) {
+    if (changedPlayer || energy !== level) {
       energy = level;
       setEnergy(energy, player.capacity);
     }
@@ -134,7 +158,8 @@ export function liveHud(match) {
         const team = actor.team === 'home' ? match.home : match.away;
         const moves = [action.technique, action.counter?.title].filter(Boolean).join(' vs ');
         outcome.textContent = `${moves ? moves + ' · ' : ''}${action.critical ? 'Critical · ' : ''}${recoveryId !== null ? 'Recovered' : action.outcome} · ${team.name} #${actor.number}`;
-        restart.hidden = match.ball.ownerId === match.controlledId;
+        restart.hidden =
+          action.outcome !== 'Pass complete' && match.ball.ownerId === match.controlledId;
       }
     }
     const now = elapsedSeconds(match);
@@ -143,4 +168,17 @@ export function liveHud(match) {
       time.textContent = clock(now);
     }
   };
+}
+
+/** Static artwork stays in the paused menu. The label remains usable if an image fails.
+ * @param {string} id @param {string} text @param {string} [src] */
+export function menuLabel(id, text, src) {
+  const label = element(id);
+  label.textContent = text;
+  if (!src) return;
+  const image = new Image();
+  image.alt = '';
+  image.onerror = () => image.remove();
+  image.src = src;
+  label.prepend(image);
 }

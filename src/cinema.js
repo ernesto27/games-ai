@@ -1,11 +1,12 @@
 import { playback, sequence } from './director.js';
 import { drawScene } from './cinematicArt.js';
+import { bindings } from './mapControls.js';
 import { element } from './hud.js';
 
 /** @param {import('phaser').Scene} scene
- * @param {ReturnType<typeof import('./kits.js').selectKit>} kit
- * @param {()=>void} clearMovement */
-export function createCinema(scene, kit, clearMovement) {
+ * @param {import('./appearances.js').Appearance[]} kits
+ */
+export function createCinema(scene, kits) {
   const texture = scene.textures.createCanvas('cinema', scene.scale.width, scene.scale.height);
   if (!texture) throw new Error('Could not create cinematic texture');
   const screen = scene.add.image(0, 0, 'cinema').setOrigin(0).setDepth(1).setVisible(false);
@@ -17,6 +18,7 @@ export function createCinema(scene, kit, clearMovement) {
   const { signal } = listeners;
   /** @type {ReturnType<typeof playback>|null} */
   let movie = null;
+  let receiving = false;
   function changeSpeed() {
     if (!movie) return;
     movie.changeSpeed();
@@ -24,7 +26,6 @@ export function createCinema(scene, kit, clearMovement) {
   }
   function finish() {
     movie = null;
-    clearMovement();
     controls.hidden = true;
     tools.inert = false;
     screen.setVisible(false);
@@ -35,6 +36,8 @@ export function createCinema(scene, kit, clearMovement) {
     'keydown',
     (event) => {
       if (!movie || event.altKey || event.ctrlKey || event.metaKey || event.code === 'Tab') return;
+      // Track held directions through a completed pass. The simulation stays frozen until contact.
+      if (receiving && bindings.has(event.code)) return;
       event.stopPropagation();
       if (event.code === 'Enter' && !event.repeat) return;
       event.preventDefault();
@@ -56,6 +59,7 @@ export function createCinema(scene, kit, clearMovement) {
     /** @param {ReturnType<typeof import('./simulation.js').createMatch>} match */
     play(match) {
       if (!match.lastAction) return;
+      receiving = match.lastAction.outcome === 'Pass complete';
       movie = playback(sequence(match.lastAction, match.players));
       controls.hidden = false;
       tools.inert = true;
@@ -69,7 +73,7 @@ export function createCinema(scene, kit, clearMovement) {
       movie.advance(deltaMs);
       const frame = movie.frame;
       if (!frame) return finish();
-      drawScene(texture.context, kit, frame);
+      drawScene(texture.context, kits, frame);
     },
   };
 }

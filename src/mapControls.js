@@ -40,3 +40,29 @@ export function keyboard(scene) {
   scene.events.once('shutdown', () => listeners.abort());
   return { readInput: () => direction(held), clear: () => held.clear() };
 }
+
+/** Prefer nearby teammates in the pressed direction, penalizing sideways distance.
+ * @param {ReturnType<typeof import('./actions.js').passTargets>} targets
+ * @param {number} current @param {string} code */
+export function nextReceiver(targets, current, code) {
+  if (code === 'KeyQ' || code === 'KeyE') {
+    const offset = code === 'KeyQ' ? -1 : 1;
+    return (current + offset + targets.length) % targets.length;
+  }
+  const axis = direction(new Set([code]));
+  const origin = targets[current];
+  let best = current;
+  let score = Infinity;
+  for (const [i, p] of targets.entries()) {
+    const dx = p.x - origin.x;
+    const dy = p.y - origin.y;
+    if (dx * axis.x + dy * axis.y <= 0) continue;
+    const sideways = Math.abs(dx * axis.y - dy * axis.x);
+    const cost = Math.hypot(dx, dy) + sideways;
+    if (cost < score) {
+      best = i;
+      score = cost;
+    }
+  }
+  return best;
+}

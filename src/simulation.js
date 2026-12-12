@@ -1,3 +1,4 @@
+import { roster } from './roster.js';
 import { createAI, planPlay, clockScale } from './ai.js';
 import { advanceStop, afterPlay } from './competition.js';
 import { giveBall } from './actions.js';
@@ -6,7 +7,8 @@ import { energyLevel, pitch, random } from './match.js';
 
 export const ticksPerSecond = 60;
 const mapSpeed = 9;
-const controlledId = 9;
+const touchTicks = ticksPerSecond / 3;
+const openingPlayerId = 9;
 
 /** @typedef {{x:number,y:number}} Vector */
 /** @typedef {ReturnType<typeof createMatch>} Match */
@@ -28,29 +30,32 @@ const formation = [
 ];
 const opposition = formation.map(([x, y]) => [pitch.width - x, y]);
 // Leave space around the centre spot for the opening carrier.
-opposition[9] = [62, 37];
+opposition[openingPlayerId] = [62, 37];
 
 /** @param {typeof import('./match.js').preview} initial @param {number} [seed] @param {import('./ai.js').Difficulty} [difficulty] @param {boolean} [knockout] */
 export function createMatch(initial, seed = 1, difficulty, knockout = false) {
+  const controlledId = openingPlayerId;
   const players = [...formation, ...opposition].map(([x, y], id) => {
     const number = (id % formation.length) + 1;
+    const role =
+      number === 1 ? 'keeper' : number <= 5 ? 'defender' : number <= 8 ? 'midfielder' : 'forward';
     const profile =
       id === controlledId
         ? initial.player
         : {
             number,
-            name: String(number),
+            name: role.charAt(0).toUpperCase() + role.slice(1),
             energy: 100,
             capacity: 100,
           };
-    const role =
-      number === 1 ? 'keeper' : number <= 5 ? 'defender' : number <= 8 ? 'midfielder' : 'forward';
+    const team = id < formation.length ? 'home' : 'away';
     return {
       ...profile,
+      name: roster[initial[team].name]?.[profile.number]?.name ?? profile.name,
       role,
       skills: { ...initial.ratings[role] },
       id,
-      team: id < formation.length ? 'home' : 'away',
+      team,
       x,
       y,
       anchor: { x, y },
@@ -70,6 +75,8 @@ export function createMatch(initial, seed = 1, difficulty, knockout = false) {
     half: difficulty ? '1st' : initial.half,
     startSeconds: difficulty ? 0 : initial.seconds,
     tick: 0,
+    /** @type {number|null} */
+    touchStartTick: null,
     /** @type {import('./encounters.js').Encounter | null} */
     encounter: null,
     /** @type {import('./actions.js').ActionResult | null} */
@@ -87,6 +94,8 @@ export function newAttack(match) {
   for (const p of match.players) Object.assign(p, p.anchor, { moving: false });
   match.engaged.clear();
   match.lastAction = null;
+  match.touchStartTick = null;
+  match.controlledId = openingPlayerId;
   giveBall(match, match.players[match.controlledId]);
 }
 
@@ -200,6 +209,16 @@ function aiStep(match, ai, events) {
 function step(match, input, events) {
   const tick = ++match.tick;
   const player = match.players[match.controlledId];
+  if (match.touchStartTick !== null) {
+    const age = tick - match.touchStartTick;
+    if (input.x || input.y || match.ball.ownerId !== player.id || age > touchTicks) {
+      match.touchStartTick = null;
+    } else {
+      // Sample linear braking halfway through each tick. At 9 m/s this covers 1.5 m.
+      const pace = 1 - (age - 0.5) / touchTicks;
+      input = { x: player.team === 'home' ? pace : -pace, y: 0 };
+    }
+  }
   const next = move(player, input, 1 / ticksPerSecond);
   const moving = player.x !== next.x || player.y !== next.y;
   if (moving !== player.moving) {
@@ -208,7 +227,8 @@ function step(match, input, events) {
   }
   player.x = next.x;
   player.y = next.y;
-  updateEnergy(player, moving, tick, events);
+  // The pass already paid for the receiving touch.
+  if (match.touchStartTick === null) updateEnergy(player, moving, tick, events);
   updateBall(match, events);
   shiftFormations(match);
   checkEncounter(match, false);

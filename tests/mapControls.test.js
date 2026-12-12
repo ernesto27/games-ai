@@ -1,6 +1,8 @@
 import { expect, test } from 'vitest';
-import { move } from '../src/simulation.js';
-import { direction } from '../src/mapControls.js';
+import { passTargets } from '../src/actions.js';
+import { preview } from '../src/match.js';
+import { createMatch, move } from '../src/simulation.js';
+import { direction, nextReceiver } from '../src/mapControls.js';
 
 test('arrows and WASD share the same axes', () => {
   const diagonal = direction(new Set(['ArrowUp', 'KeyD', 'KeyW']));
@@ -20,4 +22,26 @@ test('travel depends on time and respects the pitch boundaries', () => {
     x: 105,
     y: 68,
   });
+});
+
+test('receiver navigation follows pitch positions and stops at the edge', () => {
+  const targets = passTargets(createMatch(preview));
+  expect(targets[0].number).toBe(7);
+  expect(targets[nextReceiver(targets, 0, 'ArrowUp')].number).toBe(6);
+  expect(targets[nextReceiver(targets, 0, 'KeyS')].number).toBe(8);
+  const keeper = targets.findIndex((p) => p.role === 'keeper');
+  expect(nextReceiver(targets, keeper, 'ArrowLeft')).toBe(keeper);
+});
+
+test('cycling reaches every teammate even if markers overlap', () => {
+  const targets = passTargets(createMatch(preview)).map((p) => ({ ...p, x: 5, y: 5 }));
+  let index = 0;
+  const ids = new Set();
+  for (let i = 0; i < 10; i++) {
+    ids.add(targets[index].id);
+    index = nextReceiver(targets, index, 'KeyE');
+  }
+  expect([...ids].sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 10]);
+  expect(index).toBe(0);
+  expect(nextReceiver(targets, index, 'KeyQ')).toBe(9);
 });

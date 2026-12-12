@@ -4,15 +4,22 @@ const skin = '#ffbd84';
 const shade = '#d87858';
 export const expressions = ['Focused', 'Calling', 'Confident', 'Blink'];
 
-/** @param {CanvasRenderingContext2D} ctx @param {number} angle @param {string} expression */
-export function portrait(ctx, angle, expression, river = false) {
+/** @param {CanvasRenderingContext2D} ctx @param {number} angle @param {string} expression @param {import("./appearances.js").Appearance["portrait"]} face */
+export function portrait(ctx, angle, expression, face) {
   ctx.save();
   const facing = Math.cos(angle);
   const profile = Math.abs(Math.sin(angle));
   ctx.scale(Math.sin(angle) < 0 ? -1 : 1, 1);
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
-  if (river) {
+  if (typeof face !== 'string') {
+    const sprite = profile > 0.45 && face.turn ? face.turn : face.front;
+    const width = (144 * sprite.naturalWidth) / sprite.naturalHeight;
+    ctx.drawImage(sprite, -width / 2, -72, width, 144);
+    ctx.restore();
+    return;
+  }
+  if (face === 'luna') {
     luna(ctx, angle, expression);
     ctx.restore();
     return;

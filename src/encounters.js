@@ -1,4 +1,4 @@
-import { specials, techniqueIssue } from './techniques.js';
+import { specials, canUseTechnique } from './techniques.js';
 import { passTargets, resolveAction } from './actions.js';
 /** @typedef {ReturnType<typeof import('./simulation.js').createMatch>} Match */
 /** @typedef {{defenderIds: number[], manual: boolean}} Encounter */
@@ -36,7 +36,10 @@ export function checkEncounter(match, manual) {
     if (!engaged.has(player.id)) newContact = true;
     engaged.add(player.id);
   }
-  if (manual || newContact) match.encounter = { defenderIds, manual };
+  if (manual || newContact) {
+    match.touchStartTick = null;
+    match.encounter = { defenderIds, manual };
+  }
 }
 
 /** A null choice cancels. Validate before spending energy or drawing randomness.
@@ -53,16 +56,14 @@ export function finishEncounter(match, choice, targetId) {
       return false;
     let target = player;
     const special = 'title' in choice ? choice : undefined;
-    if (choice.name === 'Pass' || (special && 'partnerCost' in special)) {
+    if (choice.name === 'Pass') {
       const receivers = passTargets(match);
       const receiver =
-        targetId === undefined && choice.name === 'Pass'
-          ? receivers[0]
-          : receivers.find((p) => p.id === targetId);
+        targetId === undefined ? receivers[0] : receivers.find((p) => p.id === targetId);
       if (!receiver) return false;
       target = receiver;
     }
-    if (special && techniqueIssue(player, special, target)) return false;
+    if (special && !canUseTechnique(player, special)) return false;
     match.lastAction = resolveAction(
       match,
       choice.name,
@@ -70,8 +71,12 @@ export function finishEncounter(match, choice, targetId) {
       target,
       special,
     );
-    if (special && 'partnerCost' in special) target.energy -= special.partnerCost;
     player.energy -= choice.cost;
+    if (!match.ai && match.lastAction.outcome === 'Pass complete') {
+      match.controlledId = target.id;
+      match.touchStartTick = match.tick;
+      target.moving = false;
+    }
   }
   match.encounter = null;
   return true;

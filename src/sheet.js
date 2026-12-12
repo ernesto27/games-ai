@@ -5,6 +5,9 @@ import { dribble } from './dribble.js';
 import { topSpeed, advanceRun, stopSeconds } from './scroll.js';
 import { drawPlayer } from './player.js';
 import { expressions, portrait } from './portrait.js';
+import { appearance, loadAppearances } from './appearances.js';
+import { createMatch } from './simulation.js';
+import { preview } from './match.js';
 import { selectKit } from './kits.js';
 import { element } from './hud.js';
 
@@ -19,90 +22,171 @@ function context(id) {
   ctx.fillStyle = '#163751';
   return ctx;
 }
-const kit = selectKit(location.search);
-if (kit.river) {
-  const art = element('river-reference');
-  art.setAttribute('href', reference);
-  art.hidden = false;
-  document.title = 'Luna • River Plate 1997';
-  element('title').textContent = '10  Luna / River Plate ’97';
+const base = selectKit(location.search);
+const match = createMatch({
+  ...preview,
+  player: base.player,
+  home: { ...preview.home, name: base.team },
+});
+const selector = element('player');
+if (!(selector instanceof HTMLSelectElement)) throw new Error('Missing player selector');
+const designs = match.players.map((p) => appearance(base, match, p));
+const concept = {
+  key: 'RIV-9',
+  name: 'Enzo Francescoli',
+  src: '/players/river/francescoli/portrait.png',
+};
+for (const { team, player } of designs) {
+  const key = team + '-' + player.number;
+  selector.add(
+    new Option(
+      team + ' #' + player.number + ' · ' + (key === concept.key ? concept.name : player.name),
+      key,
+    ),
+  );
+}
+selector.value = new URLSearchParams(location.search).get('player') ?? '';
+if (selector.selectedIndex < 0) selector.selectedIndex = match.controlledId;
+selector.onchange = () => {
+  const url = new URL(location.href);
+  url.searchParams.set('player', selector.value);
+  location.assign(url);
+};
+const selected = designs[selector.selectedIndex];
+const showConcept = selector.value === concept.key;
+const title =
+  (showConcept ? concept.name : selected.player.name) +
+  ' / ' +
+  (selected.river ? 'River Plate ’97' : selected.team);
+document.title = title + ' • Character sheet';
+element('title').textContent = selected.player.number + '  ' + title;
+if (base.river) {
+  if (selector.selectedIndex === match.controlledId) {
+    const art = element('river-reference');
+    art.setAttribute('href', reference);
+    art.hidden = false;
+  }
   element('stadium').setAttribute('href', '/?scene=player&kit=river');
   element('switch').setAttribute('href', '/sheet.html');
   element('switch').textContent = 'Rivera';
 }
-const model = context('model');
-for (const [i, label] of ['Front', 'Profile', 'Rear'].entries()) {
-  model.save();
-  model.translate(174 + i * 324, 580);
-  model.scale(1.1, 1.1);
-  drawPlayer(model, (i * Math.PI) / 2, gait(0, 0, 0), 'Focused', kit);
-  model.fillText(label, 0, 64);
-  model.restore();
-}
-expressions.forEach((label, i) => {
-  model.save();
-  model.translate(1200 + (i % 2) * 440, 162 + Math.floor(i / 2) * 330);
-  model.fillText(label, 0, 138);
-  model.scale(1.92, 1.92);
-  portrait(model, 0, label, kit.river);
-  model.restore();
-});
-
-const cycle = context('cycle');
-const frame = element('frame');
-if (!(frame instanceof HTMLInputElement)) throw new Error('Missing frame slider');
-const sequence = element('sequence');
-if (!(sequence instanceof HTMLSelectElement)) throw new Error('Missing sequence selector');
-function render(index = 0, stopping = false, strides = 0) {
-  const { speed, metres } = stopping
-    ? advanceRun(1, false, (index / 23) * stopSeconds)
-    : { speed: topSpeed, metres: kit.strideMetres * (strides + index / 24) };
-  const pose = gait((metres / kit.strideMetres) % 1, speed, 0);
-  const ball = dribble(pose, metres);
-  element('count').textContent = `${index + 1} / 24`;
-  cycle.clearRect(0, 0, cycle.canvas.width, cycle.canvas.height);
-  directions.forEach((name, i) => {
-    cycle.save();
-    cycle.translate(300 + (i % 4) * 600, 470 + Math.floor(i / 4) * 560);
-    cycle.fillText(name, 0, 67);
-    cycle.scale(0.87, 0.87);
-    drawPlayer(cycle, (i * Math.PI) / 4, pose, speed > 5 ? 'Calling' : 'Focused', kit, ball);
-    cycle.restore();
-  });
-}
-const play = element('play');
-let animation = 0;
-function pause() {
-  cancelAnimationFrame(animation);
-  animation = 0;
-  play.textContent = 'Play';
-}
-sequence.onchange = () => {
-  pause();
-  frame.valueAsNumber = 0;
-  render(0, sequence.value === 'stop');
-};
-frame.oninput = () => {
-  pause();
-  render(frame.valueAsNumber, sequence.value === 'stop');
-};
-play.onclick = () => {
-  if (animation) return pause();
-  play.textContent = 'Pause';
-  const start = performance.now();
-  const stopping = sequence.value === 'stop';
-  const initial = stopping && frame.valueAsNumber === 23 ? 0 : frame.valueAsNumber;
-  // Slow playback makes the contact and flight phases easier to inspect.
-  function tick(/** @type {number} */ now) {
-    const elapsed = initial + Math.floor((Math.max(0, now - start) * 12) / 1000);
-    const index = stopping ? Math.min(elapsed, 23) : elapsed % 24;
-    if (frame instanceof HTMLInputElement && index !== frame.valueAsNumber) {
-      frame.valueAsNumber = index;
-      render(index, stopping, Math.floor(elapsed / 24));
-    }
-    if (stopping && index === 23) return pause();
-    animation = requestAnimationFrame(tick);
+async function display() {
+  if (!showConcept) {
+    const [kit] = await loadAppearances([selected]);
+    return show(kit);
   }
-  animation = requestAnimationFrame(tick);
-};
-render();
+  element('motion-sheet').hidden = true;
+  const image = element('illustration');
+  if (!(image instanceof HTMLImageElement)) throw new Error('Missing illustration');
+  image.alt = concept.name + ' in the 1997 River Plate number 9 kit';
+  image.src = concept.src;
+  element('original').setAttribute('href', concept.src);
+  await image.decode();
+  element('concept').hidden = false;
+}
+display().catch((error) => {
+  const panel = element('art-error');
+  panel.hidden = false;
+  panel.querySelector('span')?.append(String(error));
+  element('retry').onclick = () => location.reload();
+});
+/** @param {import('./appearances.js').Appearance} kit */
+function show(kit) {
+  const model = context('model');
+  for (const [i, label] of ['Front', 'Profile', 'Rear'].entries()) {
+    model.save();
+    model.translate(174 + i * 324, 580);
+    model.scale(1.1, 1.1);
+    drawPlayer(model, (i * Math.PI) / 2, gait(0, 0, 0), 'Focused', kit);
+    model.fillText(label, 0, 64);
+    model.restore();
+  }
+  expressions.forEach((label, i) => {
+    model.save();
+    model.translate(1200 + (i % 2) * 440, 162 + Math.floor(i / 2) * 330);
+    model.fillText(label, 0, 138);
+    model.scale(1.92, 1.92);
+    portrait(model, 0, label, kit.portrait);
+    model.restore();
+  });
+
+  const cycle = context('cycle');
+  const frame = element('frame');
+  if (!(frame instanceof HTMLInputElement)) throw new Error('Missing frame slider');
+  const sequence = element('sequence');
+  if (!(sequence instanceof HTMLSelectElement)) throw new Error('Missing sequence selector');
+  for (const name of Object.keys(kit.animations)) {
+    if (name !== 'run')
+      sequence.add(
+        new Option(
+          name === 'dribble' ? 'Dribble duel' : name[0].toUpperCase() + name.slice(1),
+          name,
+        ),
+      );
+  }
+  const render = (index = 0, stopping = false, strides = 0) => {
+    const motion = sequence.value === 'stop' ? 'run' : sequence.value;
+    const { speed, metres } = stopping
+      ? advanceRun(1, false, (index / 23) * stopSeconds)
+      : { speed: topSpeed, metres: kit.strideMetres * (strides + index / 24) };
+    const pose = gait((metres / kit.strideMetres) % 1, speed, 0);
+    const ball = dribble(pose, metres);
+    element('count').textContent = `${index + 1} / 24`;
+    cycle.clearRect(0, 0, cycle.canvas.width, cycle.canvas.height);
+    directions.forEach((name, i) => {
+      cycle.save();
+      cycle.translate(300 + (i % 4) * 600, 470 + Math.floor(i / 4) * 560);
+      cycle.fillText(name, 0, 67);
+      cycle.scale(0.87, 0.87);
+      drawPlayer(
+        cycle,
+        (i * Math.PI) / 4,
+        pose,
+        speed > 5 ? 'Calling' : 'Focused',
+        kit,
+        motion === 'run' ? ball : undefined,
+        {
+          motion: /** @type {import('./roster.js').Motion} */ (speed === 0 ? 'idle' : motion),
+          progress: motion === 'run' ? pose.phase : index / 24,
+        },
+      );
+      cycle.restore();
+    });
+  };
+  const play = element('play');
+  let animation = 0;
+  function pause() {
+    cancelAnimationFrame(animation);
+    animation = 0;
+    play.textContent = 'Play';
+  }
+  sequence.onchange = () => {
+    pause();
+    frame.valueAsNumber = 0;
+    render(0, sequence.value === 'stop');
+  };
+  frame.oninput = () => {
+    pause();
+    render(frame.valueAsNumber, sequence.value === 'stop');
+  };
+  play.onclick = () => {
+    if (animation) return pause();
+    play.textContent = 'Pause';
+    const start = performance.now();
+    const stopping = sequence.value === 'stop';
+    const initial = stopping && frame.valueAsNumber === 23 ? 0 : frame.valueAsNumber;
+    // Slow playback makes the contact and flight phases easier to inspect.
+    function tick(/** @type {number} */ now) {
+      const elapsed = initial + Math.floor((Math.max(0, now - start) * 12) / 1000);
+      const index = stopping ? Math.min(elapsed, 23) : elapsed % 24;
+      if (frame instanceof HTMLInputElement && index !== frame.valueAsNumber) {
+        frame.valueAsNumber = index;
+        render(index, stopping, Math.floor(elapsed / 24));
+      }
+      if (stopping && index === 23) return pause();
+      animation = requestAnimationFrame(tick);
+    }
+    animation = requestAnimationFrame(tick);
+  };
+  render();
+}

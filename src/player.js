@@ -1,5 +1,5 @@
 import { runningStance } from './gait.js';
-/** @typedef {ReturnType<typeof import('./kits.js').selectKit>} Kit */
+/** @typedef {import('./appearances.js').Appearance} Kit */
 import { drawBall } from './ball.js';
 import { portrait } from './portrait.js';
 
@@ -110,7 +110,9 @@ function shirt(ctx, angle, kit) {
   }
   ctx.save();
   ctx.clip(new Path2D('M-58 -136H58L46 -65L50 -7H-50L-46 -64Z'));
-  if (kit.river && face < 0) ctx.scale(-1, 1);
+  // The captain's reference has the sash over his right shoulder.
+  const mirrorSash = kit.captain ? face > 0 : face < 0;
+  if (kit.river && mirrorSash) ctx.scale(-1, 1);
   shape(ctx, 'M-60 -4 L63 -139 L68 -103 L-38 5Z', sash, 0);
   shape(ctx, 'M-60 -4 L63 -139 L63 -132 L-56 0Z', kit.river ? '#ad1032' : dark, 0);
   if (kit.river) {
@@ -151,6 +153,13 @@ function shirt(ctx, angle, kit) {
       ctx.fillStyle = ink;
       ctx.font = 'bold 7px sans-serif';
       ctx.fillText('CARP', 26, -94);
+      if (kit.captain) {
+        ctx.font = 'italic bold 24px Georgia, serif';
+        ctx.strokeStyle = cream;
+        ctx.lineWidth = 3;
+        ctx.strokeText('Quilmes', 0, -59, 95);
+        ctx.fillText('Quilmes', 0, -59, 95);
+      }
 
       ctx.restore();
       return;
@@ -170,10 +179,10 @@ function shirt(ctx, angle, kit) {
 /** @param {Context} ctx @param {number} angle @param {ReturnType<typeof import('./gait.js').gait>} pose
  * @param {string} expression @param {Kit} kit
  * @param {ReturnType<typeof import('./dribble.js').dribble>} [ball]
- * @param {{reach?:number, gloves?:boolean, airborne?:boolean}} [gesture] */
+ * @param {{reach?:number, gloves?:boolean, airborne?:boolean,motion?:import("./roster.js").Motion,progress?:number}} [gesture] */
 export function drawPlayer(ctx, angle, pose, expression, kit, ball, gesture = {}) {
   const { shirt: cream, shorts, shadow: dark } = kit;
-  const { hip, legs, swing, breath } = pose;
+  const { hip, legs, swing, breath, glance } = pose;
   const sin = Math.sin(angle);
   const cos = Math.cos(angle);
   const lean = swing * 0.25;
@@ -199,21 +208,44 @@ export function drawPlayer(ctx, angle, pose, expression, kit, ball, gesture = {}
   const ground = ball && project(ball.side, 0, ball.lead);
   if (ball && ground && ground.y < 0) drawBall(ctx, ball, angle, ground.x, ground.y, ground.scale);
 
+  const strip = gesture.motion && kit.animations[gesture.motion];
+  if (strip) {
+    const { image, frames } = strip;
+    const frame = Math.min(frames - 1, Math.floor((gesture.progress ?? 0) * frames));
+    const width = image.naturalWidth / frames;
+    const height = image.naturalHeight;
+    // Feet on the same baseline as the procedural boots.
+    const displayWidth = (500 * width) / height;
+    if (sin < 0) ctx.scale(-1, 1);
+    ctx.drawImage(
+      image,
+      frame * width,
+      0,
+      width,
+      height,
+      -displayWidth / 2,
+      -500,
+      displayWidth,
+      500,
+    );
+    return finish();
+  }
+  const sway = 8 * glance;
   const parts = legs.map(({ side, knee, ankle, arm }) => {
     const spread = side * (42 * (1 - swing) + runningStance * swing);
     const top = project(side * 26, hip, 0);
     const joint = project(spread, knee.y, knee.z);
     const heel = project(spread, ankle.y, ankle.z);
     const shoulderHeight = hip + 119 + breath * 3;
-    const shoulder = project(side * 55, shoulderHeight, lean * 120);
+    const shoulder = project(side * 55 + sway, shoulderHeight, lean * 120);
     // Rotate fixed-length arm segments. The elbow folds as the arm drives forward.
     const upper = arm * 0.97;
     const lower = 0.25 + 1.55 * swing + arm * 0.69;
     const elbowY = shoulderHeight - 78 * Math.cos(upper);
     const elbowZ = lean * 120 + 78 * Math.sin(upper);
-    const elbow = project(side * 80, elbowY, elbowZ);
+    const elbow = project(side * (80 + breath * 4) + sway, elbowY, elbowZ);
     const wrist = project(
-      side * (80 - 24 * swing),
+      side * (80 - 24 * swing + breath * 6) + sway,
       elbowY - 73 * Math.cos(lower),
       elbowZ + 73 * Math.sin(lower),
     );
@@ -330,7 +362,19 @@ export function drawPlayer(ctx, angle, pose, expression, kit, ball, gesture = {}
   function arm({ shoulder, elbow, wrist, side }) {
     if (kit.river) {
       sleeve(shoulder, elbow, 24, 19);
-      bands(shoulder, elbow, 20, 0.5);
+      if (kit.captain && side === 1) {
+        limb(
+          ctx,
+          between(shoulder, elbow, 0.31),
+          between(shoulder, elbow, 0.68),
+          23,
+          21,
+          ink,
+          '#080a15',
+        );
+        for (const t of [0.36, 0.52, 0.68])
+          trim(ctx, between(shoulder, elbow, t), elbow, 22, kit.sash);
+      } else bands(shoulder, elbow, 20, 0.5);
       sleeve(elbow, wrist, 19, 12);
       trim(ctx, between(elbow, wrist, 0.9), wrist, 13, cream);
     } else {
@@ -372,7 +416,7 @@ export function drawPlayer(ctx, angle, pose, expression, kit, ball, gesture = {}
   parts.forEach(leg);
   ctx.save();
   ctx.translate(0, -hip);
-  const dip = kit.river ? legs[0].arm * 0.13 * cos : 0;
+  const dip = kit.river ? legs[0].arm * 0.13 * cos + sway / 136 : 0;
   ctx.rotate(lean * sin + dip);
   ctx.scale(1 - 0.34 * Math.abs(sin), 1 + breath * 0.023);
   shirt(ctx, angle, kit);
@@ -381,11 +425,20 @@ export function drawPlayer(ctx, angle, pose, expression, kit, ball, gesture = {}
   const head = project(0, hip + 176 + breath * 3 - swing * 12, lean * 195);
   ctx.translate(head.x + dip * 136, head.y);
   ctx.rotate(sin * lean * 0.46);
-  if (kit.river) {
+  if (kit.portrait === 'luna') {
     ctx.translate(0, -16);
     ctx.scale(0.88, 0.88);
   }
-  portrait(ctx, angle, expression, kit.river);
-  ctx.restore();
-  if (ball && ground && ground.y >= 0) drawBall(ctx, ball, angle, ground.x, ground.y, ground.scale);
+  if (typeof kit.portrait !== 'string') {
+    ctx.translate(0, -21);
+    ctx.scale(0.79, 0.79);
+    ctx.rotate(0.055 * glance);
+  }
+  portrait(ctx, angle + glance, expression, kit.portrait);
+  finish();
+  function finish() {
+    ctx.restore();
+    if (ball && ground && ground.y >= 0)
+      drawBall(ctx, ball, angle, ground.x, ground.y, ground.scale);
+  }
 }

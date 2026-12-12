@@ -1,0 +1,48 @@
+import { expect, test } from 'vitest';
+import { appearance, loadAppearances } from '../src/appearances.js';
+import { selectKit } from '../src/kits.js';
+import { preview } from '../src/match.js';
+import { createMatch } from '../src/simulation.js';
+import { checkEncounter, commands, finishEncounter } from '../src/encounters.js';
+import { sequence } from '../src/director.js';
+
+const kit = selectKit('?kit=river');
+const initial = { ...preview, player: kit.player, home: { ...preview.home, name: kit.team } };
+
+test('equal numbers on opposing teams have independent portraits and uniforms', async () => {
+  const match = createMatch(initial);
+  const players = match.players.map((player) => appearance(kit, match, player));
+  expect(players[8]).toMatchObject({
+    player: { number: 9, name: 'Francescoli' },
+    captain: true,
+    portrait: {
+      src: '/players/river/francescoli/head.png',
+      turn: '/players/river/francescoli/turn.png',
+    },
+  });
+  expect(players[19].captain).toBe(false);
+  expect(players[9]).toMatchObject({ team: 'RIV', portrait: 'luna', player: { number: 10 } });
+  expect(players[20]).toMatchObject({ team: 'VIO', portrait: 'rivera', player: { number: 10 } });
+  expect(players[11]).toMatchObject({ team: 'VIO', portrait: 'luna', shirt: '#ffb428' });
+  expect(players[6]).toMatchObject({
+    portrait: 'luna',
+    animations: {},
+    strideMetres: kit.strideMetres,
+  });
+  expect(players[7].shirt).toBe(kit.shirt);
+  expect(players[7].portrait).toBe('rivera');
+  await expect(loadAppearances([{ ...players[0], strideMetres: 0 }])).rejects.toThrow(
+    'Invalid stride',
+  );
+});
+
+test('the passer keeps the kick and the receiver gets the last clip and control', () => {
+  const match = createMatch(initial);
+  checkEncounter(match, true);
+  finishEncounter(match, commands[1], 7);
+  if (!match.lastAction) throw new Error('Missing pass');
+  const script = sequence(match.lastAction, match.players);
+  expect(script.actorId).toBe(9);
+  expect(script.clips.map((c) => c.playerId)).toEqual([9, 9, 9, 7]);
+  expect(match.controlledId).toBe(7);
+});

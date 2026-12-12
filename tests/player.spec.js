@@ -233,18 +233,43 @@ test('manual commands can be cancelled by keyboard and touch without losing ener
   await expect(menu).toBeHidden();
 });
 
-test('a selected pass updates the map and a new attack restores control', async ({ page }) => {
+test('a completed pass hands movement and commands to the receiver until a new attack', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/?scene=player&kit=river');
   await expect(page.getByRole('status')).toContainText('Canvas ready');
   await page.keyboard.press('c');
-  await page.getByLabel('Pass to').selectOption('7');
-  await page.getByRole('button', { name: /Pass / }).click();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Enter');
+  const map = page.getByRole('dialog', { name: 'Choose receiver' });
+  await expect(map).toBeVisible();
+  await expect(map.getByRole('button', { name: /Pass to #7/ })).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(map.getByRole('button', { name: /Pass to #8/ })).toBeFocused();
+  await expect(page.locator('.owner text')).toHaveText('10');
+  await page.keyboard.press('Enter');
   await expect(page.locator('#outcome')).toHaveText('Pass complete · RIV #8');
   await expect(page.locator('.owner text')).toHaveText('8');
-  await expect(page.locator('#command')).toBeDisabled();
+  await expect(page.locator('.owner #controlled')).toHaveCount(1);
+  await expect(page.locator('#number')).toHaveText('8');
+  await expect(page.locator('#name')).toHaveText('Midfielder');
+  await expect(page.locator('#energy')).toHaveText('100');
+  await expect(page.locator('#command')).toBeEnabled();
+  const receiverX = async () => Number(await page.locator('#controlled').getAttribute('cx'));
+  await expect.poll(receiverX).toBeCloseTo(36.5);
+  await page.keyboard.down('ArrowRight');
+  await expect.poll(receiverX).toBeGreaterThan(37);
+  await page.keyboard.up('ArrowRight');
+  await page.keyboard.press('c');
+  await expect(page.locator('#attack')).toContainText('Midfielder #8');
+  await expect(page.getByRole('button', { name: /Comet Drive|Twin Arc/ })).toHaveCount(0);
+  await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'New attack' }).click();
   await expect(page.locator('.owner text')).toHaveText('10');
+  await expect(page.locator('#number')).toHaveText('10');
+  await expect(page.locator('#name')).toHaveText('Luna');
+  await expect(page.locator('.owner #controlled')).toHaveCount(1);
   await expect(page.locator('#command')).toBeEnabled();
   await expect(page.locator('#result')).toBeHidden();
 });
@@ -303,4 +328,66 @@ test('cinematic playback changes frames while the match stays frozen and skips e
   await page.keyboard.up('a');
   await expect(page.locator('#clock')).not.toHaveText(String(clock));
   expect(errors).toEqual([]);
+});
+
+test('aiming a special pass stays paused and Escape returns to the same command', async ({
+  page,
+}) => {
+  await page.goto('/?scene=player&kit=river');
+  await expect(page.getByRole('status')).toContainText('Canvas ready');
+  await page.keyboard.press('c');
+  const laser = page.getByRole('button', { name: /Laser Thread/ });
+  const energy = Number(await page.locator('#energy').textContent());
+  const clock = await page.locator('#clock').innerText();
+  await laser.click();
+  await page.keyboard.press('w');
+  await expect(page.locator('#pass-confirm')).toHaveText('Pass to #6');
+  await page.keyboard.press('Escape');
+  await expect(laser).toBeFocused();
+  await expect(page.locator('#playback')).toBeHidden();
+  await expect(page.locator('#energy')).toHaveText(String(energy));
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#pass-confirm')).toHaveText('Pass to #7');
+  await expect(page.locator('#pass-spots circle')).toHaveCount(10);
+  await page.locator('#pass-spots circle[cy="52"]').click();
+  await expect(page.locator('#pass-confirm')).toHaveText('Pass to #8');
+  await expect(page.locator('#clock')).toHaveText(clock);
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#energy')).toHaveText(String(energy - 12));
+  await page.keyboard.press('Space');
+  await expect(page.locator('#outcome')).toHaveText('Laser Thread · Pass complete · RIV #8');
+  await expect(page.locator('#number')).toHaveText('8');
+  await page.keyboard.press('c');
+  await page.getByLabel('Pass to').selectOption('9');
+  await page.getByRole('button', { name: /Pass / }).click();
+  const x = await page.locator('#controlled').getAttribute('cx');
+  await expect(page.locator('#pass-line')).toHaveAttribute('x1', String(x));
+  await expect(page.locator('#pass-confirm')).toHaveText('Pass to #10');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#number')).toHaveText('8');
+  await page.keyboard.press('Space');
+  await expect(page.locator('#outcome')).toHaveText('Pass complete · RIV #10');
+  await expect(page.locator('#name')).toHaveText('Luna');
+  await expect(page.locator('#energy')).toHaveText(String(energy - 12));
+  await expect(page.locator('.owner #controlled')).toHaveCount(1);
+});
+
+test('holding a direction during a pass steers the receiver without a second key press', async ({
+  page,
+}) => {
+  await page.goto('/?scene=player&kit=river');
+  await expect(page.getByRole('status')).toContainText('Canvas ready');
+  await page.keyboard.press('c');
+  await page.getByRole('button', { name: /Pass / }).click();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#playback')).toBeVisible();
+  await page.keyboard.down('ArrowUp');
+  await page.keyboard.press('Space');
+  await expect(page.locator('#number')).toHaveText('7');
+  await expect
+    .poll(async () => Number(await page.locator('#controlled').getAttribute('cy')), {
+      timeout: 1500,
+    })
+    .toBeLessThan(33);
+  await page.keyboard.up('ArrowUp');
 });

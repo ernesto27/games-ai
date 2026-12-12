@@ -1,6 +1,8 @@
 # Development roadmap — Cinematic Football RPG
 
-**Phase 13 complete** · Phase 5 pause and gamepad controls remain open · **Next approval** Before Phase 14
+**Phase 13 · Special shots deferred** · Phase 5 pause and gamepad controls remain open · **Next approval** Before Phase 14
+
+**Proposed work** · [Individual player attributes](#proposed-work--individual-player-attributes)
 
 Run `npm ci` and `npm run dev` with Node 22.20 or later in the Node 22 series. Use Debug to inspect FPS, frame time and scene. For browser tests, install Chromium with `npx playwright install chromium`.
 
@@ -239,9 +241,11 @@ displayed energy. Football outcomes and cost balancing belong to Phase 9.
 **Checkpoint 9 passed** — Verified seeded dribbles, interceptions, blocks, saves,
 goals, rebounds, energy charges and possession changes. Balance tests compare
 shot distance, keeper skill and multiple defenders over 2,000 trials per case.
-Open `/?scene=player&kit=river`, press C, select #8 under Pass to and choose
-Pass. The owner marker moves to #8. New attack restores the opening formation
-without resetting score, clock, energy or the random sequence.
+Open `/?scene=player&kit=river`, press C, choose Pass and press Down on the receiver map.
+Confirm #8 with Enter. With no input, #8 takes a short touch and slows to a stop.
+Hold a direction during the pass to steer immediately, or press C after receiving
+to pass again. New attack returns control to Luna and restores the opening
+formation without resetting score, clock, energy or the random sequence.
 
 ## Phase 10 — Cinematic action system
 
@@ -322,22 +326,66 @@ are automatic. Player mode remains a single-attack preview.
 
 - [x] 13.1 Special technique data model
 - [x] 13.2 Individual abilities
-- [x] 13.3 Combination abilities
-- [x] 13.4 Special shots
+- [ ] 13.3 Combination abilities
+- [ ] 13.4 Special shots
 - [x] 13.5 Special passes
 - [x] 13.6 Special dribbles
 - [x] 13.7 Special tackles
-- [x] 13.8 Special goalkeeper saves
+- [ ] 13.8 Special goalkeeper saves
 - [x] 13.9 Unique cinematic sequences
 - [x] 13.10 Visual effects
 - [x] 13.11 Technique balancing
 
-**Checkpoint 13 passed** — Open `/?scene=player&kit=river`, press C, keep #7
-selected and choose Twin Arc. Luna spends 30 energy, #7 spends 10 and the
-keeper answers with Sky Wall. Select a defender instead to see why the combo
-is unavailable. Verified eligibility, single charges, skipped playback, both
-counters and balance over 2,000 paired seeds per command. Enable Specials in
-`/?scene=ai` to watch both teams use techniques in a full match.
+**Checkpoint 13 updated** — Special shots, their combination setup and the
+keeper's special counter are deferred. Shoot costs 12 energy and uses normal
+blocks and saves. Press C in `/?scene=player&kit=river` to try Ghost Step or
+Laser Thread. The first eligible tackler can counter Ghost Step with Iron Slide.
+Enable Specials in `/?scene=ai` to watch both teams use these techniques.
+
+## Proposed work — Individual player attributes
+
+Give all 22 players and their substitutes individual strengths in practice and
+AI matches. Build on the role ratings from Phase 9. Keep the same rules for
+the controlled player, teammates and rivals.
+
+### Attribute rules
+
+| Category | Attribute | Intended effect |
+| --- | --- | --- |
+| Offense | Dribble | Beat a tackle when carrying the ball or starting a one-two. Resolve each successive defender separately. |
+| Offense | Pass | Improve ground and through-pass accuracy, increase ball speed and resist Pass Cut. |
+| Offense | Shot | Increase ball speed and scoring power for ground shots, headers and volleys. |
+| Defense | Tackle | Win possession from a dribbler. |
+| Defense | Pass Cut | Intercept a pass in a direct duel or automatically contest it when positioned in the passing lane. Use the existing `intercept` rating. |
+| Defense | Block | Deflect or stop a shot when standing in its path. |
+| Aerial | High Ball | Apply a hidden modifier to contested headers and headed shots. |
+| Aerial | Low Ball | Apply a separate hidden modifier to contested low balls and volleys. |
+| Field | Field Speed | Set movement speed on the tactical map when advancing with the ball or tracking back. Keep visual stride length independent. |
+| Goalkeeping | Save | Determine the keeper's chance of stopping a shot after it clears the defenders. |
+
+### First delivery — Individual ratings and movement
+
+- [ ] 1. Add optional `skills` to [player profiles](src/roster.js) keyed by team and shirt number. Validate ratings from 0 to 100. Inherit omitted values from [role defaults](src/match.js). Keep current energy, position and possession in match state.
+- [ ] 2. Apply each participant's ratings to existing dribbles, tackles, passes, interceptions, shots, blocks and saves. Recalculate ratings for substitutes and retain the receiver's own skills after a pass.
+- [ ] 3. Apply Field Speed to controlled and AI movement. Preserve current movement speeds when no override is configured.
+
+**Checkpoint** — Give River #8 and rival #8 different ratings. Pass from
+River #10 to #8 and verify that the receiver moves and contests the next duel
+with his own ratings. Compare distance over equal match time and success rates
+over the same set of random seeds. Verify that unchanged profiles retain their
+previous results and that a substitute inherits no overrides from the outgoing player.
+
+### Follow-up — Ball flight, new actions and inspection
+
+- [ ] 4. Derive pass and shot velocity from ratings and reflect it in flight timing. Keep playback speed and skipping independent of match outcomes.
+- [ ] 5. Distinguish high and low deliveries. Apply the corresponding modifier when players contest the ball.
+- [ ] 6. Add through passes, headers, volleys and one-twos. Resolve both passes in a one-two and transfer control to the actual receiver.
+- [ ] 7. Add a statistics view for both teams showing effective ratings after defaults and overrides. Keep the two aerial modifiers hidden during play.
+
+**Checkpoint** — Compare equal-distance passes and shots at different ratings.
+Verify that changing High Ball affects headers independently of Low Ball and
+vice versa for volleys. Test a completed one-two and an intercepted return
+pass. Compare visible ratings with the values used by the simulation.
 
 ## Phase 14 — Audio
 

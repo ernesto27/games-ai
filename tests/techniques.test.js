@@ -2,83 +2,36 @@ import { expect, test } from 'vitest';
 import { preview } from '../src/match.js';
 import { createMatch, createRunner, newAttack, snapshot } from '../src/simulation.js';
 import { checkEncounter, commands, finishEncounter } from '../src/encounters.js';
-import { playback, sequence } from '../src/director.js';
+import { sequence } from '../src/director.js';
 import { specials } from '../src/techniques.js';
 
-const [step, thread, drive, twin] = specials;
+const [step, thread] = specials;
 
-test('invalid partners and insufficient energy leave the entire pending decision intact', () => {
+test('only the regular shot is offered and the keeper saves without a special', () => {
   const match = createMatch(preview);
-  const partner = match.players[6];
-  const carrier = match.players[9];
+  const shots = commands.filter((command) => command.name === 'Shoot');
+  expect(shots).toEqual([{ name: 'Shoot', cost: 12 }]);
   checkEncounter(match, true);
-  /** @param {number} [id] */
-  function rejected(id) {
+  expect(finishEncounter(match, shots[0])).toBe(true);
+  expect(match.lastAction?.outcome).toBe('Saved');
+  expect(match.lastAction?.technique).toBeUndefined();
+  expect(match.lastAction?.counter).toBeUndefined();
+  expect(match.players[9].energy).toBe(66);
+  expect(match.players[11].energy).toBe(100);
+});
+
+test('keepers and exhausted players cannot spend energy on outfield techniques', () => {
+  for (const id of [0, 9]) {
+    const match = createMatch(preview);
+    match.controlledId = id;
+    match.ball.ownerId = id;
+    if (id === 9) match.players[id].energy = 11;
+    checkEncounter(match, true);
     const before = snapshot(match);
-    expect(finishEncounter(match, twin, id)).toBe(false);
+    expect(finishEncounter(match, step)).toBe(false);
+    expect(finishEncounter(match, thread, 6)).toBe(false);
     expect(match).toEqual(before);
   }
-  for (const id of [undefined, 9, 0, 8, 17, 99]) rejected(id);
-  partner.x = 27.49;
-  rejected(6);
-  partner.x = 27.5;
-  partner.energy = 9;
-  rejected(6);
-  partner.energy = 10;
-  carrier.energy = 29;
-  rejected(6);
-  carrier.energy = 30;
-  expect(finishEncounter(match, twin, 6)).toBe(true);
-  expect([carrier.energy, partner.energy]).toEqual([0, 0]);
-});
-
-test('Twin Arc and Sky Wall charge once even when skipped or confirmed twice', () => {
-  const match = createMatch(preview);
-  checkEncounter(match, true);
-  expect(finishEncounter(match, twin, 6)).toBe(true);
-  expect([9, 6, 11].map((id) => match.players[id].energy)).toEqual([48, 90, 86]);
-  const result = match.lastAction;
-  if (!result) throw new Error('Expected shot');
-  expect(result).toMatchObject({
-    technique: 'Twin Arc',
-    partnerId: 6,
-    counter: { title: 'Sky Wall', playerId: 11 },
-    outcome: 'Saved',
-  });
-  const saved = snapshot(match);
-  const script = sequence(result, match.players);
-  expect(script.clips.map((c) => c.scene)).toEqual([
-    'closeup',
-    'link',
-    'strike',
-    'flight',
-    'counter',
-    'goalmouth',
-  ]);
-  expect(script.clips[1].number).toBe(7);
-  const movie = playback(script);
-  movie.advance(900);
-  expect(movie.frame?.scene).toBe('link');
-  movie.skip();
-  expect(finishEncounter(match, twin, 6)).toBe(false);
-  expect(match).toEqual(saved);
-});
-
-test('a blocked special never reaches the keeper and exhausted opponents cannot counter', () => {
-  const match = createMatch(preview, 1900);
-  checkEncounter(match, true);
-  finishEncounter(match, drive);
-  expect(match.lastAction?.outcome).toBe('Blocked');
-  expect(match.lastAction?.counter).toBeUndefined();
-  expect(match.players[11].energy).toBe(100);
-  newAttack(match);
-  match.players[11].energy = 13;
-  match.players[9].x = 96;
-  checkEncounter(match, true);
-  finishEncounter(match, drive);
-  expect(match.lastAction?.faced).toEqual([11]);
-  expect(match.lastAction?.counter).toBeUndefined();
-  expect(match.players[11].energy).toBe(13);
 });
 
 test('only the first eligible opponent uses Iron Slide, before their own duel', () => {
@@ -102,16 +55,16 @@ test('only the first eligible opponent uses Iron Slide, before their own duel', 
   ]);
 });
 
-test('role restrictions and pass targets are checked before special moves spend energy', () => {
+test('pass targets are checked before special moves spend energy', () => {
   const match = createMatch(preview);
   match.controlledId = 6;
   match.ball.ownerId = 6;
   checkEncounter(match, true);
-  expect(finishEncounter(match, drive)).toBe(false);
   expect(finishEncounter(match, thread, 11)).toBe(false);
   expect(finishEncounter(match, thread, 9)).toBe(true);
   expect(match.players[6].energy).toBe(88);
   expect(match.ball.ownerId).toBe(9);
+  expect(match.controlledId).toBe(9);
 });
 
 test('specials improve contested odds without guaranteeing a win over 2000 paired seeds', () => {
@@ -123,22 +76,17 @@ test('specials improve contested odds without guaranteeing a win over 2000 paire
       newAttack(m);
       m.randomState = Math.imul(i, 2654435761) >>> 0;
       for (const p of m.players) p.energy = 100;
-      if (choice.name === 'Shoot') {
-        m.players[9].x = 85;
-        m.players[6].x = 70;
-      } else Object.assign(m.players[12], { x: choice.name === 'Pass' ? 45 : 54, y: 34 });
+      Object.assign(m.players[12], { x: choice.name === 'Pass' ? 45 : 54, y: 34 });
       checkEncounter(m, true);
       finishEncounter(m, choice, 6);
-      if (['Beat tackle', 'Goal', 'Pass complete'].includes(m.lastAction?.outcome ?? '')) wins++;
+      if (['Beat tackle', 'Pass complete'].includes(m.lastAction?.outcome ?? '')) wins++;
     }
     return wins / 2000;
   }
-  const [dribble, pass, shoot, ghost, laser, comet, arc] = commands.map(rate);
+  const [dribble, pass, ghost, laser] = commands.filter((c) => c.name !== 'Shoot').map(rate);
   for (const [base, boost] of [
     [dribble, ghost],
     [pass, laser],
-    [shoot, comet],
-    [comet, arc],
   ]) {
     expect(boost - base).toBeGreaterThan(0.08);
     expect(boost - base).toBeLessThan(0.19);

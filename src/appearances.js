@@ -1,0 +1,84 @@
+import { roster } from './roster.js';
+
+/** @typedef {import('./roster.js').Motion} Motion */
+/** @typedef {ReturnType<typeof import('./kits.js').selectKit>} Kit */
+/** @typedef {ReturnType<typeof import('./simulation.js').createMatch>} Match */
+/** @typedef {{image:HTMLImageElement, frames:number}} AnimationStrip */
+/** @typedef {Omit<Kit,'player'> & {player:{number:number,name:string},captain:boolean,portrait:'luna'|'rivera'|{front:HTMLImageElement,turn?:HTMLImageElement}, animations:Partial<Record<Motion,AnimationStrip>>}} Appearance */
+
+/** @param {Kit} kit @param {Match} match @param {Match['players'][number]} player */
+export function appearance(kit, match, player) {
+  const home = player.team === 'home';
+  const team = home ? match.home.name : match.away.name;
+  const profile = roster[team]?.[player.number];
+  const keeper = player.role === 'keeper';
+  const uniform = home
+    ? kit
+    : {
+        river: false,
+        shirt: keeper ? '#ffb428' : '#9251e6',
+        sash: keeper ? '#153047' : '#fff8d3',
+        shorts: '#201c46',
+        shadow: '#151029',
+        strideMetres: 3.6,
+      };
+  return {
+    ...uniform,
+    team,
+    player: { number: player.number, name: player.name },
+    captain: profile?.captain ?? false,
+    portrait: profile?.portrait ?? (uniform.river ? 'luna' : 'rivera'),
+    strideMetres: profile?.strideMetres ?? uniform.strideMetres,
+    animations: profile?.animations ?? {},
+  };
+}
+
+/** Decode once per URL and keep browser objects outside the match.
+ * @param {ReturnType<typeof appearance>[]} designs @returns {Promise<Appearance[]>} */
+export async function loadAppearances(designs) {
+  /** @type {Map<string,Promise<HTMLImageElement>>} */
+  const cache = new Map();
+  /** @param {string} src */
+  function image(src) {
+    const existing = cache.get(src);
+    if (existing) return existing;
+    const img = new Image();
+    img.src = src;
+    const decoded = img.decode().then(
+      () => img,
+      () => {
+        throw new Error('Could not load ' + src);
+      },
+    );
+    cache.set(src, decoded);
+    return decoded;
+  }
+  return Promise.all(
+    designs.map(async (design) => {
+      if (!(design.strideMetres > 0 && Number.isFinite(design.strideMetres)))
+        throw new Error('Invalid stride for ' + design.team + ' #' + design.player.number);
+      /** @type {Appearance['animations']} */
+      const animations = {};
+      const motions = /** @type {Motion[]} */ (Object.keys(design.animations));
+      await Promise.all(
+        motions.map(async (motion) => {
+          const strip = design.animations[motion];
+          if (!strip) return;
+          const { src, frames } = strip;
+          const img = await image(src);
+          if (!Number.isInteger(frames) || frames < 1 || img.naturalWidth % frames !== 0)
+            throw new Error('Invalid frame count for ' + src);
+          animations[motion] = { image: img, frames };
+        }),
+      );
+      const portrait =
+        typeof design.portrait === 'string'
+          ? design.portrait
+          : {
+              front: await image(design.portrait.src),
+              turn: design.portrait.turn ? await image(design.portrait.turn) : undefined,
+            };
+      return { ...design, portrait, animations };
+    }),
+  );
+}

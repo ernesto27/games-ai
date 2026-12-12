@@ -1,14 +1,14 @@
 import { dribble } from './dribble.js';
-import { advance, advanceRun } from './scroll.js';
+import { advance, advanceRun, topSpeed } from './scroll.js';
 import { createEnvironment } from './environment.js';
 import { gait } from './gait.js';
 import { drawPlayer } from './player.js';
 import { element } from './hud.js';
 
-/** @typedef {ReturnType<typeof import('./kits.js').selectKit>} Kit */
+/** @typedef {import('./appearances.js').Appearance} Kit */
 /** @typedef {ReturnType<typeof import('./simulation.js').createMatch>} Match */
-/** @param {import('phaser').Scene} scene @param {Kit} kit @param {Match} match */
-function createPlayer(scene, kit, match) {
+/** @param {import('phaser').Scene} scene @param {Kit[]} kits @param {Match} match */
+function createPlayer(scene, kits, match) {
   const tools = element('player-tools');
   tools.hidden = false;
   const texture = scene.textures.createCanvas('player', 580, 592);
@@ -21,12 +21,16 @@ function createPlayer(scene, kit, match) {
   const ctx = texture.context;
   ctx.translate(290, 532);
   let seconds = 0;
+  let idleSeconds = 0;
   /** @param {number} delta @param {number} speed @param {number} metres */
   function draw(delta, speed, metres) {
+    const kit = kits[match.controlledId];
     seconds = speed > 0 ? seconds + delta : 0;
+    // Keep breathing continuous through acceleration. The gait fades it out at full speed.
+    idleSeconds = speed >= topSpeed ? 0 : idleSeconds + delta;
     ctx.clearRect(-290, -532, 580, 592);
-    // A still stance at either end keeps breathing from snapping back on release.
-    const pose = gait((metres / kit.strideMetres) % 1, speed, 0);
+    const scan = typeof kit.portrait !== 'string' && kit.portrait.turn;
+    const pose = gait((metres / kit.strideMetres) % 1, speed, scan ? idleSeconds : 0);
     drawPlayer(
       ctx,
       0,
@@ -34,20 +38,22 @@ function createPlayer(scene, kit, match) {
       seconds % 3.8 > 3.68 ? 'Blink' : speed > 5 ? 'Calling' : 'Focused',
       kit,
       match.ball.ownerId === match.controlledId ? dribble(pose, metres) : undefined,
+      { motion: speed > 0 ? 'run' : 'idle', progress: speed > 0 ? pose.phase : idleSeconds % 1 },
     );
   }
   return { sprite, draw };
 }
 
-/** @param {import('phaser').Scene} scene @param {HTMLButtonElement} control @param {Kit|null} kit @param {Match} match @param {{playing:boolean}} [cinema] */
-export function startPreview(scene, control, kit, match, cinema) {
+/** @param {import('phaser').Scene} scene @param {HTMLButtonElement} control @param {Kit[]|null} kits @param {Match} match @param {{playing:boolean}} [cinema] */
+export function startPreview(scene, control, kits, match, cinema) {
   const scroll = createEnvironment(scene);
-  const player = kit ? createPlayer(scene, kit, match) : null;
+  const player = kits ? createPlayer(scene, kits, match) : null;
   let stadiumSpeed = 0;
+  let runnerId = match.controlledId;
   let progress = 0;
   let metres = 0;
   let running = false;
-  if (!kit) {
+  if (!kits) {
     control.textContent = 'Run';
     control.hidden = false;
     control.onclick = () => {
@@ -61,7 +67,12 @@ export function startPreview(scene, control, kit, match, cinema) {
     if (match.encounter || cinema?.playing) return;
     const seconds = deltaMs / 1000;
     if (player) {
-      const step = advanceRun(progress, match.players[match.controlledId].moving, seconds);
+      if (runnerId !== match.controlledId) {
+        runnerId = match.controlledId;
+        progress = match.touchStartTick === null ? 0 : 1;
+      }
+      const runningWithInput = match.players[runnerId].moving && match.touchStartTick === null;
+      const step = advanceRun(progress, runningWithInput, seconds);
       progress = step.progress;
       metres += step.metres;
       if (step.metres > 0) scroll(metres);

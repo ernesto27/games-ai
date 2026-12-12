@@ -1,5 +1,5 @@
-/** @typedef {'closeup'|'link'|'counter'|'duel'|'strike'|'flight'|'receive'|'goalmouth'|'celebrate'} SceneName */
-/** @typedef {{scene:SceneName, durationMs:number, number:number}} Clip */
+/** @typedef {'closeup'|'counter'|'duel'|'strike'|'flight'|'receive'|'goalmouth'|'celebrate'} SceneName */
+/** @typedef {{scene:SceneName, durationMs:number, playerId:number, number:number}} Clip */
 /** @typedef {ReturnType<typeof import('./simulation.js').createMatch>} Match */
 
 /** Copy only display data. Playback has no reference to the mutable match.
@@ -9,11 +9,10 @@ export function sequence(result, players) {
   /** @type {Clip[]} */
   const clips = [];
   /** @param {SceneName} scene @param {number} durationMs @param {number} [id] */
-  function add(scene, durationMs, id = playerId) {
-    clips.push({ scene, durationMs, number: players[id].number });
+  function add(scene, durationMs, id = result.actorId) {
+    clips.push({ scene, durationMs, playerId: id, number: players[id].number });
   }
   add('closeup', result.technique ? 830 : 480);
-  if (result.partnerId !== undefined) add('link', 950, result.partnerId);
   if (action === 'Dribble') {
     if (!faced.length) add('duel', 950);
     for (const id of faced) {
@@ -23,16 +22,16 @@ export function sequence(result, players) {
   } else {
     add('strike', 650);
     add('flight', action === 'Shoot' ? 550 : 440);
-    if (result.counter) add('counter', 720, result.counter.playerId);
     const keeper = action === 'Shoot' && players[faced[faced.length - 1]]?.role === 'keeper';
     add(
       keeper ? 'goalmouth' : 'receive',
-      keeper ? 1250 : 920,
+      keeper ? 1250 : outcome === 'Pass complete' ? 560 : 920,
       keeper ? faced[faced.length - 1] : playerId,
     );
     if (outcome === 'Goal') add('celebrate', 1150);
   }
   return {
+    actorId: result.actorId,
     action,
     outcome,
     critical,
@@ -53,6 +52,7 @@ export function playback(script) {
       if (!clip) return null;
       return {
         ...clip,
+        actorId: script.actorId,
         action: script.action,
         outcome: script.outcome,
         critical: script.critical,

@@ -3,14 +3,24 @@ import { preview } from '../src/match.js';
 import { createMatch, createRunner, newAttack, snapshot } from '../src/simulation.js';
 import { checkEncounter, commands, finishEncounter } from '../src/encounters.js';
 
-test('a clear pass moves possession and charges the passer once', () => {
+test('a clear pass transfers movement and charges only the passer once', () => {
   const match = createMatch(preview);
   checkEncounter(match, true);
   const target = match.players[6];
   expect(finishEncounter(match, commands[1], target.id)).toBe(true);
   expect(match.ball).toEqual({ ownerId: target.id, x: target.x, y: target.y });
-  expect(match.players[match.controlledId].energy).toBe(74);
+  expect(match.controlledId).toBe(target.id);
+  expect(match.players[9].energy).toBe(74);
+  expect(target.energy).toBe(100);
   expect(finishEncounter(match, commands[1], target.id)).toBe(false);
+  const x = target.x;
+  createRunner(match)(100, () => ({ x: 1, y: 0 }));
+  expect(target.x).toBeGreaterThan(x);
+  expect(match.ball.x).toBe(target.x);
+  checkEncounter(match, true);
+  expect(finishEncounter(match, commands[1], 9)).toBe(true);
+  expect(match.controlledId).toBe(9);
+  expect(match.players[9].energy).toBe(74);
 });
 
 const [dribble, pass, shoot] = commands;
@@ -59,6 +69,7 @@ test('pass resolves only defenders on the segment in travel order', () => {
   expect(finishEncounter(match, pass, 6)).toBe(true);
   expect(match.lastAction).toMatchObject({ outcome: 'Intercepted', faced: [20, 12] });
   expect(match.ball).toEqual({ ownerId: 12, x: 43, y: 34 });
+  expect(match.controlledId).toBe(9);
   expect(match.players[9].energy).toBe(74);
 });
 
@@ -163,4 +174,42 @@ test('a contested pass can spill without being awarded to the receiver', () => {
   expect(match.lastAction?.outcome).toBe('Loose ball');
   expect(match.ball.ownerId).toBeNull();
   expect(match.players[9].energy).toBe(74);
+});
+
+test('a receiver takes one slowing touch without input, then stays still', () => {
+  const m = createMatch(preview);
+  checkEncounter(m, true);
+  finishEncounter(m, pass, 6);
+  const receiver = m.players[6];
+  const start = receiver.x;
+  const replay = snapshot(m);
+  const run = createRunner(m);
+  run(150);
+  const early = receiver.x - start;
+  run(150);
+  const late = receiver.x - start - early;
+  expect(early).toBeGreaterThan(late);
+  expect(late).toBeGreaterThan(0);
+  run(100);
+  expect(receiver.moving).toBe(false);
+  expect(receiver.x).toBeCloseTo(start + 1.5);
+  expect(m.ball.x).toBe(receiver.x);
+  expect(receiver.energy).toBe(100);
+  run(600);
+  expect(receiver.x).toBeCloseTo(start + 1.5);
+  createRunner(replay)(1000);
+  expect(m).toEqual(replay);
+});
+
+test('manual steering cancels the first touch and releasing cannot restart it', () => {
+  const m = createMatch(preview);
+  checkEncounter(m, true);
+  finishEncounter(m, pass, 6);
+  const run = createRunner(m);
+  run(100, () => ({ x: 0, y: -1 }));
+  expect(m.ball.x).toBe(37);
+  expect(m.ball.y).toBeCloseTo(33.1);
+  run(400);
+  expect(m.ball.x).toBe(37);
+  expect(m.ball.y).toBeCloseTo(33.1);
 });

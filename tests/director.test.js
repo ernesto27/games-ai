@@ -40,7 +40,14 @@ test.each(['normal', 'fast', 'skip', 'slow'])(
 test('consecutive challenges keep their order across frame boundaries and speed changes', () => {
   const match = createMatch(preview);
   const script = sequence(
-    { action: 'Dribble', outcome: 'Tackled', critical: false, playerId: 12, faced: [20, 12] },
+    {
+      actorId: 9,
+      action: 'Dribble',
+      outcome: 'Tackled',
+      critical: false,
+      playerId: 12,
+      faced: [20, 12],
+    },
     match.players,
   );
   const movie = playback(script);
@@ -57,9 +64,32 @@ test('only a keeper rebound uses the goalmouth camera', () => {
   const match = createMatch(preview);
   for (const id of [17, 11]) {
     const script = sequence(
-      { action: 'Shoot', outcome: 'Loose ball', critical: false, playerId: id, faced: [id] },
+      {
+        actorId: 9,
+        action: 'Shoot',
+        outcome: 'Loose ball',
+        critical: false,
+        playerId: id,
+        faced: [id],
+      },
       match.players,
     );
     expect(script.clips.at(-1)?.scene).toBe(id === 11 ? 'goalmouth' : 'receive');
+  }
+});
+
+test('successful passes return control at first touch, interceptions keep their follow-through', () => {
+  const match = createMatch(preview);
+  for (const outcome of /** @type {const} */ (['Pass complete', 'Intercepted'])) {
+    const script = sequence(
+      { actorId: 9, action: 'Pass', outcome, playerId: 6, faced: [], critical: false },
+      match.players,
+    );
+    const movie = playback(script);
+    const approachMs = script.clips.slice(0, -1).reduce((sum, c) => sum + c.durationMs, 0);
+    movie.advance(approachMs + 559);
+    expect(movie.frame?.scene).toBe('receive');
+    movie.advance(1);
+    expect(movie.frame?.scene).toBe(outcome === 'Pass complete' ? undefined : 'receive');
   }
 });

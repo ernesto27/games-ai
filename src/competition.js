@@ -1,3 +1,4 @@
+import { roster } from './roster.js';
 import { distance, giveBall } from './actions.js';
 import { pitch, random } from './match.js';
 
@@ -107,7 +108,7 @@ function substitute(match, ai, side) {
   ai[side].substitutions.push(change);
   record(match, ai, match[side].name + ' · ' + change);
   p.number = number;
-  p.name = String(number);
+  p.name = roster[match[side].name]?.[number]?.name ?? String(number);
   p.energy = p.capacity;
 }
 

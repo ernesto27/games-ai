@@ -41,8 +41,10 @@ function foot(phase) {
 export function gait(phase, speed, seconds) {
   const swing = speed / topSpeed;
   const bounce = Math.cos(4 * Math.PI * (phase - 0.1));
-  const hip = 238 - swing * (24 + 11 * bounce);
   const breath = (1 - swing) * Math.sin(seconds * 2.6);
+  // Bend the knees before solving the joints so the boots stay planted.
+  const hip = 238 - swing * (24 + 11 * bounce) + 2 * breath;
+  const glance = (1 - swing) * Math.sin(seconds * 1.15) ** 5;
   const legs = [-1, 1].map((side) => {
     const step = (phase + (side + 1) / 4) % 1;
     const { forward, lift } = foot(step);
@@ -55,5 +57,5 @@ export function gait(phase, speed, seconds) {
     const arm = -Math.cos((step + 0.13) * Math.PI * 2) * swing;
     return { side, ankle, knee, arm };
   });
-  return { hip, breath, swing, legs, phase };
+  return { hip, breath, glance, swing, legs, phase };
 }

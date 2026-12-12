@@ -228,6 +228,25 @@ main:has(#player-tools:not([hidden])) {
   font: 600 clamp(11px, 3vw, 14px) system-ui;
 }
 #attack,
+#pass-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#attack img,
+#pass-info img {
+  width: clamp(32px, 6vmin, 48px);
+  border-radius: 50%;
+  background: #fce6bc;
+  flex: none;
+}
+#attack img {
+  width: clamp(44px, 9vmin, 72px);
+}
+#encounter:has(#pass-picker:not([hidden])) #attack img {
+  display: none;
+}
+#attack,
 #available {
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -264,22 +283,9 @@ main:has(#player-tools:not([hidden])) {
   color: #9efded;
   font-size: clamp(15px, 4vw, 22px);
 }
-#choices .combination {
-  grid-column: 1 / -1;
-  display: flex;
-  align-items: center;
-  justify-content: space-evenly;
-  background: linear-gradient(105deg, #633772, #271e50);
-  border-color: #efb7ff;
-  color: #ffdb8d;
-}
-#partner-hint {
-  margin: 0 0 14px;
-  color: #9efded;
-  font: 600 13px system-ui;
-}
-#partner-hint.blocked {
-  color: #ffce67;
+#choices .shoot {
+  grid-column: 3;
+  grid-row: 1 / 3;
 }
 #encounter button:focus,
 #encounter button:enabled:hover {
@@ -539,7 +545,106 @@ button:disabled {
   #choices span {
     margin-top: 0;
   }
-  #partner-hint {
-    margin-bottom: 6px;
+}
+
+#encounter:has(#pass-picker:not([hidden])) {
+  width: min(94vw, 680px, max(360px, calc((100dvh - 184px) * 1.46)));
+  padding: 14px 18px;
+}
+.pass-heading,
+.pass-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+#pass-heading {
+  margin: 6px 0;
+  font-size: clamp(22px, 4vw, 34px);
+  text-transform: uppercase;
+}
+#pass-cost,
+#pass-info {
+  color: #ffcf63;
+  font-size: clamp(15px, 2.8vw, 21px);
+  text-align: center;
+}
+#pass-map {
+  display: block;
+  width: 100%;
+  background: #13714d;
+  outline: 1px solid #91b6cf;
+}
+#pass-spots circle {
+  cursor: pointer;
+}
+#pass-spots circle:hover {
+  stroke: #fff6de;
+  stroke-width: 0.45;
+}
+.pass-actions {
+  margin: 12px 0 8px;
+}
+#pass-info {
+  color: #89fff0;
+  text-transform: uppercase;
+}
+.pass-actions button {
+  min-height: 38px;
+  font-size: clamp(15px, 3vw, 20px);
+}
+#pass-tip {
+  text-align: center;
+  font: 600 clamp(11px, 2vw, 14px) system-ui;
+  color: #ceddf7;
+}
+@media (max-height: 510px) {
+  #encounter:has(#pass-picker:not([hidden])) {
+    width: min(96vw, 700px);
+    padding: 10px 14px;
+  }
+  #pass-picker:not([hidden]) {
+    display: grid;
+    grid-template-columns: 1fr 194px;
+    gap: 8px 16px;
+    align-items: center;
+  }
+  #pass-map {
+    grid-column: 1;
+    grid-row: 1 / 4;
+    max-height: calc(96dvh - 53px);
+  }
+  .pass-heading,
+  .pass-actions {
+    flex-direction: column;
+    gap: 5px;
+  }
+  #pass-heading {
+    font-size: 23px;
+    margin: 0;
+  }
+  #pass-info {
+    order: -1;
+    font-size: 18px;
+  }
+  #pass-cost {
+    font-size: 17px;
+  }
+  .pass-actions {
+    margin: 0;
+  }
+  .pass-actions button {
+    width: 100%;
+    min-height: 32px;
+    font-size: 16px;
+  }
+  #pass-confirm {
+    order: 0;
+  }
+  #pass-back {
+    order: 1;
+  }
+  #pass-tip {
+    font-size: 12px;
   }
 }

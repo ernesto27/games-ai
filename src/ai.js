@@ -1,4 +1,4 @@
-import { specials, techniqueIssue } from './techniques.js';
+import { specials, canUseTechnique } from './techniques.js';
 import { pitch, random } from './match.js';
 import { checkEncounter, contactMetres, commands, finishEncounter } from './encounters.js';
 import { distance, inLane, passTargets } from './actions.js';
@@ -193,16 +193,9 @@ function decide(match, ai, carrier) {
   if (!choice || carrier.energy < choice.cost) return;
   checkEncounter(match, true);
   let selected = choice;
-  if (ai.techniques && carrier.energy >= 40 && (shootNow || pressured)) {
-    const [step, thread, drive, twin] = specials;
-    const partner = shootNow ? receivers.find((p) => !techniqueIssue(carrier, twin, p)) : undefined;
-    if (partner) {
-      receiver = partner;
-      selected = twin;
-    } else {
-      const move = choice === shoot ? drive : choice === pass ? thread : step;
-      if (!techniqueIssue(carrier, move, receiver)) selected = move;
-    }
+  if (ai.techniques && carrier.energy >= 40 && pressured) {
+    const move = specials.find((move) => move.name === choice.name);
+    if (move && canUseTechnique(carrier, move)) selected = move;
   }
   if (finishEncounter(match, selected, receiver.id)) {
     const stats = home ? ai.home : ai.away;
