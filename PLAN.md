@@ -1,0 +1,345 @@
+# Development roadmap — Cinematic Football RPG
+
+**M0 complete** · **Next approval** Before Phase 1
+
+Run `npm ci` and `npm run dev` with Node 22.20 or later in the Node 22 series. Use Debug to inspect FPS, frame time and scene. For browser tests, install Chromium with `npx playwright install chromium`.
+
+**Checkpoint 0 passed** — Chromium rendered the artwork without console errors. Tests cover responsive sizing, diagnostics, loading failure and recovery.
+
+## Game direction
+
+Build an original football RPG in Phaser, JavaScript ES modules and Vite. Use a classic 1980s Japanese anime look. The upper scene follows one centered player running toward the camera as the pitch scrolls. Show the player's name, number and energy above the scene. Place the clock and score at lower left beside a tactical map showing all 22 players and the ball. Both views follow the same simulation.
+
+## Milestones
+
+| Milestone | Phases | Deliverable |
+| --- | --- | --- |
+| M0 | 0 | Development foundation |
+| M1 | 1–2 | Complete game environment |
+| M2 | 3–5 | Controllable animated player |
+| M3 | 6–7 | Synchronized tactical simulation |
+| M4 | 8–9 | Functional tactical encounters |
+| M5 | 10 | Cinematic gameplay |
+| M6 | 11–12 | Complete football match |
+| M7 | 13–14 | Special techniques and audio |
+| M8 | 15 | Playable campaign |
+| M9 | 16 | Release candidate |
+
+## Workflow and acceptance
+
+1. Work on one independently testable task at a time. Define the expected result before coding.
+2. Keep the project runnable. Demonstrate a visible result or an automated test for each task.
+3. Report changes, reproduction steps, expected and actual results, and any blocked checks.
+4. Mark a task complete only after verification. Wait for approval before advancing. Commit only on explicit instruction.
+
+## Engineering and testing
+
+- Keep simulation independent of rendering. Avoid global mutable state, duplicated rules, hardcoded player attributes and frame-dependent behavior.
+- Avoid unnecessary dependencies, speculative abstractions and empty future classes. Surface errors and identify incomplete work.
+- Run `npm run lint`, `npm run typecheck`, `npm run test`, `npm run test:e2e` and `npm run build` for each task as the tooling becomes available. Document unavailable checks.
+- Target 60 FPS with a 16.67 ms frame budget and a fixed 60 Hz simulation. Test from 720p to 4K.
+- Require at least 90% simulation coverage, zero console errors or uncaught exceptions, and no sustained memory growth.
+
+## Phase 0 — Project foundation
+
+- [x] 0.1 Initialize project — npm run dev starts the application
+- [x] 0.2 Install and configure Phaser — canvas renders
+- [x] 0.3 Configure ESLint and Prettier — clean checks
+- [x] 0.4 Enable JavaScript type checking — invalid types are detected
+- [x] 0.5 Configure Vitest — unit tests run
+- [x] 0.6 Configure Playwright — browser smoke test passes
+- [x] 0.7 Make the canvas responsive — preserve proportions
+- [x] 0.8 Load assets with progress and error handling
+- [x] 0.9 Add debug overlay with FPS, frame time and scene
+- [x] 0.10 Configure production build — npm run build succeeds
+
+**Checkpoint 0** — Launch the browser application without console errors.
+
+## Phase 1 — Visual layout
+
+- [ ] 1.1 Define internal resolution and aspect ratio
+- [ ] 1.2 Position screen sections
+- [ ] 1.3 Choose a classic anime color palette
+- [ ] 1.4 Set readable typography
+- [ ] 1.5 Display player name, number and energy
+- [ ] 1.6 Implement dynamic energy indicator
+- [ ] 1.7 Format match clock
+- [ ] 1.8 Display both teams and scores
+- [ ] 1.9 Draw tactical pitch with correct markings and proportions
+- [ ] 1.10 Review complete static layout
+
+**Checkpoint 1** — Check that all panels remain aligned and readable across resolutions.
+
+## Phase 2 — Stadium and environment
+
+- [ ] 2.1 Create illustrated sky
+- [ ] 2.2 Create cloud layers
+- [ ] 2.3 Create stadium stands
+- [ ] 2.4 Create spectator layer
+- [ ] 2.5 Create grass texture
+- [ ] 2.6 Implement perspective grass bands
+- [ ] 2.7 Implement environment scrolling
+- [ ] 2.8 Implement parallax
+- [ ] 2.9 Implement acceleration and deceleration
+- [ ] 2.10 Optimize environment rendering
+
+**Checkpoint 2** — Scroll smoothly from rest to full speed and back without visible seams.
+
+## Phase 3 — Player artwork and animation
+
+### 3A Character design
+
+- [ ] 3.1 Define character proportions
+- [ ] 3.2 Create original character concept
+- [ ] 3.3 Create front-facing character reference
+- [ ] 3.4 Create side-facing character reference
+- [ ] 3.5 Create rear-facing character reference
+- [ ] 3.6 Define uniform colors and details
+- [ ] 3.7 Define consistent cel shading
+- [ ] 3.8 Create character expression sheet
+
+### 3B Running animation
+
+- [ ] 3.9 Create idle animation
+- [ ] 3.10 Create front-facing running cycle
+- [ ] 3.11 Create left-facing running cycle
+- [ ] 3.12 Create right-facing running cycle
+- [ ] 3.13 Create rear-facing running cycle
+- [ ] 3.14 Create diagonal running animations
+- [ ] 3.15 Implement animation state transitions
+- [ ] 3.16 Implement dynamic ground shadow
+- [ ] 3.17 Synchronize running and scrolling speeds
+- [ ] 3.18 Review animation frame by frame
+
+**Checkpoint 3** — Verify consistent proportions, foot placement and transitions in all directions.
+
+## Phase 4 — Ball animation
+
+- [ ] 4.1 Create football artwork
+- [ ] 4.2 Implement ball rotation
+- [ ] 4.3 Implement ball shadow
+- [ ] 4.4 Implement dribbling movement
+- [ ] 4.5 Synchronize foot contact
+- [ ] 4.6 Implement small ball bounces
+- [ ] 4.7 Implement directional changes
+- [ ] 4.8 Implement stopping animation
+
+**Checkpoint 4** — Review touches, rebounds and stops frame by frame.
+
+## Phase 5 — Player controls
+
+- [ ] 5.1 Create keyboard input manager
+- [ ] 5.2 Support arrow keys
+- [ ] 5.3 Support WASD
+- [ ] 5.4 Support diagonal movement
+- [ ] 5.5 Normalize diagonal speed
+- [ ] 5.6 Handle direction changes
+- [ ] 5.7 Synchronize animation direction
+- [ ] 5.8 Add command button
+- [ ] 5.9 Implement pause and resume
+- [ ] 5.10 Handle browser focus loss
+- [ ] 5.11 Add gamepad support
+
+**Checkpoint 5** — Test movement, direction changes and focus loss without stuck inputs.
+
+## Phase 6 — Football simulation
+
+- [ ] 6.1 Define pitch coordinate system
+- [ ] 6.2 Define player data model
+- [ ] 6.3 Define team data model
+- [ ] 6.4 Define ball data model
+- [ ] 6.5 Define match state
+- [ ] 6.6 Implement fixed simulation timestep
+- [ ] 6.7 Implement player movement
+- [ ] 6.8 Enforce pitch boundaries
+- [ ] 6.9 Track ball possession
+- [ ] 6.10 Implement match clock
+- [ ] 6.11 Implement energy consumption
+- [ ] 6.12 Implement energy recovery
+- [ ] 6.13 Implement seeded random generator
+- [ ] 6.14 Emit simulation events
+- [ ] 6.15 Create simulation snapshots
+
+**Checkpoint 6** — Identical inputs and seeds produce identical match results.
+
+## Phase 7 — Tactical map
+
+- [ ] 7.1 Render home markers
+- [ ] 7.2 Render away markers
+- [ ] 7.3 Display player numbers
+- [ ] 7.4 Highlight controlled player
+- [ ] 7.5 Show ball position
+- [ ] 7.6 Transform pitch coordinates into map coordinates
+- [ ] 7.7 Synchronize player movement
+- [ ] 7.8 Define basic formations
+- [ ] 7.9 Implement initial teammate movement
+- [ ] 7.10 Implement initial opponent movement
+- [ ] 7.11 Reflect possession changes
+- [ ] 7.12 Add debug visualization
+
+**Checkpoint 7** — All 22 players and the ball match the simulation throughout movement and possession changes.
+
+## Phase 8 — Encounters and command system
+
+- [ ] 8.1 Detect approaching opponents
+- [ ] 8.2 Pause movement during encounters
+- [ ] 8.3 Create encounter state
+- [ ] 8.4 Display opponent introduction
+- [ ] 8.5 Create offensive command menu
+- [ ] 8.6 Implement keyboard navigation
+- [ ] 8.7 Display available actions
+- [ ] 8.8 Display energy costs
+- [ ] 8.9 Implement manual command activation
+- [ ] 8.10 Implement command cancellation
+- [ ] 8.11 Implement multiple-defender encounters
+- [ ] 8.12 Resume simulation after resolution
+
+**Checkpoint 8** — Test automatic and manual encounters, cancellation and a single clean return to play.
+
+## Phase 9 — Action resolution
+
+- [ ] 9.1 Define player attributes
+- [ ] 9.2 Define action effectiveness formulas
+- [ ] 9.3 Define energy costs
+- [ ] 9.4 Resolve dribble vs. tackle
+- [ ] 9.5 Resolve pass vs. interception
+- [ ] 9.6 Resolve shot vs. block
+- [ ] 9.7 Implement shot distance penalties
+- [ ] 9.8 Implement goalkeeper resolution
+- [ ] 9.9 Implement loose balls
+- [ ] 9.10 Implement consecutive defenders
+- [ ] 9.11 Implement critical outcomes
+- [ ] 9.12 Implement statistical balance tests
+
+**Checkpoint 9** — Each resolver has independent unit tests covering outcomes, energy costs and possession.
+
+## Phase 10 — Cinematic action system
+
+- [ ] 10.1 Build cinematic director infrastructure
+- [ ] 10.2 Camera transitions
+- [ ] 10.3 Character close-ups
+- [ ] 10.4 Opponent approach
+- [ ] 10.5 Successful dribble
+- [ ] 10.6 Failed dribble
+- [ ] 10.7 Successful tackle
+- [ ] 10.8 Failed tackle
+- [ ] 10.9 Normal pass
+- [ ] 10.10 Intercepted pass
+- [ ] 10.11 Normal shot
+- [ ] 10.12 Ball trajectory
+- [ ] 10.13 Defensive block
+- [ ] 10.14 Goalkeeper dive
+- [ ] 10.15 Goalkeeper catch
+- [ ] 10.16 Goalkeeper deflection
+- [ ] 10.17 Goal animation
+- [ ] 10.18 Celebration
+- [ ] 10.19 Cinematic skipping
+- [ ] 10.20 Playback speed controls
+
+**Checkpoint 10** — Playing, speeding up or skipping a sequence preserves the resolved match state.
+
+## Phase 11 — Artificial intelligence
+
+- [ ] 11.1 Offensive positioning
+- [ ] 11.2 Defensive positioning
+- [ ] 11.3 Formation maintenance
+- [ ] 11.4 Player marking
+- [ ] 11.5 Defensive pressing
+- [ ] 11.6 Passing decisions
+- [ ] 11.7 Shooting decisions
+- [ ] 11.8 Energy management
+- [ ] 11.9 Goalkeeper decisions
+- [ ] 11.10 Tactical behavior
+- [ ] 11.11 Difficulty levels
+- [ ] 11.12 Automated AI match testing
+
+**Checkpoint 11** — Two AI-controlled teams can complete a match independently.
+
+## Phase 12 — Complete match
+
+- [ ] 12.1 Kickoff
+- [ ] 12.2 First half
+- [ ] 12.3 Halftime
+- [ ] 12.4 Second half
+- [ ] 12.5 Goals and restarts
+- [ ] 12.6 Throw-ins
+- [ ] 12.7 Corners
+- [ ] 12.8 Goal kicks
+- [ ] 12.9 Free kicks
+- [ ] 12.10 Penalties
+- [ ] 12.11 Extra time
+- [ ] 12.12 Penalty shootout
+- [ ] 12.13 Substitutions
+- [ ] 12.14 Match statistics
+- [ ] 12.15 Final results
+
+**Checkpoint 12** — Play through regulation and tied knockout scenarios. Verify restarts, statistics and final results.
+
+## Phase 13 — Special techniques
+
+- [ ] 13.1 Special technique data model
+- [ ] 13.2 Individual abilities
+- [ ] 13.3 Combination abilities
+- [ ] 13.4 Special shots
+- [ ] 13.5 Special passes
+- [ ] 13.6 Special dribbles
+- [ ] 13.7 Special tackles
+- [ ] 13.8 Special goalkeeper saves
+- [ ] 13.9 Unique cinematic sequences
+- [ ] 13.10 Visual effects
+- [ ] 13.11 Technique balancing
+
+**Checkpoint 13** — Verify eligibility, energy use and outcomes for individual and combination techniques.
+
+## Phase 14 — Audio
+
+- [ ] 14.1 Audio manager
+- [ ] 14.2 Original retro anime soundtrack
+- [ ] 14.3 Stadium ambience
+- [ ] 14.4 Crowd reactions
+- [ ] 14.5 Footsteps
+- [ ] 14.6 Ball contact
+- [ ] 14.7 Shooting effects
+- [ ] 14.8 Goalkeeper effects
+- [ ] 14.9 Referee whistle
+- [ ] 14.10 Menu sounds
+- [ ] 14.11 Dynamic music transitions
+- [ ] 14.12 Volume controls
+
+**Checkpoint 14** — Check sound timing, transitions and volume controls during play and skipped scenes.
+
+## Phase 15 — RPG and campaign
+
+- [ ] 15.1 Player experience
+- [ ] 15.2 Level progression
+- [ ] 15.3 Attribute growth
+- [ ] 15.4 Technique unlocking
+- [ ] 15.5 Team management
+- [ ] 15.6 Formation editor
+- [ ] 15.7 Original teams and characters
+- [ ] 15.8 Story dialogue system
+- [ ] 15.9 Campaign progression
+- [ ] 15.10 Tournament structure
+- [ ] 15.11 Save and load
+- [ ] 15.12 Autosave
+
+**Checkpoint 15** — Resume a saved campaign with team, progression and tournament state intact.
+
+## Phase 16 — Production quality
+
+- [ ] 16.1 Main menu
+- [ ] 16.2 Settings
+- [ ] 16.3 Fullscreen mode
+- [ ] 16.4 Controller configuration
+- [ ] 16.5 Localization
+- [ ] 16.6 Performance profiling
+- [ ] 16.7 Memory leak testing
+- [ ] 16.8 Asset compression
+- [ ] 16.9 Cross-browser testing
+- [ ] 16.10 Long-running match tests
+- [ ] 16.11 Visual regression testing
+- [ ] 16.12 Production deployment
+
+**Checkpoint 16** — Verify the deployed build against the performance, compatibility and regression targets.
+
+_Restored from the earlier roadmap. Task wording and some checkpoint descriptions were reconstructed from conversation records._
