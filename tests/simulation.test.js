@@ -4,10 +4,22 @@ import { preview } from '../src/match.js';
 import { createMatch, createRunner, elapsedSeconds, snapshot } from '../src/simulation.js';
 
 const right = () => ({ x: 1, y: 0 });
+const left = () => ({ x: -1, y: 0 });
 const idle = () => ({ x: 0, y: 0 });
 
+/** Park the rivals by the far touchline so tests about the clock, energy and replays
+ * are not interrupted by a defender closing in.
+ * @param {ReturnType<typeof createMatch>} state */
+function clearRivals(state) {
+  for (const p of state.players.filter((p) => p.team === 'away')) {
+    p.anchor = { x: 104, y: p.anchor.y };
+    Object.assign(p, { x: 104 });
+  }
+  return state;
+}
+
 test('the clock advances in whole ticks and possession follows actual movement', () => {
-  const state = createMatch(preview);
+  const state = clearRivals(createMatch(preview));
   const run = createRunner(state);
   expect(state.players.filter((p) => p.team === 'home')).toHaveLength(11);
   expect(state.players.filter((p) => p.team === 'away')).toHaveLength(11);
@@ -27,7 +39,7 @@ test('the clock advances in whole ticks and possession follows actual movement',
 });
 
 test('energy thresholds fire once even when a frame spans several ticks', () => {
-  const state = createMatch(preview);
+  const state = clearRivals(createMatch(preview));
   const player = state.players[state.controlledId];
   player.energy = 1;
   player.capacity = 1;
@@ -70,7 +82,7 @@ test('a seeded tie is reproducible after restoring an independent snapshot', () 
 
 test('identical tick inputs produce identical snapshots and events at different render rates', () => {
   function replay(/** @type {number} */ fps) {
-    const state = createMatch(preview, 42);
+    const state = clearRivals(createMatch(preview, 42));
     const run = createRunner(state);
     const events = [];
     for (let frame = 0; frame < fps * 5; frame++) {
@@ -85,21 +97,45 @@ test('identical tick inputs produce identical snapshots and events at different 
   expect(replay(144)).toEqual(replay(60));
 });
 
-test('both formations follow the ball and settle without drifting', () => {
+test('rivals close in on a carrier who stands still while his teammates push forward', () => {
   const state = createMatch(preview);
   const start = snapshot(state);
+  const carrier = state.players[state.controlledId];
+  const gap = () =>
+    Math.min(
+      ...state.players
+        .filter((p) => p.team === 'away')
+        .map((p) => Math.hypot(p.x - carrier.x, p.y - carrier.y)),
+    );
+  const before = gap();
   const run = createRunner(state);
-  run(2000, () => ({ x: 1, y: -1 }));
-  for (const p of state.players) {
-    expect(p.x).toBeGreaterThan(start.players[p.id].x);
-    expect(p.y).toBeLessThan(start.players[p.id].y);
-    expect(p.x).toBeLessThanOrEqual(105);
-    expect(p.y).toBeGreaterThanOrEqual(0);
-  }
+  run(500, idle);
+  expect(state.encounter).toBeNull();
+  expect(gap()).toBeLessThan(before);
+  for (const id of [8, 10]) expect(state.players[id].x).toBeGreaterThan(start.players[id].x);
+  run(10000, idle);
+  expect(state.encounter?.manual).toBe(false);
+  expect(state.encounter?.defenderIds.length).toBeGreaterThan(0);
+  expect({ x: carrier.x, y: carrier.y }).toEqual({ x: 52.5, y: 34 });
+  expect(carrier.moving).toBe(false);
+});
+
+test('when a rival holds the ball, both formations shift toward it and settle', () => {
+  const state = createMatch(preview);
+  Object.assign(state.players[20], { x: 80, y: 12 });
+  state.ball = { ownerId: 20, x: 80, y: 12 };
+  const start = snapshot(state);
+  const run = createRunner(state);
   run(5000, idle);
+  for (const id of [1, 13]) {
+    expect(state.players[id].x).toBeGreaterThan(start.players[id].x);
+    expect(state.players[id].y).toBeLessThan(start.players[id].y);
+  }
   const settled = snapshot(state);
   run(1000, idle);
+  expect(state.ball.ownerId).toBe(20);
   for (const p of state.players) {
+    if (p.id === state.controlledId) continue;
     expect(p.moving).toBe(false);
     expect(p.x).toBe(settled.players[p.id].x);
     expect(p.y).toBe(settled.players[p.id].y);
@@ -140,9 +176,12 @@ test('cancel suppresses repeat encounters until separation and allows new defend
   run(17, idle);
   expect(state.encounter?.defenderIds).toEqual([12, 13, 14]);
   finishEncounter(state, null);
-  run(2000, idle);
+  // The nearest defender keeps pressing, so the carrier must run clear to separate.
+  run(2000, left);
+  expect(state.encounter).toBeNull();
   expect(state.engaged.size).toBe(0);
-  Object.assign(state.players[12], { x: 51, y: 34 });
+  const carrier = state.players[state.controlledId];
+  Object.assign(state.players[12], { x: carrier.x - 1.5, y: carrier.y });
   run(17, idle);
   expect(state.encounter?.defenderIds).toEqual([12]);
 });

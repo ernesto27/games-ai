@@ -12,7 +12,8 @@ stadium or `/?scene=player` for the [Phase 3](PLAN.md#phase-3--player-artwork-an
 player. Run and Stop apply only to the environment preview. Both player previews
 start at rest and run toward the camera when the controlled marker moves. Arrow keys and WASD move the highlighted
 marker on the map. The ball follows its owner. The match clock and energy meter update live.
-Both formations shift with the ball. The scoreboard reveals goals when playback ends.
+Without input the carrier stands still while rivals close in and teammates push up.
+The scoreboard reveals goals when playback ends.
 
 | File | Responsibility |
 | --- | --- |
@@ -190,10 +191,17 @@ belong to the simulation. The map offsets the ball icon for readability.
 
 Coordinates are metres from the top left. Positive x moves right and positive y
 moves down. The 22 players have stable array IDs, team membership and positions.
-Each player has a 4-3-3 starting position. In player mode, after ball updates, off-ball players
-outside keyboard control move up to 4 m/s toward their starting positions shifted
-by the ball’s displacement from midfield. Keepers shift less. Automated movement
-pauses for loose balls. Movement events and energy apply to keyboard control.
+Each player has a 4-3-3 starting position. In player mode the controlled player
+moves only with keyboard input. While he has the ball, everyone else follows
+`positionTeams` from [ai.js](src/ai.js), the same targets AI matches use: his
+teammates push forward, the nearest fresh rival closes him down and rival defenders
+mark his forwards. Practice positioning presses at 4 m/s instead of 8, so a rival
+reaches a carrier who stands still within a few seconds, as in Captain Tsubasa 2,
+but the 9 m/s carrier can run away. `moveOthers` in [simulation.js](src/simulation.js)
+applies these targets each tick. When a rival holds the ball, off-ball players instead
+move up to 4 m/s toward their starting positions shifted by the ball’s displacement
+from midfield. Keepers shift less. Automated movement pauses for loose balls.
+Movement events and energy apply to keyboard control.
 
 The SVG uses one unit per metre. `drawFormation` builds the numbered markers once
 and returns a frame update that moves them in place. Debug draws dashed lines

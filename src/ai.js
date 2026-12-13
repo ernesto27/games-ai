@@ -64,7 +64,11 @@ function direction(player) {
   return player.team === 'home' ? 1 : -1;
 }
 
-/** @param {Match} match @param {AI} ai @param {Player} player */
+/** Settings positioning needs. Practice play passes its own: no match length and a
+ * slower press, so the player can still run away from a closing defender.
+ * @typedef {Pick<AI,'difficulty'|'fullTime'> & {pressSpeed?:number}} Positioning */
+
+/** @param {Match} match @param {Positioning} ai @param {Player} player */
 function tactics(match, ai, player) {
   const margin = (match.home.score - match.away.score) * direction(player);
   if (match.tick < (ai.fullTime * 2) / 3 || margin === 0) return 'balanced';
@@ -77,8 +81,11 @@ function nearest(players, point) {
 }
 
 /** Recompute assignments together so teammates do not all chase the ball.
- * @param {Match} match @param {AI} ai */
-function positionTeams(match, ai) {
+ * Returns a movement target and speed in m/s for every player, indexed by id.
+ * @param {Match} match @param {Positioning} ai */
+export function positionTeams(match, ai) {
+  /** @type {{x:number,y:number,speed:number}[]} */
+  const targets = [];
   const { players, ball } = match;
   const owner = ball.ownerId === null ? null : players[ball.ownerId];
   for (const team of ['home', 'away']) {
@@ -130,7 +137,7 @@ function positionTeams(match, ai) {
       ) {
         x = ball.x;
         y = ball.y;
-        speed = 8;
+        speed = ai.pressSpeed ?? 8;
       } else if (!attacking && p.role === 'defender') {
         const mark = nearest(unmarked, { x, y });
         if (distance(mark, { x, y }) < 17) {
@@ -140,13 +147,14 @@ function positionTeams(match, ai) {
         }
       }
       // Tired players walk back into shape and recover instead of sprinting.
-      ai.targets[p.id] = {
+      targets[p.id] = {
         x: Math.max(1, Math.min(pitch.width - 1, x)),
         y: Math.max(2, Math.min(pitch.height - 2, y)),
         speed: tired ? 2 : speed,
       };
     }
   }
+  return targets;
 }
 
 /** @param {Match} match @param {AI} ai @param {Player} carrier */
@@ -221,5 +229,6 @@ export function planPlay(match, ai) {
       ai.nextDecision = match.tick + Math.max(ai.hz, delay);
     }
   }
-  if (changed || match.tick % 12 === 0 || ownerId !== match.ball.ownerId) positionTeams(match, ai);
+  if (changed || match.tick % 12 === 0 || ownerId !== match.ball.ownerId)
+    ai.targets = positionTeams(match, ai);
 }

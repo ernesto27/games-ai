@@ -1,5 +1,5 @@
 import { roster } from './roster.js';
-import { createAI, planPlay, clockScale } from './ai.js';
+import { createAI, planPlay, clockScale, positionTeams } from './ai.js';
 import { advanceStop, afterPlay } from './competition.js';
 import { giveBall } from './actions.js';
 import { checkEncounter } from './encounters.js';
@@ -9,6 +9,10 @@ export const ticksPerSecond = 60;
 const mapSpeed = 9;
 const touchTicks = ticksPerSecond / 3;
 const openingPlayerId = 9;
+// Practice play has no match length, so positioning keeps the balanced tactic throughout.
+// Defenders close in at a jog, well below the 9 m/s map speed.
+/** @type {import('./ai.js').Positioning} */
+const practicePositioning = { difficulty: 'normal', fullTime: Infinity, pressSpeed: 4 };
 
 /** @typedef {{x:number,y:number}} Vector */
 /** @typedef {ReturnType<typeof createMatch>} Match */
@@ -156,6 +160,23 @@ function approach(player, x, y, maxStep) {
   }
 }
 
+/** While the controlled player has the ball, everyone else follows the AI match
+ * positioning, so rivals press him and teammates make runs even when he stands still.
+ * The controlled player moves only with input.
+ * @param {Match} match */
+function moveOthers(match) {
+  if (match.ball.ownerId !== match.controlledId) {
+    shiftFormations(match);
+    return;
+  }
+  const targets = positionTeams(match, practicePositioning);
+  for (const player of match.players) {
+    if (player.id === match.controlledId) continue;
+    const target = targets[player.id];
+    approach(player, target.x, target.y, target.speed / ticksPerSecond);
+  }
+}
+
 /** @param {Match} match */
 function shiftFormations({ players, ball, controlledId }) {
   // Shift each line as a unit. Keep the keepers close to the goalmouth.
@@ -230,7 +251,7 @@ function step(match, input, events) {
   // The pass already paid for the receiving touch.
   if (match.touchStartTick === null) updateEnergy(player, moving, tick, events);
   updateBall(match, events);
-  shiftFormations(match);
+  moveOthers(match);
   checkEncounter(match, false);
 }
 

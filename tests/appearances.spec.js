@@ -152,6 +152,12 @@ for (const number of [7, 9])
     await expect(page.locator('#number')).toHaveText(String(number));
     // Let the first touch and deceleration finish before checking the standing pose.
     await page.waitForTimeout(1100);
+    // A rival who closes in pauses the preview; dismiss each challenge to watch him idle.
+    const menu = page.getByRole('dialog');
+    for (let i = 0; i < 3 && (await menu.isVisible()); i++) {
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(300);
+    }
     const canvas = page.locator('#game canvas');
     const pose = () =>
       canvas.evaluate((/** @type {HTMLCanvasElement} */ el) => {
