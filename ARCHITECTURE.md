@@ -128,12 +128,18 @@ gives outfield players the royal blue shirt with `band: true`. The shirt rendere
 gold back number above the band. Each kit's `fold` sets its cel-shading tone. The
 keeper keeps the amber shirt with a diagonal sash.
 
-BOC #10 has a [Riquelme portrait](public/players/boca/riquelme/portrait.png). The sheet
-and the paused encounter use this illustration. On the pitch, he wears a
-[head sprite](public/players/boca/riquelme/head.png) cut from that portrait. When he is
-side-on, such as in his slide tackle, he switches to a [side view](public/players/boca/riquelme/turn.png)
-drawn in the same colours. `commandMenu.js`
-faces the first defender in the encounter and lists every defender's number.
+BOC #10 has a [Riquelme portrait](public/players/boca/riquelme/portrait.png) for the
+sheet and paused encounters. His [front](public/players/boca/riquelme/run-front.webp)
+and [side](public/players/boca/riquelme/run-side.webp) runner sheets cover standing,
+running and receiving. His strips show a [pass](public/players/boca/riquelme/pass-ground.webp),
+[dribble duel](public/players/boca/riquelme/dribble.webp), and [shot](public/players/boca/riquelme/shoot.webp).
+`appearance` shares these sheets across Boca's roster. Names, portraits and roles
+still come from each player, while the shared drawings show Riquelme's kit and #10.
+Keeper throws and saves use their own render paths.
+The [front](public/players/boca/riquelme/head.png) and [turned](public/players/boca/riquelme/turn.png)
+head sprites cover portraits and joint-based actions such as a slide tackle.
+Use `/sheet.html?kit=river&player=BOC-10&motion=1` to inspect the poses. In River practice,
+give any Boca player the ball from Debug to see the shared running artwork.
 
 The sheet reads each optional `concept` from [roster.js](src/roster.js).
 Use **Inspect motion** on a portrait to open the animated sheet, for example
@@ -184,15 +190,24 @@ Test the artwork with the frame slider and Stop on the motion sheet. The opening
 in River practice gives Salas the ball. Press Space during the pass to skip to his first touch.
 
 The `river97` setting selects the reference shirt and sleeve length independently
-of the captain's armband. It has no effect on match speed. River #9 has a static
+of the captain's armband. It has no effect on match speed. River #9 has a
 [Francescoli concept](public/players/river/francescoli/portrait.png) at
-`/sheet.html?kit=river&player=RIV-9`. Only the sheet uses this illustration.
-The optional `menu` entry in [roster.js](src/roster.js) supplies a static
-[avatar](public/players/river/francescoli/avatar.png) during pass selection and a
-[portrait](public/players/river/francescoli/menu.png) in the paused command menu.
-In practice, #9 uses [front](public/players/river/francescoli/head.png) and
-[turned](public/players/river/francescoli/turn.png) head sprites. The turned sprite is reserved for angled views. For custom portraits,
-`preview.js` passes elapsed time to `gait.js` for breathing. Head height follows the running stride independently of breathing.
+`/sheet.html?kit=river&player=RIV-9`. His [avatar](public/players/river/francescoli/avatar.png)
+and [command portrait](public/players/river/francescoli/menu.png) appear when choosing a play.
+In practice, #9 uses [front](public/players/river/francescoli/run-front.webp) and
+[side](public/players/river/francescoli/run-side.webp) runner sheets for standing,
+running and first touch. Each is a 2048 × 1024 atlas with eight 512 × 512 cells.
+His full-body action strips show a [pass](public/players/river/francescoli/pass-ground.webp),
+a [dribble duel](public/players/river/francescoli/dribble.webp), and a
+[shot](public/players/river/francescoli/shoot.webp). The side-view dribble plays
+during the duel; the live view and the run after the duel use the front running sheet.
+`appearance` shares these running and action sheets with River players except
+Salas and Burgos. The shared drawings show Francescoli's face, number and River kit.
+Names, portraits, and match state still come from each player's own profile.
+The [front](public/players/river/francescoli/head.png) and
+[turned](public/players/river/francescoli/turn.png) heads cover portraits and other views.
+For custom portraits, `preview.js` passes elapsed time to `gait.js` for breathing.
+Head height follows the running stride independently of breathing.
 The stadium draws the player and ball 8% larger, with a slight vertical adjustment at speed to keep the ball shadow in view. The knees bend with the hips while both boots stay planted.
 The pose fades into the running stride without changing match speed or possession.
 The captain wears an armband and the reference shirt design. The stadium link starts a new

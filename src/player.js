@@ -271,8 +271,10 @@ export function drawPlayer(ctx, angle, pose, expression, kit, ball, gesture = {}
   const ground = ball && project(ball.side, 0, ball.lead);
   if (ball && ground && ground.y < 0) drawBall(ctx, ball, angle, ground.x, ground.y, ground.scale);
 
-  const strip = gesture.motion && kit.animations[gesture.motion];
-  if (strip) {
+  // The shared pass strip is a foot kick. Keeper throws use the arm pose below.
+  const strip =
+    gesture.throwProgress === undefined && gesture.motion && kit.animations[gesture.motion];
+  if (strip && (strip.view !== 'side' || Math.abs(cos) < 0.1)) {
     const { image, frames } = strip;
     const frame = Math.min(frames - 1, Math.floor((gesture.progress ?? 0) * frames));
     const width = image.naturalWidth / frames;

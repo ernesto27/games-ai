@@ -39,13 +39,15 @@ const side = [
 // Contact, loading, support, push-off, knee lift and reach, then the other leg.
 const frontStride = [3, 8, 1, 12, 6, 10, 7, 11, 5, 9, 2, 13];
 const sideStride = [5, 9, 1, 7, 2, 8, 5, 6, 3, 10, 4, 11];
+// The compact sheets place the two contacts half a stride apart and reuse the passing pose.
+const compactStride = [1, 2, 3, 4, 5, 6, 7, 4];
 
 /** Choose the landing, passing or knee-up drawing for each half-stride.
  * @param {number} phase @param {number} swing @param {boolean} profile */
-export function runnerCell(phase, swing, profile) {
+export function runnerCell(phase, swing, profile, compact = false) {
   if (swing < 0.12) return 0;
-  if (swing < 0.36 && !profile) return 4;
-  const frames = profile ? sideStride : frontStride;
+  if (swing < 0.36 && !profile) return compact ? 2 : 4;
+  const frames = compact ? compactStride : profile ? sideStride : frontStride;
   // Centre the two sheet samples inside each hold so rounding a distance
   // to either side of the contact phase cannot select the preceding pose.
   const cycle = (phase + 1 - touchPhase + 0.25 / frames.length) % 1;
@@ -61,14 +63,14 @@ export function drawRunner(ctx, images, angle, pose, lift) {
   const profile = Math.abs(Math.cos(angle)) < 0.1;
   if (!profile && Math.cos(angle) < 0.9) return false;
 
-  const index = runnerCell(pose.phase, pose.swing, profile);
-  const [hipX, sole, crown] = (profile ? side : front)[index];
+  const compact = !images.steps;
+  const index = runnerCell(pose.phase, pose.swing, profile, compact);
+  const [hipX, sole, crown] = compact ? [256, 496, 16] : (profile ? side : front)[index];
   const baseCount = profile ? 6 : 8;
-  const steps = index >= baseCount;
+  const steps = images.steps && index >= baseCount ? images.steps : undefined;
   const view = profile ? 'side' : 'front';
-  const intermediate = profile ? 'sideSteps' : 'frontSteps';
-  const image = images[steps ? intermediate : view];
-  const width = profile || steps ? 512 : 384;
+  const image = (steps ?? images)[view];
+  const width = compact || profile || steps ? 512 : 384;
   const cell = steps ? index - baseCount : index;
   const x = (cell * width) % image.naturalWidth;
   const y = Math.floor((cell * width) / image.naturalWidth) * 512;

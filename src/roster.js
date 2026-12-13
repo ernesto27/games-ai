@@ -1,6 +1,6 @@
 /** @typedef {'idle'|'run'|'dribble'|'pass'|'shoot'|'receive'|'tackle'|'block'|'save'|'celebrate'} Motion */
-/** @typedef {{src:string, frames:number, frameStarts?:number[]}} Strip */
-/** @template T @typedef {{front:T, side:T, frontSteps:T, sideSteps:T}} RunnerSheets */
+/** @typedef {{src:string, frames:number, frameStarts?:number[], view?:'side'}} Strip */
+/** @template T @typedef {{front:T, side:T, steps?:{front:T,side:T}}} RunnerSheets */
 /** @typedef {{runner?:RunnerSheets<string>,name?:string, concept?:{name:string,src:string,teamLabel?:string}, captain?:boolean, river97?:'short'|'long'|'keeper', menu?:{avatar:string,portrait:string}, portrait?:'luna'|'rivera'|{src:string,turn?:string}, strideMetres?:number, animations?:Partial<Record<Motion,Strip>>}} Profile */
 
 // Team code, then shirt number. Omitted actions use the joint-based renderer.
@@ -31,8 +31,10 @@ export const roster = {
       runner: {
         front: '/players/river/salas/run-front.png',
         side: '/players/river/salas/run-side.png',
-        frontSteps: '/players/river/salas/step-front.png',
-        sideSteps: '/players/river/salas/step-side.png',
+        steps: {
+          front: '/players/river/salas/step-front.png',
+          side: '/players/river/salas/step-side.png',
+        },
       },
       river97: 'short',
       strideMetres: 4.4,
@@ -46,6 +48,19 @@ export const roster = {
     8: { portrait: 'rivera', strideMetres: 3.45 },
     9: {
       name: 'Francescoli',
+      runner: {
+        front: '/players/river/francescoli/run-front.webp',
+        side: '/players/river/francescoli/run-side.webp',
+      },
+      animations: {
+        pass: { src: '/players/river/francescoli/pass-ground.webp', frames: 6 },
+        dribble: { src: '/players/river/francescoli/dribble.webp', frames: 6, view: 'side' },
+        shoot: {
+          src: '/players/river/francescoli/shoot.webp',
+          frames: 6,
+          frameStarts: [0, 0.15, 0.27, 0.36, 0.47, 0.72],
+        },
+      },
       concept: { name: 'Enzo Francescoli', src: '/players/river/francescoli/portrait.png' },
       captain: true,
       river97: 'long',
@@ -86,6 +101,19 @@ export const roster = {
     9: { name: 'Palermo' },
     10: {
       name: 'Riquelme',
+      runner: {
+        front: '/players/boca/riquelme/run-front.webp',
+        side: '/players/boca/riquelme/run-side.webp',
+      },
+      animations: {
+        pass: { src: '/players/boca/riquelme/pass-ground.webp', frames: 6 },
+        dribble: { src: '/players/boca/riquelme/dribble.webp', frames: 6, view: 'side' },
+        shoot: {
+          src: '/players/boca/riquelme/shoot.webp',
+          frames: 6,
+          frameStarts: [0, 0.15, 0.27, 0.36, 0.47, 0.72],
+        },
+      },
       concept: {
         name: 'Juan Román Riquelme',
         teamLabel: 'Boca Juniors 2000',

@@ -30,6 +30,15 @@ test('equal numbers on opposing teams have independent portraits and uniforms', 
   expect(players[20]).toMatchObject({
     team: 'BOC',
     player: { number: 10, name: 'Riquelme' },
+    runner: {
+      front: '/players/boca/riquelme/run-front.webp',
+      side: '/players/boca/riquelme/run-side.webp',
+    },
+    animations: {
+      pass: { src: '/players/boca/riquelme/pass-ground.webp' },
+      dribble: { src: '/players/boca/riquelme/dribble.webp', view: 'side' },
+      shoot: { src: '/players/boca/riquelme/shoot.webp' },
+    },
     portrait: {
       src: '/players/boca/riquelme/head.png',
       turn: '/players/boca/riquelme/turn.png',
@@ -69,7 +78,6 @@ test('equal numbers on opposing teams have independent portraits and uniforms', 
   expect(players[17]).toMatchObject({ team: 'BOC', player: { number: 7 }, portrait: 'rivera' });
   expect(players[5]).toMatchObject({
     portrait: 'luna',
-    animations: {},
     strideMetres: kit.strideMetres,
   });
   expect(players[7].shirt).toBe(kit.shirt);
@@ -77,6 +85,36 @@ test('equal numbers on opposing teams have independent portraits and uniforms', 
   await expect(loadAppearances([{ ...players[0], strideMetres: 0 }])).rejects.toThrow(
     'Invalid stride',
   );
+});
+
+test('River and Boca use their own shared sprites, with exceptions for Salas and Burgos', () => {
+  const river = createMatch(initial);
+  const francescoli = appearance(kit, river, river.players[8]);
+  const riquelme = appearance(kit, river, river.players[20]);
+  const burgos = appearance(kit, river, river.players[0]);
+  const salas = appearance(kit, river, river.players[6]);
+  expect(burgos.runner).toBeUndefined();
+  expect(burgos.animations).toEqual({});
+  expect(salas.runner?.front).toBe('/players/river/salas/run-front.png');
+  expect(salas.animations.pass?.src).toBe('/players/river/salas/pass-ground.png');
+  expect(salas.animations.dribble).toBeUndefined();
+
+  const bayKit = selectKit('');
+  const bay = createMatch({ ...preview, player: bayKit.player });
+  for (const { uniform, match } of [
+    { uniform: kit, match: river },
+    { uniform: bayKit, match: bay },
+  ]) {
+    for (const player of match.players) {
+      const design = appearance(uniform, match, player);
+      if (design.team === 'RIV' && (player.number === 1 || player.number === 7)) continue;
+      const shared =
+        design.team === 'BOC' ? riquelme : design.team === 'RIV' ? francescoli : undefined;
+      expect(design.runner).toEqual(shared?.runner);
+      expect(design.animations).toEqual(shared?.animations ?? {});
+      expect(design.player).toEqual({ number: player.number, name: player.name });
+    }
+  }
 });
 
 test('the passer keeps the kick and the receiver gets the last clip and control', () => {

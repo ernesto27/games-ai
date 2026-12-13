@@ -124,6 +124,26 @@ test('River #9 has distinct static portraits for targeting and commands', async 
   await expect(page.locator('#attack img')).toHaveJSProperty('naturalWidth', 1254);
 });
 
+test('Francescoli receives with both running sheets and uses his own shot strip', async ({
+  page,
+}) => {
+  await observeDraws(page, '/francescoli/');
+  await page.goto('/?scene=player&kit=river');
+  await skipKickoff(page, 'RIV');
+  await passTo(page, 9);
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#playback')).toBeVisible();
+  await expect(page.locator('#playback')).toBeHidden({ timeout: 10000 });
+  await expect(page.locator('#name')).toHaveText('Francescoli');
+  await expect(page.locator('html')).toHaveAttribute(
+    'data-drawn',
+    /run-side\.webp,run-front\.webp/,
+  );
+  await page.keyboard.press('c');
+  await page.getByRole('button', { name: /Shoot/ }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-drawn', /shoot\.webp/);
+});
+
 for (const number of [7, 9])
   test(`River #${number} stays animated over the ball after the receiving touch`, async ({
     page,
@@ -242,6 +262,30 @@ test('Riquelme appears on the rival sheet and only in encounters with BOC #10', 
   await expect(dialog).toBeVisible();
   await expect(page.locator('#rival-art img')).toHaveCount(0);
   await expect(page.locator('#rival-name')).toBeEmpty();
+});
+
+test('Riquelme has his own motion sheet and runs with Boca possession', async ({ page }) => {
+  await observeDraws(page, '/boca/riquelme/');
+  await page.goto('/sheet.html?kit=river&player=BOC-10&motion=1');
+  await expect(page.locator('#play')).toBeVisible();
+  for (const [action, file] of [
+    ['pass', 'pass-ground.webp'],
+    ['dribble', 'dribble.webp'],
+    ['shoot', 'shoot.webp'],
+  ]) {
+    await page.locator('#sequence').selectOption(action);
+    await expect(page.locator('html')).toHaveAttribute(
+      'data-drawn',
+      new RegExp(file.replace('.', '\\.')),
+    );
+  }
+
+  await page.goto('/?scene=player&kit=river');
+  await skipKickoff(page, 'RIV');
+  await page.getByRole('button', { name: 'Debug' }).click();
+  await page.getByRole('combobox', { name: 'Give ball to' }).selectOption({ label: 'BOC #10' });
+  await expect(page.locator('#name')).toHaveText('Riquelme');
+  await expect(page.locator('html')).toHaveAttribute('data-drawn', /run-front\.webp/);
 });
 
 test('River #1 cannot receive a pass and chooses a throw or kick after collection', async ({

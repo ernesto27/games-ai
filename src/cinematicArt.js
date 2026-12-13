@@ -202,7 +202,8 @@ function carry(ctx, kit, seconds, scale, angle) {
   const metres = seconds * topSpeed;
   const pose = gait((touchPhase + metres / kit.strideMetres) % 1, topSpeed, seconds);
   // Keep the camera's lateral move while using the same front view as live play.
-  const facing = kit.runner && !kit.animations.dribble ? 0 : angle;
+  const dribbleStrip = kit.animations.dribble;
+  const facing = kit.runner && (!dribbleStrip || dribbleStrip.view === 'side') ? 0 : angle;
   ctx.save();
   ctx.translate(640 + 140 * angle, 516);
   ctx.scale(scale, scale);
@@ -246,7 +247,8 @@ function duel(ctx, kit, rival, frame, sky) {
   const lost = frame.lastDuel && frame.outcome === 'Tackled';
   const loose = frame.lastDuel && frame.outcome === 'Loose ball';
   const clear = !lost && !loose;
-  const jump = clear ? Math.sin(Math.PI * clamp((u + exit - 0.73) / 1.04)) : 0;
+  const grounded = kit.animations.dribble?.view === 'side';
+  const jump = clear && !grounded ? Math.sin(Math.PI * clamp((u + exit - 0.73) / 1.04)) : 0;
   const x = 195 + 307 * u + (clear ? 455 : 62) * exit;
   const opponentX = 1130 - 300 * u - 440 * exit;
   const slide = ease((u - 0.26) / 0.74);
@@ -280,7 +282,7 @@ function duel(ctx, kit, rival, frame, sky) {
 
   const runner = {
     motion: /** @type {const} */ ('dribble'),
-    progress: t,
+    progress: grounded ? (t - 0.3) / 0.7 : t,
     jump: jump * 120,
     tilt: clear ? 0.08 * exit : -0.46 * ease(exit),
   };

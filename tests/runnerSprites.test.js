@@ -28,3 +28,12 @@ test('the runner plants both boots at rest and holds each drawing for two sheet 
     expect(runnerCell(1, 1, profile)).toBe(runnerCell(0, 1, profile));
   }
 });
+
+test('the two-sheet runner lands on each contact pose before looping', () => {
+  for (const profile of [true, false]) {
+    expect(runnerCell(touchPhase, 0, profile, true)).toBe(0);
+    expect(runnerCell(touchPhase, 1, profile, true)).toBe(1);
+    expect(runnerCell((touchPhase + 0.5) % 1, 1, profile, true)).toBe(5);
+    expect(runnerCell(touchPhase + 1, 1, profile, true)).toBe(1);
+  }
+});
