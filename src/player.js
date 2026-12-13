@@ -1,3 +1,4 @@
+import { drawRunner } from './runnerSprites.js';
 import { runningStance } from './gait.js';
 /** @typedef {import('./appearances.js').Appearance} Kit */
 import { drawBall } from './ball.js';
@@ -260,8 +261,8 @@ export function drawPlayer(ctx, angle, pose, expression, kit, ball, gesture = {}
       scale: 1 + depth / 1100,
     };
   }
+  const air = Math.min(...legs.map((l) => l.ankle.y)) - 18;
   if (!gesture.airborne) {
-    const air = Math.min(...legs.map((l) => l.ankle.y)) - 18;
     ctx.fillStyle = `rgba(11,33,41,${0.48 - air / 240})`;
     ctx.beginPath();
     ctx.ellipse(16, 0, 104 - air * 0.38, 15 - air * 0.05, 0, 0, Math.PI * 2);
@@ -291,6 +292,15 @@ export function drawPlayer(ctx, angle, pose, expression, kit, ball, gesture = {}
       500,
     );
     return finish();
+  }
+  if (
+    kit.runner &&
+    (gesture.motion === 'run' ||
+      gesture.motion === 'idle' ||
+      gesture.motion === 'dribble' ||
+      gesture.motion === 'receive')
+  ) {
+    if (drawRunner(ctx, kit.runner, angle, pose, air)) return finish();
   }
   const parts = legs.map(({ side, knee, ankle, arm }) => {
     const spread = side * (42 * (1 - swing) + runningStance * swing);

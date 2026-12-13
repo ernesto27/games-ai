@@ -75,11 +75,15 @@ function look(ctx, passer, receiver, t) {
 
 /** @param {Context} ctx @param {Kit} kit @param {number} t */
 function kick(ctx, kit, t) {
-  // Lock the planted leg at mid-stride. Hold the striking pose for 76 ms on contact.
-  const plant = ease(t / 0.42);
+  const drawnKick = Boolean(kit.animations.pass);
+  const contact = drawnKick ? 0.5 : 0.56;
+  // The drawn support boot is already down in the second pose. The joint-based
+  // kick takes a longer step and holds contact for 76 ms before release.
+  const plant = ease(t / (drawnKick ? 0.17 : 0.42));
   const swing = ease((t - 0.32) / 0.24);
-  const follow = ease((t - 0.66) / 0.34);
-  const release = Math.max(0, (t - 0.66) / 0.34);
+  const releaseAt = drawnKick ? contact : 0.66;
+  const release = Math.max(0, (t - releaseAt) / (1 - releaseAt));
+  const follow = ease(release);
   const pose = gait(0.6, topSpeed, 0);
   const leg = pose.legs[0];
   // The boot sweeps low through the ball, then rises on the follow-through.
@@ -92,7 +96,7 @@ function kick(ctx, kit, t) {
   pose.legs[1].arm = -leg.arm;
   const x = 464 + 112 * plant;
   ctx.save();
-  const zoom = 1 + 0.17 * swing - 0.2 * follow;
+  const zoom = 1 + (drawnKick ? 0.07 : 0.17) * swing - (drawnKick ? 0.07 : 0.2) * follow;
   ctx.translate(713, 460);
   ctx.scale(zoom, zoom);
   ctx.translate(-713, -460);
@@ -100,7 +104,7 @@ function kick(ctx, kit, t) {
   ctx.translate(x, 510);
   drawPlayer(ctx, 1.16, pose, 'Focused', kit, undefined, { motion: 'pass', progress: t });
   ctx.restore();
-  if (t >= 0.56) {
+  if (!drawnKick && t >= contact) {
     ctx.save();
     ctx.globalAlpha = 1 - ease((t - 0.65) / 0.22);
     rush(ctx, 695, 474, t);
@@ -118,7 +122,7 @@ function kick(ctx, kit, t) {
   }
   drawBall(
     ctx,
-    { lead: 0, side: 0, lift: release * 280, roll: plant * 1.4 + release * 9 },
+    { lead: 0, side: 0, lift: release * (drawnKick ? 60 : 280), roll: plant * 1.4 + release * 9 },
     Math.PI / 2,
     725 + release * 700,
     510,
@@ -174,8 +178,9 @@ function flight(ctx, { sky, cloud }, t, metres) {
 function receive(ctx, kit, t) {
   // Turn into the live camera as the leading boot comes forward.
   const turn = ease((t - 0.44) / 0.56);
-  const angle = -1.15 * (1 - turn);
-  const phase = (touchPhase + 2 - (1 - t) * 1.35) % 1;
+  // Keep the 560 ms approach on the two drawn views, ending one stride at contact.
+  const angle = kit.runner ? (turn < 0.5 ? -Math.PI / 2 : 0) : -1.15 * (1 - turn);
+  const phase = (touchPhase + 2 - (1 - t) * (kit.runner ? 1 : 1.35)) % 1;
   const pose = gait(phase, topSpeed, 0);
   ctx.save();
   ctx.translate(1070 - 430 * t, 505 + 29 * turn);

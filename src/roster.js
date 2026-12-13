@@ -1,6 +1,7 @@
 /** @typedef {'idle'|'run'|'dribble'|'pass'|'shoot'|'receive'|'tackle'|'block'|'save'|'celebrate'} Motion */
-/** @typedef {{src:string, frames:number}} Strip */
-/** @typedef {{name?:string, concept?:{name:string,src:string,teamLabel?:string}, captain?:boolean, river97?:'short'|'long'|'keeper', menu?:{avatar:string,portrait:string}, portrait?:'luna'|'rivera'|{src:string,turn?:string}, strideMetres?:number, animations?:Partial<Record<Motion,Strip>>}} Profile */
+/** @typedef {{src:string, frames:number, frameStarts?:number[]}} Strip */
+/** @template T @typedef {{front:T, side:T, frontSteps:T, sideSteps:T}} RunnerSheets */
+/** @typedef {{runner?:RunnerSheets<string>,name?:string, concept?:{name:string,src:string,teamLabel?:string}, captain?:boolean, river97?:'short'|'long'|'keeper', menu?:{avatar:string,portrait:string}, portrait?:'luna'|'rivera'|{src:string,turn?:string}, strideMetres?:number, animations?:Partial<Record<Motion,Strip>>}} Profile */
 
 // Team code, then shirt number. Omitted actions use the joint-based renderer.
 /** @type {Record<string,Record<number,Profile>>} */
@@ -18,8 +19,23 @@ export const roster = {
     },
     7: {
       name: 'Salas',
+      animations: {
+        pass: { src: '/players/river/salas/pass-ground.png', frames: 6 },
+        shoot: {
+          src: '/players/river/salas/shoot-v2.png',
+          frames: 8,
+          // Run-up, plant, swing, contact, two follow-throughs, recovery and landing.
+          frameStarts: [0, 0.14, 0.24, 0.32, 0.38, 0.47, 0.62, 0.78],
+        },
+      },
+      runner: {
+        front: '/players/river/salas/run-front.png',
+        side: '/players/river/salas/run-side.png',
+        frontSteps: '/players/river/salas/step-front.png',
+        sideSteps: '/players/river/salas/step-side.png',
+      },
       river97: 'short',
-      strideMetres: 3.3,
+      strideMetres: 4.4,
       portrait: { src: '/players/river/salas/head.png', turn: '/players/river/salas/turn.png' },
       concept: { name: 'Marcelo Salas', src: '/players/river/salas/portrait.png' },
       menu: {

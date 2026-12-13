@@ -3,8 +3,8 @@ import { roster } from './roster.js';
 /** @typedef {import('./roster.js').Motion} Motion */
 /** @typedef {ReturnType<typeof import('./kits.js').selectKit>} Kit */
 /** @typedef {ReturnType<typeof import('./simulation.js').createMatch>} Match */
-/** @typedef {{image:HTMLImageElement, frames:number}} AnimationStrip */
-/** @typedef {Omit<Kit,'player'> & {player:{number:number,name:string},captain:boolean,river97?:import('./roster.js').Profile['river97'],portrait:'luna'|'rivera'|{front:HTMLImageElement,turn?:HTMLImageElement}, animations:Partial<Record<Motion,AnimationStrip>>}} Appearance */
+/** @typedef {{image:HTMLImageElement, frames:number, frameStarts?:number[]}} AnimationStrip */
+/** @typedef {Omit<Kit,'player'> & {runner?:import('./roster.js').RunnerSheets<HTMLImageElement>,player:{number:number,name:string},captain:boolean,river97?:import('./roster.js').Profile['river97'],portrait:'luna'|'rivera'|{front:HTMLImageElement,turn?:HTMLImageElement}, animations:Partial<Record<Motion,AnimationStrip>>}} Appearance */
 
 /** @param {Kit} kit @param {Match} match @param {Match['players'][number]} player */
 export function appearance(kit, match, player) {
@@ -31,6 +31,7 @@ export function appearance(kit, match, player) {
       ? { shirt: '#972982', fold: '#591349', shorts: '#842273', shadow: '#430e40' }
       : {}),
     team,
+    runner: profile?.runner,
     player: { number: player.number, name: player.name },
     river97: profile?.river97,
     captain: profile?.captain ?? false,
@@ -71,11 +72,21 @@ export async function loadAppearances(designs) {
         motions.map(async (motion) => {
           const strip = design.animations[motion];
           if (!strip) return;
-          const { src, frames } = strip;
+          const { src, frames, frameStarts } = strip;
           const img = await image(src);
           if (!Number.isInteger(frames) || frames < 1 || img.naturalWidth % frames !== 0)
             throw new Error('Invalid frame count for ' + src);
-          animations[motion] = { image: img, frames };
+          if (
+            frameStarts &&
+            (frameStarts.length !== frames ||
+              frameStarts[0] !== 0 ||
+              frameStarts.some(
+                (start, i) =>
+                  !Number.isFinite(start) || start >= 1 || (i > 0 && start <= frameStarts[i - 1]),
+              ))
+          )
+            throw new Error('Invalid frame timing for ' + src);
+          animations[motion] = { image: img, frames, frameStarts };
         }),
       );
       const portrait =
@@ -85,7 +96,21 @@ export async function loadAppearances(designs) {
               front: await image(design.portrait.src),
               turn: design.portrait.turn ? await image(design.portrait.turn) : undefined,
             };
-      return { ...design, portrait, animations };
+      let runner;
+      if (design.runner) {
+        const [front, side, frontSteps, sideSteps] = await Promise.all([
+          image(design.runner.front),
+          image(design.runner.side),
+          image(design.runner.frontSteps),
+          image(design.runner.sideSteps),
+        ]);
+        runner = { front, side, frontSteps, sideSteps };
+        for (const atlas of Object.values(runner)) {
+          if (atlas.naturalWidth !== 1536 || atlas.naturalHeight !== 1024)
+            throw new Error('Expected a 1536 × 1024 runner sheet for ' + atlas.src);
+        }
+      }
+      return { ...design, portrait, animations, runner };
     }),
   );
 }

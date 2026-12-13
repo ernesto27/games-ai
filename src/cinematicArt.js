@@ -201,10 +201,12 @@ function faceoff(ctx, kit, rival, t) {
 function carry(ctx, kit, seconds, scale, angle) {
   const metres = seconds * topSpeed;
   const pose = gait((touchPhase + metres / kit.strideMetres) % 1, topSpeed, seconds);
+  // Keep the camera's lateral move while using the same front view as live play.
+  const facing = kit.runner && !kit.animations.dribble ? 0 : angle;
   ctx.save();
   ctx.translate(640 + 140 * angle, 516);
   ctx.scale(scale, scale);
-  drawPlayer(ctx, angle, pose, 'Focused', kit, dribble(pose, metres), {
+  drawPlayer(ctx, facing, pose, 'Focused', kit, dribble(pose, metres), {
     motion: 'dribble',
     progress: pose.phase,
   });
@@ -329,20 +331,42 @@ function strike(ctx, kit, frame) {
     return;
   }
   const shot = frame.action === 'Shoot';
-  const release = clamp((t - 0.62) / 0.38);
-  const zoom = 1 + 0.25 * ease(t);
+  const drawnShot = shot ? kit.animations.shoot : undefined;
+  const frameStarts = drawnShot?.frameStarts;
+  const plantedAt = frameStarts?.[1] ?? (drawnShot ? 1 / drawnShot.frames : 0.64);
+  const contact = frameStarts?.[3] ?? (drawnShot ? 0.5 : 0.62);
+  const release = clamp((t - contact) / (frameStarts ? 0.5 : 1 - contact));
+  // drawPlayer expects equal-width cells, so point it at the center of the active cell.
+  const progress = frameStarts
+    ? (frameStarts.reduce((index, start, next) => (t >= start ? next : index), 0) + 0.5) /
+      frameStarts.length
+    : t;
+  const runUp = drawnShot ? 70 : 165;
+  const zoom = 1 + (drawnShot ? 0.12 : 0.25) * ease(t);
   ctx.save();
   ctx.translate(540, 460);
   ctx.scale(zoom, zoom);
   ctx.translate(-540, -460);
-  actor(ctx, kit, 295 + 165 * ease(t / 0.64), 508, side, 0.6, 0.94, {
+  actor(ctx, kit, 460 - runUp * (1 - ease(t / plantedAt)), 508, side, 0.6, 0.94, {
     motion: shot ? 'shoot' : 'pass',
-    progress: t,
+    progress,
     kick: clamp((t - 0.12) / 0.78),
-    tilt: -0.14 * ease(t),
+    tilt: drawnShot ? 0 : -0.14 * ease(t),
   });
-  impact(ctx, 590, 470, (t - 0.61) * 4);
-  football(ctx, 581 + release * 764, 475 - release * (shot ? 322 : 75), 1.1, t * 2 + release * 10);
+  const ballX = frameStarts ? 576 : 581;
+  impact(
+    ctx,
+    ballX + 9,
+    470,
+    frameStarts ? (t - contact) * 8 : (t - (drawnShot ? contact : 0.61)) * 4,
+  );
+  football(
+    ctx,
+    ballX + release * 764,
+    475 - release * (shot ? 322 : 75),
+    1.1,
+    frameStarts ? release * 16 : t * 2 + release * 10,
+  );
   ctx.restore();
 }
 
@@ -480,7 +504,7 @@ function drawAction(ctx, kits, frame, sky) {
       ctx.translate(870 - 90 * ease(t), 274);
       ctx.scale(3.4 + t, 3.4 + t);
       ctx.translate(0, 414);
-      drawPlayer(ctx, 0, gait(0, 0, 0), 'Focused', kit);
+      drawPlayer(ctx, 0, gait(0, 0, 0), 'Focused', kit, undefined, { motion: 'idle' });
       ctx.restore();
       ctx.fillStyle = gold;
       ctx.font = 'italic 800 46px "Barlow Condensed", sans-serif';

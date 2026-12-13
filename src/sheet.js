@@ -1,6 +1,6 @@
 import reference from '../generated_images/ortega-river-concept.png';
 import '@fontsource/barlow-condensed/latin-800-italic.css';
-import { directions, gait } from './gait.js';
+import { directions, gait, touchPhase } from './gait.js';
 import { dribble } from './dribble.js';
 import { topSpeed, advanceRun, stopSeconds } from './scroll.js';
 import { drawPlayer } from './player.js';
@@ -50,6 +50,7 @@ if (selector.selectedIndex < 0) selector.selectedIndex = match.controlledId;
 selector.onchange = () => {
   const url = new URL(location.href);
   url.searchParams.set('player', selector.value);
+  url.searchParams.delete('motion');
   location.assign(url);
 };
 const selected = designs[selector.selectedIndex];
@@ -69,11 +70,22 @@ if (base.river) {
   element('switch').textContent = 'Rivera';
 }
 async function display() {
-  if (!concept) {
-    const [kit] = await loadAppearances([selected]);
-    return show(kit);
+  const url = new URL(location.href);
+  const motion = url.searchParams.has('motion');
+  if (concept) {
+    const link = element('motion-link');
+    if (motion) url.searchParams.delete('motion');
+    else url.searchParams.set('motion', '1');
+    link.setAttribute('href', url.href);
+    link.textContent = motion ? 'View portrait' : 'Inspect motion';
+    link.hidden = false;
   }
-  element('motion-sheet').hidden = true;
+  if (!concept || motion) {
+    const [kit] = await loadAppearances([selected]);
+    show(kit);
+    element('motion-sheet').hidden = false;
+    return;
+  }
   const image = element('illustration');
   if (!(image instanceof HTMLImageElement)) throw new Error('Missing illustration');
   image.alt = `${concept.name} in the ${teamLabel} number ${selected.player.number} kit`;
@@ -101,19 +113,43 @@ function show(kit) {
     model.save();
     model.translate(174 + i * 324, 580);
     model.scale(1.1, 1.1);
-    drawPlayer(model, (i * Math.PI) / 2, gait(0, 0, 0), 'Focused', kit);
+    drawPlayer(model, (i * Math.PI) / 2, gait(0, 0, 0), 'Focused', kit, undefined, {
+      motion: 'idle',
+    });
     model.fillText(label, 0, 64);
     model.restore();
   }
-  expressions.forEach((label, i) => {
-    model.save();
-    model.translate(1200 + (i % 2) * 440, 162 + Math.floor(i / 2) * 330);
-    model.fillText(label, 0, 138);
-    model.scale(1.92, 1.92);
-    portrait(model, 0, label, kit.portrait);
-    model.restore();
-  });
-
+  if (typeof kit.portrait === 'string') {
+    expressions.forEach((label, i) => {
+      model.save();
+      model.translate(1200 + (i % 2) * 440, 162 + Math.floor(i / 2) * 330);
+      model.fillText(label, 0, 138);
+      model.scale(1.92, 1.92);
+      portrait(model, 0, label, kit.portrait);
+      model.restore();
+    });
+  } else {
+    // A supplied head has a single expression. Show the body at two stride extremes.
+    model.canvas.setAttribute('aria-label', 'Standing views, running stride and ball contact');
+    for (const [i, label] of ['Stride', 'Ball contact'].entries()) {
+      const phase = i === 0 ? 0.36 : touchPhase;
+      const pose = gait(phase, topSpeed, 0);
+      model.save();
+      model.translate(1190 + i * 430, 580);
+      model.fillText(label, 0, 82);
+      model.scale(1.15, 1.15);
+      drawPlayer(
+        model,
+        i === 0 ? Math.PI / 2 : 0,
+        pose,
+        'Focused',
+        kit,
+        i === 0 ? undefined : dribble(pose, phase * kit.strideMetres),
+        { motion: 'run', progress: phase },
+      );
+      model.restore();
+    }
+  }
   const cycle = context('cycle');
   const frame = element('frame');
   if (!(frame instanceof HTMLInputElement)) throw new Error('Missing frame slider');

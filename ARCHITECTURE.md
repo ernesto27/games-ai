@@ -43,6 +43,7 @@ The scoreboard reveals goals when playback ends.
 | [src/gait.js](src/gait.js) | Pure stride, joint positions, idle breathing and contact timing |
 | [src/dribble.js](src/dribble.js) | Ball position, rebound height and roll from gait and distance |
 | [src/ball.js](src/ball.js) | Football panel geometry, projected rotation, shading and ground shadow |
+| [src/runnerSprites.js](src/runnerSprites.js) | Selects a full-player sprite by stride phase and aligns the boots with the pitch |
 | [src/player.js](src/player.js) and [src/portrait.js](src/portrait.js) | Projected body, kit, shadow, hair and expressions |
 | [src/luna.js](src/luna.js) | Luna’s inked curls, headband, side and rear views and facial expressions |
 | [src/sheet.js](src/sheet.js) | Character references and frame inspection in [sheet.html](sheet.html) |
@@ -135,6 +136,9 @@ drawn in the same colours. `commandMenu.js`
 faces the first defender in the encounter and lists every defender's number.
 
 The sheet reads each optional `concept` from [roster.js](src/roster.js).
+Use **Inspect motion** on a portrait to open the animated sheet, for example
+`/sheet.html?kit=river&player=RIV-7&motion=1`. For single-expression portraits
+the sheet shows a side stride and front ball contact alongside the standing views.
 River #1 shows the [Burgos portrait](public/players/river/burgos/portrait.png)
 at `/sheet.html?kit=river&player=RIV-1`. His `river97: 'keeper'` profile selects
 purple colours in `appearance` and gloves and a sash-free shirt in `drawPlayer`.
@@ -149,9 +153,36 @@ command menu uses his [chest portrait](public/players/river/berti/menu.png).
 
 River #7 has a [Salas illustration](public/players/river/salas/portrait.png) at
 `/sheet.html?kit=river&player=RIV-7`, a [pass avatar](public/players/river/salas/avatar.png)
-and a [command portrait](public/players/river/salas/menu.png). On the pitch, Salas uses
-[front](public/players/river/salas/head.png) and [turned](public/players/river/salas/turn.png)
-head sprites, short sleeves, wrist tape and a 3.3 m visual stride.
+and a [command portrait](public/players/river/salas/menu.png). Salas uses a 4.4 m visual stride (550 ms at full speed).
+His `runner` entry points to [front](public/players/river/salas/run-front.png)
+and [side](public/players/river/salas/run-side.png) sheets with the head drawn into every pose.
+Each PNG is 1536 × 1024. The front uses four columns and two rows, the profile three columns
+and two rows. The [front](public/players/river/salas/head.png) and
+[turned](public/players/river/salas/turn.png) head images remain available for the joint-based views.
+[runnerSprites.js](src/runnerSprites.js) stores horizontal and vertical anchors in cell pixels.
+Each stride has 12 evenly spaced frames. The renderer alternates the original poses with
+[front](public/players/river/salas/step-front.png) and [side](public/players/river/salas/step-side.png)
+intermediate drawings, three columns by two rows per sheet. Each drawing spans two of
+the 24 sheet samples. The original landing frames still line up with the ball at samples
+10 and 22 (zero-based). Crown and ground anchors keep the player the same height
+across drawings. The profile reuses one
+landing pose and mirrors the sheet for leftward runs. Idle breathing moves the upper body
+while the head and shoes stay in place. The ball and ground shadow remain separate.
+Full action strips take priority. On an ordinary pass, [passArt.js](src/passArt.js)
+uses one stride from the side view to the front view so the receiving player stays
+in the same artwork through first touch. When Salas passes, `drawPlayer` uses his
+[six-frame pass strip](public/players/river/salas/pass-ground.png) for the plant,
+weight shift, swing, contact, follow-through and recovery step. The support boot
+is aligned across the plant and contact drawings. `passArt.js` starts the ball
+moving as the contact drawing appears. The match resolves possession before the clip plays.
+Salas also has an [eight-frame shooting strip](public/players/river/salas/shoot-v2.png).
+The strip's `frameStarts` gives each drawing its own hold time in the strike clip.
+`cinematicArt.js` holds the support boot in place between the plant and contact,
+then starts the ball moving as the fourth drawing appears.
+Uncovered angles and actions use the joint-based body.
+Test the artwork with the frame slider and Stop on the motion sheet. The opening pass
+in River practice gives Salas the ball. Press Space during the pass to skip to his first touch.
+
 The `river97` setting selects the reference shirt and sleeve length independently
 of the captain's armband. It has no effect on match speed. River #9 has a static
 [Francescoli concept](public/players/river/francescoli/portrait.png) at
@@ -555,6 +586,8 @@ For each duel, `cinematicArt.js` shows an approaching silhouette and cuts to
 a tilted side view. Only the last defender can stop the run. Unless the ball
 breaks loose, `director.js` ends on the winner's `carry` clip. That front view
 uses the live runner's stride and ball contact from `gait.js` and `dribble.js`.
+When the winner uses a running sheet, `cinematicArt.js` keeps the sprite and ball
+front-facing as the camera slides across to the live view.
 An unopposed dribble goes straight from the portrait to that run.
 
 The result stores the original carrier in `actorId`. The director copies each
