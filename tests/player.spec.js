@@ -237,6 +237,8 @@ test('contact freezes the entire preview until one command is confirmed', async 
   await expect(menu).toBeHidden();
   await expect(page.locator('#playback')).toBeVisible();
   await expect.poll(energy).toBe(before - 6);
+  // The full dribble with the faceoff lasts 5.355 seconds at normal speed.
+  await expect(page.locator('#playback')).toBeHidden({ timeout: 10000 });
   await expect(page.locator('#outcome')).toContainText('Beat tackle');
   await expect.poll(energy).toBeGreaterThan(before - 6);
   await expect(menu).toBeHidden();

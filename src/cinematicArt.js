@@ -1,9 +1,10 @@
+import { portrait } from './portrait.js';
 import { drawPass } from './passArt.js';
 import { drawBall } from './ball.js';
 import { drawPlayer } from './player.js';
-import { gait } from './gait.js';
+import { gait, touchPhase } from './gait.js';
 import { topSpeed } from './scroll.js';
-import { radius } from './dribble.js';
+import { dribble, radius } from './dribble.js';
 
 /** @typedef {CanvasRenderingContext2D} Context */
 /** @typedef {import('./appearances.js').Appearance} Kit */
@@ -116,51 +117,203 @@ function actor(ctx, kit, x, y, direction, phase, scale, movement) {
   ctx.restore();
 }
 
-/** @param {Context} ctx @param {Kit} kit @param {Kit} rival @param {Frame} frame */
-function duel(ctx, kit, rival, frame) {
+/** @param {Context} ctx @param {Kit} kit @param {Kit} rival @param {number} t */
+function faceoff(ctx, kit, rival, t) {
+  const split = new Path2D('M754 0L618 236L711 204L542 592');
+  const left = new Path2D(split);
+  left.lineTo(0, 592);
+  left.lineTo(0, 0);
+  left.closePath();
+  const right = new Path2D(split);
+  right.lineTo(1280, 592);
+  right.lineTo(1280, 0);
+  right.closePath();
+  ctx.save();
+  ctx.fillStyle = ink;
+  ctx.fillRect(0, 0, 1280, 592);
+  // The two panels rush together, then the camera pushes in on the eyes.
+  for (const [i, player] of [kit, rival].entries()) {
+    const sign = i ? -1 : 1;
+    const enter = ease((t - i * 0.09) / 0.24);
+    ctx.save();
+    ctx.clip(i ? right : left);
+    ctx.translate(i ? 956 : 324, 296);
+    ctx.rotate(-sign * 0.1);
+    ctx.translate(-sign * 580 * (1 - enter), 0);
+    const zoom = (typeof player.portrait === 'string' ? 11 : 9) + 2.8 * t;
+    ctx.scale(zoom, zoom);
+    ctx.translate(-sign * 6, -6);
+    portrait(ctx, sign * 0.37, 'Focused', player.portrait);
+    ctx.restore();
+
+    ctx.save();
+    ctx.clip(i ? right : left);
+    const shade = ctx.createLinearGradient(0, 48, 0, 544);
+    const color = i ? '#006bff' : '#ef2b0a';
+    shade.addColorStop(0, color);
+    shade.addColorStop(0.39, color + '00');
+    shade.addColorStop(0.62, color + '00');
+    shade.addColorStop(1, color);
+    ctx.fillStyle = shade;
+    ctx.fillRect(0, 0, 1280, 592);
+    ctx.restore();
+  }
+  // Black ink borders keep both expressions legible on narrow screens.
+  ctx.fillStyle = ink;
+  ctx.fill(new Path2D('M0 0H1280V124L640 54L0 124Z M0 467L640 540L1280 467V592H0Z'));
+  const strike = ease((t - 0.22) / 0.14);
+  ctx.lineJoin = 'miter';
+  ctx.lineWidth = 38;
+  ctx.strokeStyle = ink;
+  ctx.stroke(split);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 0, 1280, 592 * strike);
+  ctx.clip();
+  ctx.strokeStyle = gold;
+  ctx.lineWidth = 19;
+  ctx.stroke(split);
+  ctx.strokeStyle = '#fffff1';
+  ctx.lineWidth = 8;
+  ctx.stroke(split);
+  ctx.restore();
+
+  const flare = Math.sin(Math.PI * clamp((t - 0.3) / 0.62));
+  ctx.translate(649, 240);
+  ctx.globalAlpha = flare;
+  for (let i = 0; i < 46; i++) {
+    ctx.rotate(2.4);
+    const r = (80 + ((i * 73) % 520)) * (t - 0.3) * 2;
+    ctx.fillStyle = i % 3 ? '#fffce7' : gold;
+    ctx.beginPath();
+    ctx.moveTo(r, 0);
+    ctx.lineTo(r + 20, -4);
+    ctx.lineTo(r + 64 + (i % 5) * 14, 0);
+    ctx.lineTo(r + 19, 3);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+/** A front view keeps the ball on the same stride as the live runner.
+ * @param {Context} ctx @param {Kit} kit @param {number} seconds
+ * @param {number} scale @param {number} angle */
+function carry(ctx, kit, seconds, scale, angle) {
+  const metres = seconds * topSpeed;
+  const pose = gait((touchPhase + metres / kit.strideMetres) % 1, topSpeed, seconds);
+  ctx.save();
+  ctx.translate(640 + 140 * angle, 516);
+  ctx.scale(scale, scale);
+  drawPlayer(ctx, angle, pose, 'Focused', kit, dribble(pose, metres), {
+    motion: 'dribble',
+    progress: pose.phase,
+  });
+  ctx.restore();
+}
+
+/** @param {Context} ctx @param {Kit} kit @param {Kit} rival @param {Frame} frame
+ * @param {HTMLImageElement} sky */
+function duel(ctx, kit, rival, frame, sky) {
   const t = frame.progress;
-  const challenged = frame.outcome !== 'Kept possession';
-  const lost = frame.final && frame.outcome === 'Tackled';
-  const loose = frame.final && frame.outcome === 'Loose ball';
-  const through = clamp((t - 0.5) * 2);
-  const x = 190 + 740 * t - (lost || loose ? 380 * through : 0);
-  const opponentX = 1100 - 450 * t - 218 * through;
-  const leap = challenged && !lost && !loose ? Math.sin(Math.PI * clamp((t - 0.32) / 0.5)) : 0;
+  // Look past the challenger as the carrier sells a move to the left.
+  if (t < 0.3) {
+    const approach = t / 0.3;
+    ctx.save();
+    actor(ctx, rival, 1370 - 435 * ease(approach), 815, Math.PI + 0.48, approach, 1.42, {
+      motion: 'run',
+      progress: approach,
+    });
+    // Tint the completed silhouette once instead of filtering every limb and outline.
+    ctx.globalCompositeOperation = 'source-atop';
+    ctx.fillStyle = '#050a21ed';
+    ctx.fillRect(0, 0, 1280, 592);
+    ctx.restore();
+    carry(
+      ctx,
+      kit,
+      frame.motionSeconds,
+      0.73 + approach * 0.23,
+      -0.45 * Math.sin(Math.PI * approach),
+    );
+    return;
+  }
+
+  // Hold the meeting of the boots for a few frames before the players separate.
+  const u = clamp((t - 0.3) / 0.31);
+  const exit = clamp((t - 0.67) / 0.33);
+  const lost = frame.lastDuel && frame.outcome === 'Tackled';
+  const loose = frame.lastDuel && frame.outcome === 'Loose ball';
+  const clear = !lost && !loose;
+  const jump = clear ? Math.sin(Math.PI * clamp((u + exit - 0.73) / 1.04)) : 0;
+  const x = 195 + 307 * u + (clear ? 455 : 62) * exit;
+  const opponentX = 1130 - 300 * u - 440 * exit;
+  const slide = ease((u - 0.26) / 0.74);
+  const phase = touchPhase + u + exit;
+
+  ctx.save();
+  ctx.drawImage(sky, -200 * (u + exit), -86, 1700, 790);
+  ctx.translate(640, 390);
+  ctx.rotate(-0.12 + 0.06 * exit);
+  ctx.translate(-640, -390);
+  // Long strips of grass move behind the players as the camera tracks the run.
+  ctx.fillStyle = '#359347';
+  ctx.fillRect(-100, 298, 1500, 420);
+  for (let i = 0; i < 9; i++) {
+    const y = 298 + i * i * 5;
+    ctx.fillStyle = i % 2 ? '#66bd42' : '#46a63e';
+    ctx.fillRect(-100, y, 1500, 5 + 10 * i);
+  }
+  ctx.fillStyle = '#fcffe6';
+  ctx.fillRect(-100, 298, 1500, 5);
+  for (let i = 0; i < 38; i++) {
+    const y = 36 + ((i * 109) % 560);
+    const start = 1400 - ((i * 239 + (u + exit) * 820) % 1850);
+    ctx.fillStyle = y < 298 ? '#fffce5aa' : '#e8ff9899';
+    ctx.beginPath();
+    ctx.moveTo(start, y);
+    ctx.lineTo(start + 150 + (i % 6) * 66, y - 2);
+    ctx.lineTo(start + 80, y + 3);
+    ctx.fill();
+  }
+
+  const runner = {
+    motion: /** @type {const} */ ('dribble'),
+    progress: t,
+    jump: jump * 120,
+    tilt: clear ? 0.08 * exit : -0.46 * ease(exit),
+  };
   if (frame.technique) {
     ctx.save();
     for (let ghost = 3; ghost > 0; ghost--) {
       ctx.globalAlpha = 0.12 * (4 - ghost);
-      actor(ctx, kit, x - ghost * 60, 500, side, t * 2.5 - ghost * 0.06 + 1, 0.84, {
-        motion: 'dribble',
-        progress: t,
-        jump: leap * 100,
-      });
+      actor(ctx, kit, x - ghost * 60, 490, side, phase - ghost * 0.06, 0.82, runner);
     }
     ctx.restore();
   }
-  actor(ctx, kit, x, 500, side, t * 2.5, 0.84, {
-    motion: 'dribble',
+  actor(ctx, rival, opponentX, 509, -side, u + exit, 0.84, {
+    motion: 'tackle',
     progress: t,
-    jump: leap * 100,
-    tilt: lost ? -through * 0.45 : 0,
+    tilt: slide * 0.97,
+    slide,
+    jump: -slide * 143,
   });
-  if (challenged) {
-    const slide = ease((t - 0.18) / 0.35);
-    actor(ctx, rival, opponentX, 518, -side, t * 2.3, 0.83, {
-      motion: 'tackle',
-      progress: t,
-      tilt: slide * 0.97,
-      slide,
-      jump: -slide * 116,
-    });
-  }
-  const ballX = through === 0 || (!lost && !loose) ? x + 117 : 677 + (lost ? -465 : 430) * through;
-  const ballY =
-    483 -
-    85 * leap -
-    (loose ? 120 * Math.sin(through * Math.PI) : Math.abs(Math.sin(t * 5 * Math.PI)) * 9);
-  if (challenged) impact(ctx, 665, 440, (t - 0.46) * 6);
-  football(ctx, ballX, ballY, 1, 12 * t);
+
+  actor(ctx, kit, x, 490, side, phase, 0.82, runner);
+
+  const contactX = 666;
+  const ballX = contactX - 307 * (1 - u) + (lost ? -440 : loose ? 555 : 455) * exit;
+  const lift = jump * 182 + (loose ? 68 * Math.sin(exit * Math.PI) : 0);
+  const ground = 490 + (lost ? 19 * exit : 0);
+  impact(ctx, contactX, 457 - lift, (t - 0.61) / 0.16);
+  drawBall(
+    ctx,
+    { lead: 0, side: 0, lift, roll: (ballX - contactX) / radius },
+    side,
+    ballX,
+    ground,
+    1,
+  );
+  ctx.restore();
 }
 
 /** @param {Context} ctx @param {Kit} kit @param {Frame} frame */
@@ -295,7 +448,7 @@ export function drawScene(ctx, kits, frame, backdrop) {
       backdrop,
     );
   } else {
-    drawAction(ctx, kits, frame);
+    drawAction(ctx, kits, frame, backdrop.sky);
   }
   ctx.fillStyle = ink;
   ctx.fillRect(0, 0, 1280, 22);
@@ -303,8 +456,8 @@ export function drawScene(ctx, kits, frame, backdrop) {
   ctx.restore();
 }
 
-/** @param {Context} ctx @param {Kit[]} kits @param {Frame} frame */
-function drawAction(ctx, kits, frame) {
+/** @param {Context} ctx @param {Kit[]} kits @param {Frame} frame @param {HTMLImageElement} sky */
+function drawAction(ctx, kits, frame, sky) {
   const { scene, progress: t, number } = frame;
   const kit = kits[frame.actorId];
   const participant = kits[frame.playerId];
@@ -351,9 +504,19 @@ function drawAction(ctx, kits, frame) {
       ctx.fillText(frame.counter?.toUpperCase() ?? '', 72, 370, 610);
       break;
     }
-    case 'duel':
-      duel(ctx, kit, participant, frame);
+    case 'faceoff':
+      faceoff(ctx, kit, participant, t);
       break;
+    case 'duel':
+      duel(ctx, kit, participant, frame, sky);
+      break;
+    case 'carry': {
+      const direction = frame.outcome === 'Tackled' ? -1 : 1;
+      const turn = ease(t);
+      const angle = direction * (0.74 * (1 - turn) - 0.32 * Math.sin(Math.PI * t));
+      carry(ctx, participant, frame.motionSeconds, 0.86 + 0.2 * turn, angle);
+      break;
+    }
     case 'strike':
       strike(ctx, kit, frame);
       break;
@@ -411,7 +574,7 @@ function drawAction(ctx, kits, frame) {
   }
   ctx.fillStyle = ink;
   const wipe = clamp((t - 0.92) / 0.08);
-  if (wipe > 0 && !(frame.final && frame.outcome === 'Pass complete')) {
+  if (wipe > 0 && scene !== 'carry' && !(frame.final && frame.outcome === 'Pass complete')) {
     ctx.transform(1, 0, -0.26, 1, 0, 0);
     ctx.fillRect(1450 - 1450 * wipe, 0, 1500, 592);
   }

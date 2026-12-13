@@ -52,10 +52,14 @@ test('consecutive challenges keep their order across frame boundaries and speed 
   );
   const movie = playback(script);
   movie.advance(script.clips[0].durationMs + 100);
-  expect(movie.frame).toMatchObject({ scene: 'duel', number: 10, final: false });
+  expect(movie.frame).toMatchObject({ scene: 'duel', number: 10, lastDuel: false });
   movie.changeSpeed();
   movie.advance((script.clips[1].durationMs - 100) / 2);
-  expect(movie.frame).toMatchObject({ scene: 'duel', number: 2, final: true, progress: 0 });
+  expect(movie.frame).toMatchObject({ scene: 'faceoff', number: 2, actorId: 9 });
+  movie.advance(script.clips[2].durationMs / 2);
+  expect(movie.frame).toMatchObject({ scene: 'duel', number: 2, lastDuel: true, progress: 0 });
+  movie.advance(script.clips[3].durationMs / 2);
+  expect(movie.frame).toMatchObject({ scene: 'carry', playerId: 12, final: true });
   movie.advance(5000);
   expect(movie.frame).toBeNull();
 });
@@ -115,4 +119,50 @@ test('ordinary passes frame both teammates and track a longer ball for longer', 
   ).toBeUndefined();
   match.players[6].x = 0;
   expect(playback(short).frame?.pass?.metres).toBe(15.5);
+});
+
+test('dribbles follow the winner and leave a loose ball unclaimed', () => {
+  const { players } = createMatch(preview);
+  for (const outcome of /** @type {const} */ (['Kept possession', 'Beat tackle', 'Loose ball'])) {
+    const faced = outcome === 'Kept possession' ? [] : [20];
+    const loose = outcome === 'Loose ball';
+    const { clips } = sequence(
+      { action: 'Dribble', actorId: 9, outcome, playerId: loose ? 20 : 9, faced, critical: false },
+      players,
+    );
+    expect(clips.filter((c) => c.scene === 'faceoff').map((c) => c.playerId)).toEqual(faced);
+    expect(clips.filter((c) => c.scene === 'duel').map((c) => c.playerId)).toEqual(faced);
+    expect(clips.filter((c) => c.scene === 'carry').map((c) => c.playerId)).toEqual(
+      loose ? [] : [9],
+    );
+  }
+});
+
+test('a faceoff adds 875 ms without speeding up a one-defender dribble', () => {
+  const { players } = createMatch(preview);
+  const movie = playback(
+    sequence(
+      {
+        action: 'Dribble',
+        actorId: 9,
+        outcome: 'Beat tackle',
+        playerId: 9,
+        faced: [20],
+        critical: false,
+      },
+      players,
+    ),
+  );
+  movie.advance(840);
+  expect(movie.frame).toMatchObject({ scene: 'faceoff', playerId: 20, actorId: 9 });
+  movie.advance(875);
+  expect(movie.frame?.scene).toBe('duel');
+  movie.advance(2555);
+  expect(movie.frame?.scene).toBe('carry');
+  movie.advance(525);
+  expect(movie.frame?.motionSeconds).toBeCloseTo(0.3);
+  movie.advance(559);
+  expect(movie.frame?.scene).toBe('carry');
+  movie.advance(1);
+  expect(movie.frame).toBeNull();
 });

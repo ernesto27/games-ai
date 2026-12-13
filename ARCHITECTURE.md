@@ -500,6 +500,15 @@ Confirm → resolve action → show energy cost → copy result into clips
 For example, a saved shot goes from the player's close-up to the kick, the ball
 in flight and the keeper catching it. The last opponent's role distinguishes a
 keeper deflection from a field block. Dribbles show each defender in order.
+Before the final challenge, `director.js` adds one face-off between the original
+carrier and the last defender. The portrait cutaway adds 875 ms at normal speed.
+It precedes any counter by that defender and never plays on an unopposed run.
+For each duel, `cinematicArt.js` shows an approaching silhouette and cuts to
+a tilted side view. Only the last defender can stop the run. Unless the ball
+breaks loose, `director.js` ends on the winner's `carry` clip. That front view
+uses the live runner's stride and ball contact from `gait.js` and `dribble.js`.
+An unopposed dribble goes straight from the portrait to that run.
+
 The result stores the original carrier in `actorId`. The director copies each
 participant's ID into the relevant clip, so the kick shows the passer and the
 reception shows the receiver even when control has already changed. The camera

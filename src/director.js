@@ -1,6 +1,6 @@
 import { distance } from './actions.js';
 
-/** @typedef {'closeup'|'counter'|'duel'|'strike'|'flight'|'receive'|'goalmouth'|'celebrate'} SceneName */
+/** @typedef {'closeup'|'counter'|'faceoff'|'duel'|'carry'|'strike'|'flight'|'receive'|'goalmouth'|'celebrate'} SceneName */
 /** @typedef {{scene:SceneName, durationMs:number, playerId:number, number:number}} Clip */
 /** @typedef {ReturnType<typeof import('./simulation.js').createMatch>} Match */
 
@@ -8,6 +8,7 @@ import { distance } from './actions.js';
  * @param {import('./actions.js').ActionResult} result @param {Match['players']} players */
 export function sequence(result, players) {
   const { action, outcome, faced, playerId, critical } = result;
+  const durationScale = action === 'Dribble' ? 1.75 : 1;
   const pass =
     outcome === 'Pass complete' && !result.technique && !result.delivery
       ? { receiverId: playerId, metres: distance(players[result.actorId], players[playerId]) }
@@ -16,15 +17,21 @@ export function sequence(result, players) {
   const clips = [];
   /** @param {SceneName} scene @param {number} durationMs @param {number} [id] */
   function add(scene, durationMs, id = result.actorId) {
-    clips.push({ scene, durationMs, playerId: id, number: players[id].number });
+    clips.push({
+      scene,
+      durationMs: durationMs * durationScale,
+      playerId: id,
+      number: players[id].number,
+    });
   }
   add('closeup', result.technique ? 830 : 480);
   if (action === 'Dribble') {
-    if (!faced.length) add('duel', 950);
     for (const id of faced) {
+      if (id === faced.at(-1)) add('faceoff', 500, id);
       if (result.counter?.playerId === id) add('counter', 620, id);
-      add('duel', 1150, id);
+      add('duel', 1460, id);
     }
+    if (outcome !== 'Loose ball') add('carry', faced.length ? 620 : 1100, playerId);
   } else {
     add('strike', pass ? 760 : 650);
     // Play the sky shot at half speed while keeping the strike and first touch snappy.
@@ -50,6 +57,7 @@ export function sequence(result, players) {
     outcome,
     critical,
     clips,
+    durationScale,
     pass,
     delivery: result.delivery,
     technique: result.technique,
@@ -76,7 +84,12 @@ export function playback(script) {
         delivery: script.delivery,
         technique: script.technique,
         counter: script.counter,
+        // Slow the runner's feet and touches along with the camera.
+        motionSeconds: elapsedMs / script.durationScale / 1000,
         progress: elapsedMs / clip.durationMs,
+        lastDuel:
+          clip.scene === 'duel' &&
+          (!script.clips[index + 1] || script.clips[index + 1].scene === 'carry'),
         final: index === script.clips.length - 1,
       };
     },
