@@ -10,6 +10,11 @@ export function createCinema(scene, kits) {
   const texture = scene.textures.createCanvas('cinema', scene.scale.width, scene.scale.height);
   if (!texture) throw new Error('Could not create cinematic texture');
   const screen = scene.add.image(0, 0, 'cinema').setOrigin(0).setDepth(1).setVisible(false);
+  const sky = scene.textures.get('background').getSourceImage();
+  const cloud = scene.textures.get('cloud').getSourceImage();
+  if (!(sky instanceof HTMLImageElement && cloud instanceof HTMLImageElement))
+    throw new Error('Missing pass sky artwork');
+  const backdrop = { sky, cloud };
   const controls = element('playback');
   const speed = element('speed');
   const skip = element('skip');
@@ -73,7 +78,7 @@ export function createCinema(scene, kits) {
       movie.advance(deltaMs);
       const frame = movie.frame;
       if (!frame) return finish();
-      drawScene(texture.context, kits, frame);
+      drawScene(texture.context, kits, frame, backdrop);
     },
   };
 }

@@ -1,7 +1,7 @@
 import { passMap } from './passMap.js';
 import { canUseTechnique } from './techniques.js';
 import { passTargets } from './actions.js';
-import { canCommand, newAttack } from './simulation.js';
+import { canCommand, newAttack, switchDefender } from './simulation.js';
 import { bindings } from './mapControls.js';
 import { checkEncounter, commands, finishEncounter } from './encounters.js';
 import { element, menuLabel } from './hud.js';
@@ -18,6 +18,7 @@ export function commandMenu(scene, match, clearMovement, playAction) {
     throw new Error('Missing command controls');
   const receiver = element('pass-target');
   if (!(receiver instanceof HTMLSelectElement)) throw new Error('Missing receiver');
+  const changePlayer = element('switch-player');
   const cancel = element('cancel');
   const choices = element('choices');
   const listeners = new AbortController();
@@ -60,7 +61,17 @@ export function commandMenu(scene, match, clearMovement, playAction) {
   });
   const passButton = buttons[commands.findIndex((c) => c.name === 'Pass' && !('title' in c))];
   choices.replaceChildren(...buttons);
+  changePlayer.addEventListener('click', () => switchDefender(match), { signal });
+  /** @type {number | undefined} */
+  let selected;
   const sync = () => {
+    const id = match.defenderOrder[0];
+    if (selected !== id) {
+      selected = id;
+      changePlayer.hidden = id === undefined;
+      trigger.hidden = id !== undefined;
+      if (id !== undefined) changePlayer.textContent = `#${match.players[id].number} · Switch (X)`;
+    }
     trigger.disabled = !canCommand(match);
     if (!match.encounter || dialog.open) return;
     clearMovement();
@@ -108,7 +119,7 @@ export function commandMenu(scene, match, clearMovement, playAction) {
       if (event.repeat && event.target === trigger && event.code === 'Enter')
         event.preventDefault();
       if (
-        event.code !== 'KeyC' ||
+        (event.code !== 'KeyC' && event.code !== 'KeyX') ||
         event.altKey ||
         event.ctrlKey ||
         event.metaKey ||
@@ -118,7 +129,8 @@ export function commandMenu(scene, match, clearMovement, playAction) {
       )
         return;
       event.preventDefault();
-      open();
+      if (event.code === 'KeyX') switchDefender(match);
+      else open();
     },
     { signal },
   );

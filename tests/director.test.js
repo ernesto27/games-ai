@@ -93,3 +93,26 @@ test('successful passes return control at first touch, interceptions keep their 
     expect(movie.frame?.scene).toBe(outcome === 'Pass complete' ? undefined : 'receive');
   }
 });
+
+test('ordinary passes frame both teammates and track a longer ball for longer', () => {
+  const match = createMatch(preview);
+  const result = /** @type {const} */ ({
+    actorId: 9,
+    action: 'Pass',
+    outcome: 'Pass complete',
+    playerId: 6,
+    critical: false,
+  });
+  const short = sequence({ ...result, faced: [] }, match.players);
+  const long = sequence({ ...result, faced: [], playerId: 1 }, match.players);
+  expect(short.pass).toEqual({ receiverId: 6, metres: 15.5 });
+  expect(short.clips[2].durationMs).toBe(1120);
+  expect(long.clips[2].durationMs).toBeGreaterThan(short.clips[2].durationMs);
+  expect(short.clips.map((c) => c.scene)).toEqual(['closeup', 'strike', 'flight', 'receive']);
+  expect(sequence({ ...result, faced: [], delivery: 'Throw' }, match.players).pass).toBeUndefined();
+  expect(
+    sequence({ ...result, faced: [], outcome: 'Intercepted' }, match.players).pass,
+  ).toBeUndefined();
+  match.players[6].x = 0;
+  expect(playback(short).frame?.pass?.metres).toBe(15.5);
+});

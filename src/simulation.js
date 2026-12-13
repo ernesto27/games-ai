@@ -1,3 +1,4 @@
+import { distance } from './actions.js';
 import { roster } from './roster.js';
 import { createAI, planPlay, clockScale, positionTeams } from './ai.js';
 import { advanceStop, afterPlay, placeKickoff } from './competition.js';
@@ -73,6 +74,8 @@ export function createMatch(initial, seed = 1, difficulty, knockout = false) {
   return {
     players,
     controlledId,
+    /** @type {number[]} Home outfield IDs in selection order, selected player first. */
+    defenderOrder: [],
     ball,
     ai: difficulty ? createAI(difficulty, ticksPerSecond, knockout) : null,
     // Practice play: the CPU's planner for the rival team while it has the ball.
@@ -185,9 +188,9 @@ function moveOthers(match) {
  * and the controlled player are never pushed, and rivals may still close in on them to
  * challenge. Players standing still are only pushed by being moved around, not moved.
  * @param {Match} match */
-function separate({ players, ball, controlledId }) {
+function separate({ players, ball, controlledId, defenderOrder }) {
   const fixed = (/** @type {Match['players'][number]} */ p) =>
-    p.id === controlledId || p.id === ball.ownerId;
+    p.id === controlledId || p.id === ball.ownerId || p.id === defenderOrder[0];
   for (let i = 0; i < players.length; i++) {
     for (let j = i + 1; j < players.length; j++) {
       const a = players[i];
@@ -284,6 +287,7 @@ function returnControl(match, cpu) {
       : players
           .filter((p) => p.team === 'home')
           .reduce((a, b) => (gap(a, ball) <= gap(b, ball) ? a : b));
+  match.defenderOrder.length = 0;
   match.controlledId = next.id;
   match.touchStartTick = null;
   for (const p of players)
@@ -292,11 +296,41 @@ function returnControl(match, cpu) {
   cpu.lastOwner = -1;
 }
 
+/** @param {Match} match */
+export function switchDefender(match) {
+  const { defenderOrder, ball } = match;
+  if (match.encounter || ball.ownerId === null || match.players[ball.ownerId].team !== 'away')
+    return;
+  const current = defenderOrder.shift();
+  if (current !== undefined) defenderOrder.push(current);
+}
+
+/** @param {Match['players'][number]} player @param {Vector} input @param {number} tick
+ * @param {MatchEvent[]} events @param {boolean} chargeEnergy */
+function steer(player, input, tick, events, chargeEnergy) {
+  const next = move(player, input, 1 / ticksPerSecond);
+  const moving = player.x !== next.x || player.y !== next.y;
+  if (moving !== player.moving) {
+    events.push({ tick, type: moving ? 'started' : 'stopped', playerId: player.id });
+    player.moving = moving;
+  }
+  player.x = next.x;
+  player.y = next.y;
+  if (chargeEnergy) updateEnergy(player, moving, tick, events);
+}
+
 /** Rival possession in practice play. The CPU drives the carrier with the AI match rules
  * (planPlay points controlledId at him, so the scene and HUD follow him) while both teams
- * take their AI positions. Keyboard input is ignored until the home team gets the ball.
- * @param {Match} match @param {NonNullable<Match['cpu']>} cpu @param {MatchEvent[]} events */
-function cpuStep(match, cpu, events) {
+ * take their AI positions, except for the home player selected on the map.
+ * @param {Match} match @param {NonNullable<Match['cpu']>} cpu @param {Vector} input @param {MatchEvent[]} events */
+function cpuStep(match, cpu, input, events) {
+  // Freeze the order for this possession so moving players cannot skip a turn.
+  if (!match.defenderOrder.length) {
+    match.defenderOrder = match.players
+      .filter((p) => p.team === 'home' && p.role !== 'keeper')
+      .sort((a, b) => distance(a, match.ball) - distance(b, match.ball))
+      .map((p) => p.id);
+  }
   if (cpu.remainingTicks > 0) {
     cpu.remainingTicks--;
     return;
@@ -308,6 +342,10 @@ function cpuStep(match, cpu, events) {
   // A goal has already positioned the home team for kickoff.
   if (match.lastAction !== previous && match.lastAction?.outcome === 'Goal') return 'kickoff';
   for (const player of match.players) {
+    if (player.id === match.defenderOrder[0]) {
+      steer(player, input, match.tick, events, true);
+      continue;
+    }
     const target = cpu.targets[player.id];
     approach(player, target.x, target.y, target.speed / ticksPerSecond);
   }
@@ -323,7 +361,7 @@ function step(match, input, events) {
   const { cpu } = match;
   if (cpu) {
     const owner = match.ball.ownerId === null ? null : match.players[match.ball.ownerId];
-    if (owner?.team === 'away') return cpuStep(match, cpu, events);
+    if (owner?.team === 'away') return cpuStep(match, cpu, input, events);
     if (match.players[match.controlledId].team === 'away') returnControl(match, cpu);
   }
   const tick = ++match.tick;
@@ -338,16 +376,8 @@ function step(match, input, events) {
       input = { x: player.team === 'home' ? pace : -pace, y: 0 };
     }
   }
-  const next = move(player, input, 1 / ticksPerSecond);
-  const moving = player.x !== next.x || player.y !== next.y;
-  if (moving !== player.moving) {
-    events.push({ tick, type: moving ? 'started' : 'stopped', playerId: player.id });
-    player.moving = moving;
-  }
-  player.x = next.x;
-  player.y = next.y;
   // The pass already paid for the receiving touch.
-  if (match.touchStartTick === null) updateEnergy(player, moving, tick, events);
+  steer(player, input, tick, events, match.touchStartTick === null);
   const loose = match.ball.ownerId === null;
   updateBall(match, events);
   // A teammate who collects a loose ball takes over, as in Captain Tsubasa.

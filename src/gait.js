@@ -49,13 +49,18 @@ export function gait(phase, speed, seconds) {
     const step = (phase + (side + 1) / 4) % 1;
     const { forward, lift } = foot(step);
     const ankle = { z: forward * swing, y: 18 + lift * swing };
-    // Intersect equal-radius circles at the hip and ankle to keep both bones rigid.
-    const drop = hip - ankle.y;
-    const distance = Math.hypot(ankle.z, drop);
-    const bend = Math.sqrt(Math.max(0, 112 ** 2 - (distance / 2) ** 2)) / distance;
-    const knee = { z: ankle.z / 2 + drop * bend, y: hip - drop / 2 + ankle.z * bend };
+    const knee = kneePosition(hip, ankle);
     const arm = -Math.cos((step + 0.13) * Math.PI * 2) * swing;
     return { side, ankle, knee, arm };
   });
   return { hip, breath, strideHeight, swing, legs, phase };
+}
+
+/** @param {number} hip @param {{y:number,z:number}} ankle */
+export function kneePosition(hip, ankle) {
+  // Intersect equal-radius circles at the hip and ankle to keep both bones rigid.
+  const drop = hip - ankle.y;
+  const distance = Math.hypot(ankle.z, drop);
+  const bend = Math.sqrt(Math.max(0, 112 ** 2 - (distance / 2) ** 2)) / distance;
+  return { z: ankle.z / 2 + drop * bend, y: hip - drop / 2 + ankle.z * bend };
 }

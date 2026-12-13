@@ -1,3 +1,4 @@
+import { drawPass } from './passArt.js';
 import { drawBall } from './ball.js';
 import { drawPlayer } from './player.js';
 import { gait } from './gait.js';
@@ -279,13 +280,34 @@ function goalmouth(ctx, keeper, frame) {
   football(ctx, bx, by, 2.6 - 1.67 * flight, 16 * flight + (!saved ? after * 5 : 0));
 }
 
+/** @param {Context} ctx @param {Kit[]} kits @param {Frame} frame
+ * @param {import('./passArt.js').Backdrop} backdrop */
+export function drawScene(ctx, kits, frame, backdrop) {
+  ctx.save();
+  ctx.clearRect(0, 0, 1280, 592);
+  if (frame.pass) {
+    drawPass(
+      ctx,
+      kits[frame.actorId],
+      kits[frame.pass.receiverId],
+      frame,
+      frame.pass.metres,
+      backdrop,
+    );
+  } else {
+    drawAction(ctx, kits, frame);
+  }
+  ctx.fillStyle = ink;
+  ctx.fillRect(0, 0, 1280, 22);
+  ctx.fillRect(0, 570, 1280, 22);
+  ctx.restore();
+}
+
 /** @param {Context} ctx @param {Kit[]} kits @param {Frame} frame */
-export function drawScene(ctx, kits, frame) {
+function drawAction(ctx, kits, frame) {
   const { scene, progress: t, number } = frame;
   const kit = kits[frame.actorId];
   const participant = kits[frame.playerId];
-  ctx.save();
-  ctx.clearRect(0, 0, 1280, 592);
   switch (scene) {
     case 'closeup':
       streaks(ctx, t, frame.technique ? '#15558c' : kit.sash);
@@ -388,12 +410,9 @@ export function drawScene(ctx, kits, frame) {
       break;
   }
   ctx.fillStyle = ink;
-  ctx.fillRect(0, 0, 1280, 22);
-  ctx.fillRect(0, 570, 1280, 22);
   const wipe = clamp((t - 0.92) / 0.08);
   if (wipe > 0 && !(frame.final && frame.outcome === 'Pass complete')) {
     ctx.transform(1, 0, -0.26, 1, 0, 0);
     ctx.fillRect(1450 - 1450 * wipe, 0, 1500, 592);
   }
-  ctx.restore();
 }

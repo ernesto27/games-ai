@@ -11,7 +11,8 @@ Open `/?scene=environment` for the [Phase 2](PLAN.md#phase-2--stadium-and-enviro
 stadium or `/?scene=player` for the [Phase 3](PLAN.md#phase-3--player-artwork-and-animation)
 player. Run and Stop apply only to the environment preview. Both player previews
 start at rest and run toward the camera when the controlled marker moves. Arrow keys and WASD move the highlighted
-marker on the map. The ball follows its owner. The match clock and energy meter update live.
+marker on the map. During rival possession, X or the Switch button selects another
+home outfielder. The ball follows its owner. The match clock and energy meter update live.
 Without input the carrier stands still while rivals close in and teammates push up.
 The scoreboard reveals goals when playback ends.
 
@@ -28,6 +29,7 @@ The scoreboard reveals goals when playback ends.
 | [src/director.js](src/director.js) | Converts a resolved play to timed clips and advances the playback clock |
 | [src/cinema.js](src/cinema.js) | Phaser overlay texture, speed and skip controls, and shutdown cleanup |
 | [src/cinematicArt.js](src/cinematicArt.js) | Draws each camera view, player poses, ball flight and effects |
+| [src/passArt.js](src/passArt.js) | Draws the teammate portraits, strike, flight and first touch for completed ordinary passes |
 | [src/passMap.js](src/passMap.js) | Temporary pass target, map highlight, confirmation and return to the command menu |
 | [src/commandMenu.js](src/commandMenu.js) | Player preview dialog, keyboard navigation, command button and cancellation |
 | [src/ai.js](src/ai.js) | Team tactics, movement targets, command selection and difficulty |
@@ -211,8 +213,26 @@ applies these targets each tick.
 
 When BOC wins the ball, `cpuStep` hands that possession to the CPU. `planPlay`
 points `controlledId` at the carrier, so the scene, header and command checks follow
-him, and he runs, passes, dribbles and shoots by the AI match rules. Keyboard input
-is ignored and `canCommand` keeps the command menu closed. Each CPU action plays its
+him, and he runs, passes, dribbles and shoots by the AI match rules. Meanwhile
+`cpuStep` orders the ten home outfielders by distance to the ball once per rival
+possession. The first ID in `defenderOrder` selects the gold map marker and the
+player who receives directional input through `steer`. He holds position at rest.
+The remaining players follow AI positioning. The goalkeeper stays automatic.
+
+```text
+BOC #10 takes possession → nearest RIV outfielder turns gold
+  → X or Switch selects RIV #7 → arrows move #7 while the camera follows BOC #10
+  → home recovery clears the selection and restores attack controls
+```
+
+In [commandMenu.js](src/commandMenu.js), X and the Switch button both call
+`switchDefender` in [simulation.js](src/simulation.js). Rotating the list lets the
+user reach every outfielder while players move. [hud.js](src/hud.js) draws the
+gold selection independently of the white ring around the ball carrier.
+Use Debug → Give ball to → BOC #10 in River practice to try it. Move focus
+off the dropdown before using the keyboard.
+
+During rival possession `canCommand` keeps the command menu closed. Each CPU action plays its
 cinematic like a confirmed command. When the home team wins the ball, `returnControl`
 gives control to the new carrier, or to the teammate nearest a loose ball, and marks
 rivals already in contact as engaged so they must separate before challenging him.
@@ -485,6 +505,12 @@ participant's ID into the relevant clip, so the kick shows the passer and the
 reception shows the receiver even when control has already changed. The camera
 uses fixed positions. The clips illustrate
 what happened without reconstructing exact field coordinates.
+
+For completed ordinary passes, `director.js` snapshots the receiver and distance.
+Longer passes spend more time in flight. `cinematicArt.js` delegates this sequence
+to [passArt.js](src/passArt.js), which uses the shared knee calculation in `gait.js`
+and the sky and cloud textures from `cinema.js`. Goalkeeper deliveries, special
+techniques and interceptions keep their existing views.
 
 During playback, `main.js` advances the director with Phaser's elapsed frame
 time and suspends match ticks. The hidden runner and pitch stay still.

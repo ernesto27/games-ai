@@ -269,7 +269,9 @@ test('manual commands can be cancelled by keyboard and touch without losing ener
   expect(Number(await page.locator('#energy').textContent())).toBeGreaterThanOrEqual(before);
   await page.getByRole('button', { name: 'Debug' }).click();
   await page.locator('#recipient').selectOption('16');
-  await expect(trigger).toBeDisabled();
+  await expect(trigger).toBeHidden();
+  await expect(page.locator('#switch-player')).toBeVisible();
+  await expect(page.locator('#command')).toBeDisabled();
   await page.locator('#recipient').blur();
   await page.keyboard.press('c');
   await expect(menu).toBeHidden();
@@ -332,8 +334,8 @@ test('repeated seeded shots update the scoreboard once and preserve it on reset'
     await expect(page.locator('#outcome')).toContainText(outcome);
     if (outcome === 'Goal') {
       await expect(page.locator('#name')).toHaveText('Riquelme');
-      await expect(page.locator('.owner #controlled')).toHaveAttribute('cx', '52.5');
-      await expect(page.locator('.owner #controlled')).toHaveAttribute('cy', '34');
+      await expect(page.locator('.owner circle')).toHaveAttribute('cx', '52.5');
+      await expect(page.locator('.owner circle')).toHaveAttribute('cy', '34');
       await expect(page.locator('#command')).toBeDisabled();
     }
     await page.getByRole('button', { name: 'New attack' }).click();
@@ -457,4 +459,30 @@ test('when Boca has the ball, the scene and header follow the CPU carrier', asyn
   await expect.poll(async () => (await frame()).equals(before)).toBe(false);
   await page.keyboard.press('c');
   await expect(page.getByRole('dialog')).toBeHidden();
+});
+
+test('X and the switch button move defensive control while the rival keeps the ball', async ({
+  page,
+}) => {
+  await page.goto('/?scene=player&kit=river');
+  await expect(page.getByRole('status')).toContainText('Canvas ready');
+  const button = page.locator('#switch-player');
+  await expect(button).toBeHidden();
+  await page.getByRole('button', { name: 'Debug' }).click();
+  await page.locator('#recipient').selectOption('20');
+  await page.locator('#recipient').blur();
+  await expect(button).toContainText('#10');
+  await expect(page.locator('.owner #controlled')).toHaveCount(0);
+  await page.keyboard.press('x');
+  await expect(button).not.toContainText('#10');
+  const second = await button.innerText();
+  await button.click();
+  await expect(button).not.toHaveText(second);
+  const marker = page.locator('#controlled');
+  const x = Number(await marker.getAttribute('cx'));
+  await page.keyboard.down('ArrowLeft');
+  await expect.poll(async () => Number(await marker.getAttribute('cx'))).toBeLessThan(x - 0.3);
+  await page.keyboard.up('ArrowLeft');
+  await expect(page.locator('#name')).toHaveText('Riquelme');
+  await expect(page.locator('.owner text')).toHaveText('10');
 });

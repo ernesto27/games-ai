@@ -37,6 +37,7 @@ function stop(match, ai, kind, side) {
 /** @param {Match} match @param {Side} side */
 export function placeKickoff(match, side) {
   if (match.ai) stop(match, match.ai, 'Kickoff', side);
+  match.defenderOrder.length = 0;
   match.touchStartTick = null;
   for (const p of match.players) Object.assign(p, p.anchor, { moving: false });
   if (match.cpu) {

@@ -60,19 +60,20 @@ export function drawFormation(match) {
   let previousOwner = null;
   function render() {
     const { ownerId, x, y } = match.ball;
-    if (!match.ai && previousControl !== match.controlledId) {
+    const selectedId = match.defenderOrder[0] ?? match.controlledId;
+    if (!match.ai && previousControl !== selectedId) {
       if (previousControl !== null) {
         const old = markers[previousControl];
         old.dot.removeAttribute('id');
         old.dot.setAttribute('r', '3');
         old.dot.setAttribute('fill', old.fill);
       }
-      const current = markers[match.controlledId];
+      const current = markers[selectedId];
       current.dot.id = 'controlled';
       current.dot.setAttribute('r', '3.45');
       current.dot.setAttribute('fill', '#ffbb28');
       group.append(current.marker);
-      previousControl = match.controlledId;
+      previousControl = selectedId;
     }
     if (ownerId !== previousOwner) {
       if (previousOwner !== null) markers[previousOwner].marker.classList.remove('owner');

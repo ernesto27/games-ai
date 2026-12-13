@@ -7,6 +7,7 @@ import {
   createRunner,
   elapsedSeconds,
   snapshot,
+  switchDefender,
 } from '../src/simulation.js';
 
 const right = () => ({ x: 1, y: 0 });
@@ -142,20 +143,23 @@ test('when a rival wins the ball, the CPU carries it toward the home goal', () =
 });
 
 test('control returns to the home player who wins the ball, or the one nearest it', () => {
-  const tackled = createMatch(preview, 3);
+  const tackled = createMatch(preview, 11);
   tackled.ball = { ownerId: 20, x: tackled.players[20].x, y: tackled.players[20].y };
   createRunner(tackled)(5000, idle);
   expect(tackled.lastAction).toMatchObject({ action: 'Dribble', outcome: 'Tackled' });
   expect(tackled.players[tackled.controlledId].team).toBe('home');
   expect(tackled.ball.ownerId).toBe(tackled.controlledId);
   expect(canCommand(tackled)).toBe(true);
+  expect(tackled.defenderOrder).toHaveLength(0);
   // The tackled rival must step away before he can challenge the new carrier.
   expect(tackled.encounter).toBeNull();
 
-  const loose = createMatch(preview, 2);
+  const loose = createMatch(preview, 32);
   loose.ball = { ownerId: 20, x: loose.players[20].x, y: loose.players[20].y };
   const run = createRunner(loose);
-  while (loose.lastAction?.outcome !== 'Loose ball') run(17, idle);
+  for (let i = 0; i < 300 && loose.lastAction?.outcome !== 'Loose ball'; i++) run(17, idle);
+  expect(loose.lastAction?.outcome).toBe('Loose ball');
+  expect(loose.defenderOrder).toHaveLength(0);
   const { ball } = loose;
   const gap = (/** @type {{x:number,y:number}} */ p) => Math.hypot(p.x - ball.x, p.y - ball.y);
   const home = loose.players.filter((p) => p.team === 'home');
@@ -266,4 +270,42 @@ test('manual commands require possession and spend energy only once', () => {
   expect(player.energy).toBe(0);
   expect(finishEncounter(state, commands[1])).toBe(false);
   expect(state.encounter).toBeNull();
+});
+
+test('defending selects the nearest outfielder and steers him independently of the CPU', () => {
+  const state = createMatch(preview);
+  state.ball = { ownerId: 20, x: 62, y: 37 };
+  const run = createRunner(state);
+  run(500, right);
+  expect(state.players[9].x).toBeCloseTo(57);
+  expect(state.players[9].energy).toBe(77);
+  expect(state.players[20].x).toBeLessThan(62);
+  expect(state.ball.ownerId).toBe(20);
+  expect(state.controlledId).toBe(20);
+  expect(canCommand(state)).toBe(false);
+  run(100, idle);
+  expect(state.players[9].x).toBeCloseTo(57);
+});
+
+test('switching cycles all home outfielders and redirects held input without moving the ball', () => {
+  const state = createMatch(preview);
+  switchDefender(state);
+  expect(state.defenderOrder).toEqual([]);
+  state.ball = { ownerId: 20, x: 62, y: 37 };
+  const run = createRunner(state);
+  run(17, idle);
+  const before = snapshot(state);
+  const seen = new Set();
+  for (let i = 0; i < 10; i++) {
+    seen.add(state.defenderOrder[0]);
+    switchDefender(state);
+  }
+  expect(seen).toEqual(new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]));
+  expect(state).toEqual(before);
+  switchDefender(state);
+  const selected = state.players[state.defenderOrder[0]];
+  const x = selected.x;
+  run(100, left);
+  expect(selected.x).toBeCloseTo(x - 0.9);
+  expect(state.ball.ownerId).toBe(20);
 });

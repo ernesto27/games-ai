@@ -2,6 +2,8 @@
 
 Read [ARCHITECTURE.md](ARCHITECTURE.md) for module boundaries and [PLAN.md](PLAN.md)
 for the current checkpoint, scope and acceptance criteria.
+For gameplay, movement and camera work, consult [gamereference.md](gamereference.md)
+for timestamped examples from the reference match.
 
 ## Before editing
 
@@ -11,6 +13,8 @@ for the current checkpoint, scope and acceptance criteria.
   and the working tree. Preserve unrelated changes, including untracked artwork.
 - Follow the approval checkpoints in the plan. Keep the game runnable between tasks.
   Commit only when explicitly asked.
+- Never create, switch, merge or delete git branches without asking first. Commit on
+  the current branch unless told otherwise.
 
 ## Writing code
 
@@ -31,6 +35,9 @@ for the current checkpoint, scope and acceptance criteria.
   the lockfile with dependency changes. Leave generated build and test output alone.
 
 ## Explaining changes
+
+After every change, explain in plain language what changed, what the user will
+notice and how to try it. Keep the explanation short and define unfamiliar terms.
 
 Write for a backend engineer who is new to game development. Start with what
 the player sees. Explain new game terms in plain language and connect them to

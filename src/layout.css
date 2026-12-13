@@ -205,6 +205,13 @@ main:has(#player-tools:not([hidden])) {
   }
 }
 
+#switch-player {
+  background: #ffce67;
+  border-color: #ffe7a1;
+  color: #0c1636;
+  min-height: 36px;
+  font-weight: 700;
+}
 #command {
   color: #ffce67;
   border-color: currentColor;
