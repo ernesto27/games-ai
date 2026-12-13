@@ -1,11 +1,21 @@
 /** @typedef {'idle'|'run'|'dribble'|'pass'|'shoot'|'receive'|'tackle'|'block'|'save'|'celebrate'} Motion */
 /** @typedef {{src:string, frames:number}} Strip */
-/** @typedef {{name?:string, concept?:{name:string,src:string,teamLabel?:string}, captain?:boolean, river97?:'short'|'long', menu?:{avatar:string,portrait:string}, portrait?:'luna'|'rivera'|{src:string,turn?:string}, strideMetres?:number, animations?:Partial<Record<Motion,Strip>>}} Profile */
+/** @typedef {{name?:string, concept?:{name:string,src:string,teamLabel?:string}, captain?:boolean, river97?:'short'|'long'|'keeper', menu?:{avatar:string,portrait:string}, portrait?:'luna'|'rivera'|{src:string,turn?:string}, strideMetres?:number, animations?:Partial<Record<Motion,Strip>>}} Profile */
 
 // Team code, then shirt number. Omitted actions use the joint-based renderer.
 /** @type {Record<string,Record<number,Profile>>} */
 export const roster = {
   RIV: {
+    1: {
+      name: 'Burgos',
+      river97: 'keeper',
+      portrait: { src: '/players/river/burgos/head.png', turn: '/players/river/burgos/turn.png' },
+      concept: { name: 'Germán Burgos', src: '/players/river/burgos/portrait.png' },
+      menu: {
+        avatar: '/players/river/burgos/avatar.png',
+        portrait: '/players/river/burgos/menu.png',
+      },
+    },
     7: {
       name: 'Salas',
       river97: 'short',

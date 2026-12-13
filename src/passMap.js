@@ -1,4 +1,4 @@
-import { distance, passTargets } from './actions.js';
+import { distance, passDelivery, passTargets } from './actions.js';
 import { element, menuLabel } from './hud.js';
 import { roster } from './roster.js';
 import { bindings, nextReceiver } from './mapControls.js';
@@ -27,14 +27,15 @@ export function passMap(match, dialog, signal, confirm) {
     ring.setAttribute('cy', String(target.y));
     line.setAttribute('x2', String(target.x));
     line.setAttribute('y2', String(target.y));
-    const metres = Math.round(distance(match.players[match.controlledId], target));
+    const carrier = match.players[match.controlledId];
+    const metres = Math.round(distance(carrier, target));
     const menu = roster[match.home.name]?.[target.number]?.menu;
     menuLabel(
       'pass-info',
       `#${target.number} · ${menu ? target.name : target.role} · ${metres} m`,
       menu?.avatar,
     );
-    send.textContent = `Pass to #${target.number}`;
+    send.textContent = `${passDelivery(carrier, target)} to #${target.number}`;
     send.focus({ preventScroll: true });
   }
 

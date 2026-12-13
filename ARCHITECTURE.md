@@ -123,6 +123,12 @@ drawn in the same colours. `commandMenu.js`
 shows the first defender with configured artwork and lists every defender's number.
 
 The sheet reads each optional `concept` from [roster.js](src/roster.js).
+River #1 shows the [Burgos portrait](public/players/river/burgos/portrait.png)
+at `/sheet.html?kit=river&player=RIV-1`. His `river97: 'keeper'` profile selects
+purple colours in `appearance` and gloves and a sash-free shirt in `drawPlayer`.
+To preview distribution, open Debug in River practice and select RIV #1 under
+Give ball to. Press Escape on the receiver map to see his command portrait.
+
 River #7 has a [Salas illustration](public/players/river/salas/portrait.png) at
 `/sheet.html?kit=river&player=RIV-7`, a [pass avatar](public/players/river/salas/avatar.png)
 and a [command portrait](public/players/river/salas/menu.png). On the pitch, Salas uses
@@ -336,13 +342,31 @@ Pass → highlight #7 → Down highlights #8 → Enter submits #8 to finishEncou
                        Escape returns to Pass without spending energy
 ```
 
-`passTargets` excludes opponents and the ball carrier. `nextReceiver` looks
+`passTargets` excludes opponents, the ball carrier and both goalkeepers. The AI,
+the pass map and command validation use this same list. `nextReceiver` looks
 in the direction of an arrow key or WASD, preferring short moves with less
 sideways travel. Q and E cycle through the whole list, even when teammates
 overlap. Tapping a teammate also selects them. The clock, possession and
 energy stay frozen until confirmation. `finishEncounter` validates the chosen
 ID again and `resolveAction` checks the pass for interceptions. See the
 [map controls tests](tests/mapControls.test.js) and [player tests](tests/player.spec.js).
+
+### Goalkeeper distribution
+
+In practice, [simulation.js](src/simulation.js) pauses when the home keeper
+catches a shot or collects a loose ball. After any save playback,
+[commandMenu.js](src/commandMenu.js) opens the regular pass map if the keeper
+can afford a pass. Escape returns to the commands without spending energy.
+
+```text
+Burgos catches a shot → choose #3 at 17 m → confirm Throw
+  → resolve interceptions → play the throw → control #3 if complete
+```
+
+`passDelivery` in [actions.js](src/actions.js) chooses a throw up to and including
+25 metres and a kick beyond that. The map previews this choice. The action stores
+it before possession changes, even on an interception. The director copies it
+into playback so the animation uses the intended receiver's distance.
 
 ## Action resolution
 
@@ -369,11 +393,25 @@ outright and one at or above 0.95 loses outright. Otherwise a margin under
   pass segment can intercept in travel order.
 - Shoot checks the same corridor toward the goal centre, then tests the
   goalkeeper once. Every metre beyond 12 reduces shooting by 1.3 points
-  against the keeper. A goal increments the score and gives the keeper the ball.
+  against the keeper. A goal increments the score and retains the scorer's ID for playback.
+
+### Restarting after a goal
+
+In practice, `finishEncounter` calls `placeKickoff` in [competition.js](src/competition.js)
+with the conceding side. Both teams return to formation and the new carrier takes
+the centre spot. The simulation stops on the scoring tick so movement cannot
+displace the kicker before playback ends. The HUD then reveals the score and carrier.
+
+```text
+River scores → celebration ends or is skipped → Boca #10 at centre → CPU starts after 1 s
+Boca scores  → celebration ends or is skipped → River #10 at centre → user can play immediately
+```
+
+AI matches use the same formation reset after `afterPlay` checks period boundaries.
 
 ### Controlling the receiver
 
-In player mode, `finishEncounter` charges the passer and changes `controlledId`
+For passes in player mode, `finishEncounter` charges the passer and changes `controlledId`
 only for a completed Pass or Laser Thread. An interception or loose ball leaves
 keyboard control with the passer. Debug transfers still change possession alone.
 

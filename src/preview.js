@@ -70,7 +70,16 @@ export function startPreview(scene, control, kits, match, cinema) {
   /** @param {number} _time @param {number} deltaMs */
   function update(_time, deltaMs) {
     if (player) player.sprite.setVisible(!cinema?.playing);
-    if (match.encounter || cinema?.playing) return;
+    if (cinema?.playing) return;
+    if (match.encounter) {
+      // A catch changes the visible player before the paused receiver map opens.
+      if (player && runnerId !== match.controlledId) {
+        runnerId = match.controlledId;
+        progress = 0;
+        player.draw(0, 0, metres);
+      }
+      return;
+    }
     const seconds = deltaMs / 1000;
     if (player) {
       if (runnerId !== match.controlledId) {

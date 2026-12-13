@@ -12,6 +12,11 @@ const initial = { ...preview, player: kit.player, home: { ...preview.home, name:
 test('equal numbers on opposing teams have independent portraits and uniforms', async () => {
   const match = createMatch(initial);
   const players = match.players.map((player) => appearance(kit, match, player));
+  expect(players[0]).toMatchObject({
+    player: { number: 1, name: 'Burgos' },
+    portrait: { src: '/players/river/burgos/head.png', turn: '/players/river/burgos/turn.png' },
+    river97: 'keeper',
+  });
   expect(players[8]).toMatchObject({
     player: { number: 9, name: 'Francescoli' },
     captain: true,

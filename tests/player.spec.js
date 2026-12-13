@@ -330,6 +330,12 @@ test('repeated seeded shots update the scoreboard once and preserve it on reset'
     else await page.getByRole('button', { name: /Skip/ }).click();
     await expect(page.locator('#playback')).toBeHidden();
     await expect(page.locator('#outcome')).toContainText(outcome);
+    if (outcome === 'Goal') {
+      await expect(page.locator('#name')).toHaveText('Riquelme');
+      await expect(page.locator('.owner #controlled')).toHaveAttribute('cx', '52.5');
+      await expect(page.locator('.owner #controlled')).toHaveAttribute('cy', '34');
+      await expect(page.locator('#command')).toBeDisabled();
+    }
     await page.getByRole('button', { name: 'New attack' }).click();
   }
   await expect(page.locator('#score')).toHaveText('2 – 1');
@@ -391,7 +397,7 @@ test('aiming a special pass stays paused and Escape returns to the same command'
   await expect(page.locator('#energy')).toHaveText(String(energy));
   await page.keyboard.press('Enter');
   await expect(page.locator('#pass-confirm')).toHaveText('Pass to #7');
-  await expect(page.locator('#pass-spots circle')).toHaveCount(10);
+  await expect(page.locator('#pass-spots circle')).toHaveCount(9);
   await page.locator('#pass-spots circle[cy="52"]').click();
   await expect(page.locator('#pass-confirm')).toHaveText('Pass to #8');
   await expect(page.locator('#clock')).toHaveText(clock);

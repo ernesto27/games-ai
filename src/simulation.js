@@ -1,7 +1,6 @@
 import { roster } from './roster.js';
 import { createAI, planPlay, clockScale, positionTeams } from './ai.js';
-import { advanceStop, afterPlay } from './competition.js';
-import { giveBall } from './actions.js';
+import { advanceStop, afterPlay, placeKickoff } from './competition.js';
 import { checkEncounter, contactMetres } from './encounters.js';
 import { energyLevel, pitch, random } from './match.js';
 
@@ -79,7 +78,7 @@ export function createMatch(initial, seed = 1, difficulty, knockout = false) {
     // Practice play: the CPU's planner for the rival team while it has the ball.
     cpu: difficulty
       ? null
-      : { ...createAI('normal', ticksPerSecond, false), ...practicePositioning },
+      : { ...createAI('normal', ticksPerSecond, false), ...practicePositioning, remainingTicks: 0 },
     home: { ...initial.home, score: difficulty ? 0 : initial.home.score },
     away: { ...initial.away, score: difficulty ? 0 : initial.away.score },
     half: difficulty ? '1st' : initial.half,
@@ -101,12 +100,8 @@ export function createMatch(initial, seed = 1, difficulty, knockout = false) {
  * @param {Match} match */
 export function newAttack(match) {
   if (match.encounter) return;
-  for (const p of match.players) Object.assign(p, p.anchor, { moving: false });
-  match.engaged.clear();
   match.lastAction = null;
-  match.touchStartTick = null;
-  match.controlledId = openingPlayerId;
-  giveBall(match, match.players[match.controlledId]);
+  placeKickoff(match, 'home');
 }
 
 /** @param {Match} match */
@@ -302,9 +297,16 @@ function returnControl(match, cpu) {
  * take their AI positions. Keyboard input is ignored until the home team gets the ball.
  * @param {Match} match @param {NonNullable<Match['cpu']>} cpu @param {MatchEvent[]} events */
 function cpuStep(match, cpu, events) {
+  if (cpu.remainingTicks > 0) {
+    cpu.remainingTicks--;
+    return;
+  }
   ++match.tick;
   match.touchStartTick = null;
+  const previous = match.lastAction;
   planPlay(match, cpu);
+  // A goal has already positioned the home team for kickoff.
+  if (match.lastAction !== previous && match.lastAction?.outcome === 'Goal') return 'kickoff';
   for (const player of match.players) {
     const target = cpu.targets[player.id];
     approach(player, target.x, target.y, target.speed / ticksPerSecond);
@@ -313,6 +315,7 @@ function cpuStep(match, cpu, events) {
   updateBall(match, events);
   const owner = match.ball.ownerId === null ? null : match.players[match.ball.ownerId];
   if (owner?.team !== 'away') returnControl(match, cpu);
+  if (owner?.team === 'home' && owner.role === 'keeper') checkEncounter(match, true);
 }
 
 /** @param {Match} match @param {Vector} input @param {MatchEvent[]} events */
@@ -320,10 +323,7 @@ function step(match, input, events) {
   const { cpu } = match;
   if (cpu) {
     const owner = match.ball.ownerId === null ? null : match.players[match.ball.ownerId];
-    if (owner?.team === 'away') {
-      cpuStep(match, cpu, events);
-      return;
-    }
+    if (owner?.team === 'away') return cpuStep(match, cpu, events);
     if (match.players[match.controlledId].team === 'away') returnControl(match, cpu);
   }
   const tick = ++match.tick;
@@ -355,7 +355,7 @@ function step(match, input, events) {
   if (loose && collector?.team === player.team) match.controlledId = collector.id;
   moveOthers(match);
   separate(match);
-  checkEncounter(match, false);
+  checkEncounter(match, loose && collector?.role === 'keeper');
 }
 
 /** @param {Match} match */
@@ -373,8 +373,10 @@ export function createRunner(match) {
       if (match.ai) {
         aiStep(match, match.ai, events);
         if (match.ai.finished) break;
-      } else step(match, readInput?.(match.tick) ?? { x: 0, y: 0 }, events);
-      if (match.encounter) {
+        continue;
+      }
+      const restart = step(match, readInput?.(match.tick) ?? { x: 0, y: 0 }, events);
+      if (match.encounter || restart === 'kickoff') {
         pending = 0;
         break;
       }

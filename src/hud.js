@@ -159,7 +159,9 @@ export function liveHud(match) {
         const moves = [action.technique, action.counter?.title].filter(Boolean).join(' vs ');
         outcome.textContent = `${moves ? moves + ' · ' : ''}${action.critical ? 'Critical · ' : ''}${recoveryId !== null ? 'Recovered' : action.outcome} · ${team.name} #${actor.number}`;
         restart.hidden =
-          action.outcome !== 'Pass complete' && match.ball.ownerId === match.controlledId;
+          action.outcome !== 'Goal' &&
+          action.outcome !== 'Pass complete' &&
+          match.ball.ownerId === match.controlledId;
       }
     }
     const now = elapsedSeconds(match);

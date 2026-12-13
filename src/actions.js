@@ -5,19 +5,27 @@ import { pitch, random } from './match.js';
 /** @typedef {Match['players'][number]} Player */
 /** @typedef {'Dribble'|'Pass'|'Shoot'} Action */
 /** @typedef {'Beat tackle'|'Kept possession'|'Tackled'|'Pass complete'|'Intercepted'|'Blocked'|'Saved'|'Wide'|'Goal'|'Loose ball'} Outcome */
-/** @typedef {{action:Action, actorId:number, outcome:Outcome, playerId:number, faced:number[], critical:boolean, technique?:import('./techniques.js').Special['title'], counter?:import('./techniques.js').Counter}} ActionResult */
+/** @typedef {{action:Action, actorId:number, outcome:Outcome, playerId:number, faced:number[], critical:boolean, delivery?:'Throw'|'Kick', technique?:import('./techniques.js').Special['title'], counter?:import('./techniques.js').Counter}} ActionResult */
 
 /** @param {Match} match */
 export function passTargets({ players, controlledId }) {
   const carrier = players[controlledId];
   return players
-    .filter((p) => p.id !== controlledId && p.team === carrier.team)
+    .filter((p) => p.id !== controlledId && p.team === carrier.team && p.role !== 'keeper')
     .sort((a, b) => distance(carrier, a) - distance(carrier, b));
 }
 
 /** @param {{x:number,y:number}} a @param {{x:number,y:number}} b */
 export function distance(a, b) {
   return Math.hypot(a.x - b.x, a.y - b.y);
+}
+
+const throwRangeMetres = 25;
+
+/** @param {Player} carrier @param {Player} target */
+export function passDelivery(carrier, target) {
+  if (carrier.role !== 'keeper') return 'Pass';
+  return distance(carrier, target) <= throwRangeMetres ? 'Throw' : 'Kick';
 }
 
 /** Opponents within two metres of the ball's path, in travel order.
@@ -64,8 +72,12 @@ export function resolveAction(match, action, defenderIds, target, special) {
   const faced = [];
   let critical = false;
   const bonus = special?.bonus ?? 0;
-  /** @type {Pick<ActionResult,'technique'|'counter'>} */
+  /** @type {Pick<ActionResult,'technique'|'counter'|'delivery'>} */
   const moves = {};
+  if (action === 'Pass') {
+    const delivery = passDelivery(carrier, target);
+    if (delivery !== 'Pass') moves.delivery = delivery;
+  }
   if (special) moves.technique = special.title;
   /** @param {Outcome} outcome @param {Player} player @returns {ActionResult} */
   function result(outcome, player) {
@@ -130,7 +142,5 @@ export function resolveAction(match, action, defenderIds, target, special) {
   if (!save.won) return result(match.ai && random(match) < 0.3 ? 'Wide' : 'Saved', keeper);
   const team = carrier.team === 'home' ? match.home : match.away;
   team.score++;
-  // Practice resumes with the keeper. Competitive matches arrange a kickoff after scoring.
-  giveBall(match, keeper);
   return { action, actorId: carrier.id, outcome: 'Goal', playerId: carrier.id, faced, critical };
 }

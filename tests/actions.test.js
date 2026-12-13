@@ -29,7 +29,7 @@ test('invalid receivers, stale ownership and cancellation leave energy and seed 
   const match = createMatch(preview);
   checkEncounter(match, true);
   const before = snapshot(match);
-  for (const id of [match.controlledId, 12, -1, 99])
+  for (const id of [match.controlledId, 0, 12, -1, 99])
     expect(finishEncounter(match, pass, id)).toBe(false);
   expect(match).toEqual(before);
   match.ball.ownerId = 12;
@@ -76,7 +76,7 @@ test('pass resolves only defenders on the segment in travel order', () => {
 test.each([
   [1, 'Saved', [17, 11], 11, false],
   [1600, 'Blocked', [17], 17, false],
-  [8, 'Goal', [17, 11], 11, true],
+  [8, 'Goal', [17, 11], 20, true],
   [1100, 'Loose ball', [17, 11], null, false],
   [1300, 'Loose ball', [17], null, false],
 ])(
@@ -212,4 +212,67 @@ test('manual steering cancels the first touch and releasing cannot restart it', 
   run(400);
   expect(m.ball.x).toBe(37);
   expect(m.ball.y).toBeCloseTo(33.1);
+});
+
+test('a caught CPU shot pauses on the save tick until the keeper picks a teammate', () => {
+  const match = createMatch(preview, 5);
+  Object.assign(match.players[20], { x: 12, y: 34 });
+  match.ball = { ownerId: 20, x: 12, y: 34 };
+  const run = createRunner(match);
+  run(2000);
+  expect(match.lastAction?.outcome).toBe('Saved');
+  expect(match.controlledId).toBe(0);
+  expect(match.encounter).not.toBeNull();
+  const paused = snapshot(match);
+  run(1000);
+  expect(match).toEqual(paused);
+  expect(finishEncounter(match, pass, 2)).toBe(true);
+  expect(match.lastAction).toMatchObject({ delivery: 'Throw', outcome: 'Pass complete' });
+  expect(match.controlledId).toBe(2);
+  expect(match.players[0].energy).toBe(96);
+});
+
+test.each([25, 25.01])('keeper chooses delivery using unrounded distance at %i m', (metres) => {
+  const match = createMatch(preview);
+  const keeper = match.players[0];
+  match.ball = { ownerId: null, x: keeper.x, y: keeper.y };
+  createRunner(match)(17);
+  expect(match.encounter).not.toBeNull();
+  Object.assign(match.players[2], { x: keeper.x + metres, y: keeper.y });
+  expect(finishEncounter(match, pass, 2)).toBe(true);
+  expect(match.lastAction?.delivery).toBe(metres === 25 ? 'Throw' : 'Kick');
+});
+
+test('a home goal resets the formation and gives the visitors a centre kickoff', () => {
+  const match = createMatch(preview, 8);
+  match.players[1].x = 40;
+  checkEncounter(match, true);
+  finishEncounter(match, shoot);
+  expect(match.lastAction).toMatchObject({ outcome: 'Goal', actorId: 9, playerId: 9 });
+  expect(match.ball).toEqual({ ownerId: 20, x: 52.5, y: 34 });
+  expect(match.controlledId).toBe(20);
+  expect(match.players[9].x).toBeLessThan(52.5);
+  expect(match.players[1]).toMatchObject(match.players[1].anchor);
+  const run = createRunner(match);
+  run(500);
+  expect(match.ball.x).toBe(52.5);
+  run(600);
+  expect(match.ball.x).toBeLessThan(52.5);
+  expect(match.home.score).toBe(2);
+});
+
+test('a CPU goal stops the frame at the home kickoff, even with held input', () => {
+  const match = createMatch(preview);
+  Object.assign(match.players[20], { x: 12, y: 34 });
+  match.ball = { ownerId: 20, x: 12, y: 34 };
+  const run = createRunner(match);
+  run(2000, () => ({ x: 1, y: 0 }));
+  expect(match.lastAction).toMatchObject({ outcome: 'Goal', actorId: 20, playerId: 20 });
+  expect(match.away.score).toBe(2);
+  expect(match.ball).toEqual({ ownerId: 9, x: 52.5, y: 34 });
+  expect(match.controlledId).toBe(9);
+  expect(match.players.every((p) => !p.moving)).toBe(true);
+  expect(match.encounter).toBeNull();
+  run(100, () => ({ x: 1, y: 0 }));
+  expect(match.ball.x).toBeGreaterThan(52.5);
 });

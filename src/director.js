@@ -36,6 +36,7 @@ export function sequence(result, players) {
     outcome,
     critical,
     clips,
+    delivery: result.delivery,
     technique: result.technique,
     counter: result.counter?.title,
   };
@@ -56,6 +57,7 @@ export function playback(script) {
         action: script.action,
         outcome: script.outcome,
         critical: script.critical,
+        delivery: script.delivery,
         technique: script.technique,
         counter: script.counter,
         progress: elapsedMs / clip.durationMs,

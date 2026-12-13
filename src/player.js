@@ -119,6 +119,7 @@ function boot(ctx, ankle, angle, lift) {
 
 /** @param {Context} ctx @param {number} angle @param {Kit} kit */
 function shirt(ctx, angle, kit) {
+  const keeper = kit.river97 === 'keeper';
   const face = Math.cos(angle);
   const { shirt: cream, sash, shadow: dark } = kit;
   shape(
@@ -136,7 +137,7 @@ function shirt(ctx, angle, kit) {
     shape(
       ctx,
       'M-43 -94 L-27 -85 L-40 -100Z M-40 -66 L-13 -44 L-36 -56Z M-29 -29 L-6 -23 L-37 -25Z M7 -20 L37 -40 L27 -28Z',
-      '#ebe4dc',
+      keeper ? '#c154a4' : '#ebe4dc',
       0,
     );
   } else {
@@ -152,7 +153,9 @@ function shirt(ctx, angle, kit) {
   // The 1997 reference shirts have the sash over his right shoulder.
   const mirrorSash = kit.river97 ? face > 0 : face < 0;
   if (kit.river && mirrorSash) ctx.scale(-1, 1);
-  if (kit.band) {
+  if (keeper) {
+    shape(ctx, 'M-24 -138 L-56 -95 L-56 -100Z M24 -138 L56 -95 L56 -100Z', '#fff5ed', 0);
+  } else if (kit.band) {
     // Boca's horizontal band wraps the chest, with one hard shadow tone along its base.
     shape(ctx, 'M-60 -80 H60 V-48 H-60Z', sash, 0);
     shape(ctx, 'M-60 -54 H60 V-48 H-60Z', '#cf9a07', 0);
@@ -160,7 +163,7 @@ function shirt(ctx, angle, kit) {
     shape(ctx, 'M-60 -4 L63 -139 L68 -103 L-38 5Z', sash, 0);
     shape(ctx, 'M-60 -4 L63 -139 L63 -132 L-56 0Z', kit.river ? '#ad1032' : dark, 0);
   }
-  if (kit.river) {
+  if (kit.river && !keeper) {
     shape(
       ctx,
       'M-49 -19 L-30 -13 L-38 -21 L-7 -31 L-28 -33 L-12 -51 L-4 -45 L28 -72 L-14 -29 L-27 -11 L-41 -4Z M24 -97 L54 -129 L36 -95 L39 -106Z',
@@ -177,7 +180,9 @@ function shirt(ctx, angle, kit) {
     shade,
     2,
   );
-  if (kit.river) {
+  if (keeper) {
+    shape(ctx, 'M-23 -149 Q0 -136 23 -149 L26 -131 Q0 -115 -26 -131Z', kit.fold, 2);
+  } else if (kit.river) {
     shape(
       ctx,
       'M-22 -146 L-42 -114 L-22 -119 L-5 -101Z M22 -146 L42 -114 L22 -119 L5 -101Z',
@@ -192,7 +197,7 @@ function shirt(ctx, angle, kit) {
     ctx.scale(Math.abs(face), 1);
     if (kit.river && face > 0) {
       // A simplified shield keeps the chest detail legible at game scale.
-      shape(ctx, 'M16 -105 H36 V-95 Q35 -87 26 -83 Q17 -87 16 -95Z', cream, 1.6);
+      shape(ctx, 'M16 -105 H36 V-95 Q35 -87 26 -83 Q17 -87 16 -95Z', keeper ? '#fff' : cream, 1.6);
       shape(ctx, 'M17 -104 H22 L35 -94 L32 -90 L17 -99Z', sash, 0);
       ctx.textAlign = 'center';
       ctx.fillStyle = ink;
@@ -200,6 +205,7 @@ function shirt(ctx, angle, kit) {
       ctx.fillText('CARP', 26, -94);
       if (kit.river97) {
         ctx.font = 'italic bold 24px Georgia, serif';
+        if (keeper) ctx.fillStyle = '#fff5ed';
         ctx.strokeStyle = cream;
         ctx.lineWidth = 3;
         ctx.strokeText('Quilmes', 0, -59, 95);
@@ -234,8 +240,9 @@ function shirt(ctx, angle, kit) {
 /** @param {Context} ctx @param {number} angle @param {ReturnType<typeof import('./gait.js').gait>} pose
  * @param {string} expression @param {Kit} kit
  * @param {ReturnType<typeof import('./dribble.js').dribble>} [ball]
- * @param {{reach?:number, gloves?:boolean, airborne?:boolean,motion?:import("./roster.js").Motion,progress?:number}} [gesture] */
+ * @param {{reach?:number, throwProgress?:number, gloves?:boolean, airborne?:boolean,motion?:import("./roster.js").Motion,progress?:number}} [gesture] */
 export function drawPlayer(ctx, angle, pose, expression, kit, ball, gesture = {}) {
+  const keeper = kit.river97 === 'keeper';
   const { shirt: cream, shorts, shadow: dark } = kit;
   const { hip, legs, swing, breath, strideHeight } = pose;
   const sin = Math.sin(angle);
@@ -293,8 +300,11 @@ export function drawPlayer(ctx, angle, pose, expression, kit, ball, gesture = {}
     const shoulderHeight = hip + 119 + breath * 3;
     const shoulder = project(side * 55, shoulderHeight, lean * 120);
     // Rotate fixed-length arm segments. The elbow folds as the arm drives forward.
-    const upper = arm * 0.97;
-    const lower = 0.25 + 1.55 * swing + arm * 0.69;
+    // Swing the near arm underhand, with the forearm leading the release.
+    const throwing = gesture.throwProgress !== undefined && side === -1;
+    const swingAngle = throwing ? -1.1 + 2.6 * Math.min(1, (gesture.throwProgress ?? 0) / 0.72) : 0;
+    const upper = throwing ? swingAngle : arm * 0.97;
+    const lower = throwing ? swingAngle + 0.48 : 0.25 + 1.55 * swing + arm * 0.69;
     const elbowY = shoulderHeight - 78 * Math.cos(upper);
     const elbowZ = lean * 120 + 78 * Math.sin(upper);
     const elbow = project(side * (80 + breath * 4), elbowY, elbowZ);
@@ -362,13 +372,13 @@ export function drawPlayer(ctx, angle, pose, expression, kit, ball, gesture = {}
       shape(
         ctx,
         'M-20 0 Q0 5 20 0 C25 30 11 50 12 68 L14 74 L11 81 H-12 L-13 73 L-11 68 C-12 49 -24 32 -20 0Z',
-        cream,
+        keeper ? '#fff5ed' : cream,
         2.2,
       );
       shape(
         ctx,
         'M18 7 Q20 29 11 55 L10 68 L-3 73 L8 63 L2 39 L11 47Z M-11 62 L-1 68 L-10 66Z',
-        kit.fold,
+        keeper ? '#c3b5bd' : kit.fold,
         0,
       );
       ctx.restore();
@@ -398,15 +408,16 @@ export function drawPlayer(ctx, angle, pose, expression, kit, ball, gesture = {}
       shape(ctx, 'M-27 -5 Q-33 10 -31 30 L-34 55 Q-7 69 31 62 L29 46 L33 42 L26 -6Z', shorts, 2);
       shape(ctx, 'M-26 -3 L-20 28 L-10 13 L-20 46 L12 39 L28 51 L19 -3 L6 15 L7 -1Z', '#161628', 0);
       shape(ctx, 'M-21 1 L-19 23 L-12 6Z M3 4 L-6 32 L-5 12Z M20 7 L27 40 L20 33Z', '#48485a', 0);
-      for (const y of [37, 45, 53]) {
-        ctx.translate(0, y);
-        shape(ctx, 'M-30 -2 Q-8 7 29 1 V5 Q-8 11 -30 2Z', kit.sash, 0);
-        ctx.translate(0, -y);
-      }
+      if (!keeper)
+        for (const y of [37, 45, 53]) {
+          ctx.translate(0, y);
+          shape(ctx, 'M-30 -2 Q-8 7 29 1 V5 Q-8 11 -30 2Z', kit.sash, 0);
+          ctx.translate(0, -y);
+        }
       if (side === 1 && cos > 0.3) {
         ctx.translate(0, 26);
         ctx.scale(cos, 1);
-        ctx.fillStyle = cream;
+        ctx.fillStyle = keeper ? '#fff5ed' : cream;
         ctx.textAlign = 'center';
         ctx.font = '900 21px sans-serif';
         ctx.fillText(String(kit.player.number), 0, 6);
@@ -432,7 +443,7 @@ export function drawPlayer(ctx, angle, pose, expression, kit, ball, gesture = {}
     shape(
       ctx,
       'M-18 2 L-21 -11 L-10 -6 L-17 -18 L6 -4 L17 -31 L14 -12 L23 -15 L18 3 Q0 11 -18 2Z M-15 -31 L-4 -19 L-17 -24Z',
-      '#b7b6c4',
+      kit.fold,
       0,
     );
     shape(ctx, 'M-19 -14 L-3 -2 L-8 -8Z M7 -2 L20 -14 L16 -6Z', '#817d92', 0);
@@ -440,7 +451,7 @@ export function drawPlayer(ctx, angle, pose, expression, kit, ball, gesture = {}
   }
   /** @param {typeof parts[number]} part */
   function arm({ shoulder, elbow, wrist, side }) {
-    if (kit.river97 === 'short') {
+    if (kit.river97 === 'short' || keeper) {
       limb(ctx, shoulder, elbow, 21, 16, skin, shade);
       sleeve(shoulder, between(shoulder, elbow, 0.62), 25, 22);
       trim(ctx, between(shoulder, elbow, 0.54), elbow, 22, kit.sash);
@@ -472,14 +483,14 @@ export function drawPlayer(ctx, angle, pose, expression, kit, ball, gesture = {}
     ctx.save();
     ctx.translate(wrist.x, wrist.y);
     ctx.scale(side, 1);
-    if (gesture.gloves) {
+    if (gesture.gloves || keeper) {
       shape(
         ctx,
         'M-17 9 L-21 -9 L-14 -12 L-13 -27 Q-7 -34 -3 -28 Q4 -37 10 -28 Q20 -28 19 -11 L15 11Z',
         '#fffbdd',
         3,
       );
-      shape(ctx, 'M-17 0 L16 -6 L15 11 L-16 10Z', '#00aeb3', 2);
+      shape(ctx, 'M-17 0 L16 -6 L15 11 L-16 10Z', keeper ? kit.sash : '#00aeb3', 2);
       ctx.restore();
       return;
     }
@@ -508,6 +519,13 @@ export function drawPlayer(ctx, angle, pose, expression, kit, ball, gesture = {}
   shirt(ctx, angle, kit);
   ctx.restore();
   arm(nearArm);
+  if (gesture.throwProgress !== undefined) {
+    // Keep the ball against the glove until release, then arc it into the flight shot.
+    const flight = Math.max(0, (gesture.throwProgress - 0.62) / 0.38);
+    const x = nearArm.wrist.x + 30 + flight * 780;
+    const lift = -nearArm.wrist.y - 20 + 100 * flight - 180 * flight ** 2;
+    drawBall(ctx, { side: 0, lead: 0, roll: flight * 6, lift }, angle, x, 0, 1);
+  }
   const head = project(0, strideHeight + 176 - swing * 12, lean * 195);
   ctx.translate(head.x + dip * 136, head.y);
   ctx.rotate(sin * lean * 0.46);

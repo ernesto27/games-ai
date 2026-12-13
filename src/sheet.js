@@ -80,7 +80,9 @@ async function display() {
   element('concept-caption').textContent =
     selected.team === match.away.name
       ? `Rival portrait · Move right from kickoff to face ${selected.team} #${selected.player.number}.`
-      : `Character concept · Pass to #${selected.player.number} in the stadium to control ${selected.player.name}.`;
+      : selected.player.number === 1
+        ? 'Character concept · Choose a receiver after a save.'
+        : `Character concept · Pass to #${selected.player.number} in the stadium to control ${selected.player.name}.`;
   image.src = concept.src;
   element('original').setAttribute('href', concept.src);
   await image.decode();

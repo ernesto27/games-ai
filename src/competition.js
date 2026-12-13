@@ -34,10 +34,17 @@ function stop(match, ai, kind, side) {
   for (const p of match.players) p.moving = false;
 }
 
-/** @param {Match} match @param {AI} ai @param {Side} side */
-function kickoff(match, ai, side) {
-  stop(match, ai, 'Kickoff', side);
-  for (const p of match.players) Object.assign(p, p.anchor);
+/** @param {Match} match @param {Side} side */
+export function placeKickoff(match, side) {
+  if (match.ai) stop(match, match.ai, 'Kickoff', side);
+  match.touchStartTick = null;
+  for (const p of match.players) Object.assign(p, p.anchor, { moving: false });
+  if (match.cpu) {
+    match.engaged.clear();
+    // Let the user play immediately. Give the CPU one second on the spot after playback.
+    match.cpu.remainingTicks = side === 'away' ? match.cpu.hz : 0;
+    match.cpu.lastOwner = -1;
+  }
   // Both elevens use the same centre-forward slot in the formation.
   const home = match.players.find((p) => p.anchor.x === centre.x);
   if (!home) throw new Error('Missing centre forward');
@@ -143,7 +150,7 @@ export function afterPlay(match, ai, result) {
     return;
   }
   if (!result) return;
-  if (result.outcome === 'Goal') return kickoff(match, ai, other(side));
+  if (result.outcome === 'Goal') return placeKickoff(match, other(side));
   // Actions resolve instantly. Model the final deflection or foul with a seeded draw.
   const { x, y } = match.players[match.controlledId];
   const end = side === 'home' ? pitch.width : 0;
@@ -196,7 +203,7 @@ export function advanceStop(match, ai, kind) {
   match.lastAction = null;
   if (kind === 'Interval') {
     match.half = match.half === 'HT' ? '2nd' : side === 'home' ? 'ET1' : 'ET2';
-    return kickoff(match, ai, side);
+    return placeKickoff(match, side);
   }
   if (kind === 'Shootout') {
     const kicks = ai[side].kicks;
@@ -225,7 +232,7 @@ export function advanceStop(match, ai, kind) {
         ai,
         match[side].name + ' penalty goal · ' + match.home.score + ' – ' + match.away.score,
       );
-      return kickoff(match, ai, other(side));
+      return placeKickoff(match, other(side));
     }
     record(match, ai, match[side].name + ' missed penalty');
     giveBall(match, opposingKeeper(match, side));

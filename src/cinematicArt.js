@@ -68,7 +68,7 @@ function streaks(ctx, t, color) {
 
 /** @param {Context} ctx @param {Kit} kit @param {number} x @param {number} y
  * @param {number} direction @param {number} phase @param {number} scale
- * @param {{motion:import("./roster.js").Motion,progress:number,kick?:number, slide?:number, tilt?:number, jump?:number, reach?:number, gloves?:boolean}} movement */
+ * @param {{motion:import("./roster.js").Motion,progress:number,throwProgress?:number,kick?:number, slide?:number, tilt?:number, jump?:number, reach?:number, gloves?:boolean}} movement */
 function actor(ctx, kit, x, y, direction, phase, scale, movement) {
   const { kick, slide = 0, tilt = 0, jump = 0, reach = 0, gloves = false } = movement;
   const pose = gait(phase % 1, gloves ? 0 : topSpeed, 0);
@@ -107,6 +107,7 @@ function actor(ctx, kit, x, y, direction, phase, scale, movement) {
   drawPlayer(ctx, direction, pose, reach && !gloves ? 'Calling' : 'Focused', kit, undefined, {
     reach,
     gloves,
+    throwProgress: movement.throwProgress,
     airborne: true,
     motion: movement.motion,
     progress: movement.progress,
@@ -164,6 +165,15 @@ function duel(ctx, kit, rival, frame) {
 /** @param {Context} ctx @param {Kit} kit @param {Frame} frame */
 function strike(ctx, kit, frame) {
   const t = frame.progress;
+  if (frame.delivery === 'Throw') {
+    actor(ctx, kit, 435, 510, side, 0, 1, {
+      motion: 'pass',
+      progress: t,
+      gloves: true,
+      throwProgress: t,
+    });
+    return;
+  }
   const shot = frame.action === 'Shoot';
   const release = clamp((t - 0.62) / 0.38);
   const zoom = 1 + 0.25 * ease(t);
@@ -294,7 +304,7 @@ export function drawScene(ctx, kits, frame) {
       );
       ctx.font = 'italic 800 130px "Barlow Condensed", sans-serif';
       ctx.fillStyle = '#fff5da';
-      ctx.fillText((frame.technique ?? frame.action).toUpperCase(), 54, 370, 610);
+      ctx.fillText((frame.technique ?? frame.delivery ?? frame.action).toUpperCase(), 54, 370, 610);
       if (frame.technique) {
         ctx.fillStyle = gold;
         ctx.font = 'italic 800 42px "Barlow Condensed", sans-serif';

@@ -1,3 +1,4 @@
+import { placeKickoff } from './competition.js';
 import { specials, canUseTechnique } from './techniques.js';
 import { passTargets, resolveAction } from './actions.js';
 /** @typedef {ReturnType<typeof import('./simulation.js').createMatch>} Match */
@@ -72,6 +73,9 @@ export function finishEncounter(match, choice, targetId) {
       special,
     );
     player.energy -= choice.cost;
+    if (match.cpu && match.lastAction.outcome === 'Goal') {
+      placeKickoff(match, player.team === 'home' ? 'away' : 'home');
+    }
     if (!match.ai && match.lastAction.outcome === 'Pass complete') {
       match.controlledId = target.id;
       match.touchStartTick = match.tick;

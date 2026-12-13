@@ -27,6 +27,9 @@ export function appearance(kit, match, player) {
       };
   return {
     ...uniform,
+    ...(profile?.river97 === 'keeper'
+      ? { shirt: '#972982', fold: '#591349', shorts: '#842273', shadow: '#430e40' }
+      : {}),
     team,
     player: { number: player.number, name: player.name },
     river97: profile?.river97,

@@ -237,3 +237,34 @@ test('Riquelme appears on the rival sheet and only in encounters with BOC #10', 
   await expect(page.locator('#rival-art img')).toHaveCount(0);
   await expect(page.locator('#rival-name')).toBeEmpty();
 });
+
+test('River #1 cannot receive a pass and chooses a throw or kick after collection', async ({
+  page,
+}) => {
+  const art = '/players/river/burgos/';
+  await page.goto('/sheet.html?kit=river&player=RIV-1');
+  await expect(page.getByRole('img', { name: /Germán Burgos.*number 1 / })).toBeVisible();
+  await expect(page.locator('#illustration')).toHaveAttribute('src', art + 'portrait.png');
+  await page.goto('/?scene=player&kit=river');
+  await expect(page.getByRole('status')).toContainText('Canvas ready');
+  await page.keyboard.press('c');
+  await expect(page.locator('#pass-target option[value="0"]')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Debug' }).click();
+  await page.locator('#recipient').selectOption('0');
+  await expect(page.locator('#name')).toHaveText('Burgos');
+  await expect(page.locator('#pass-spots circle')).toHaveCount(10);
+  const send = page.locator('#pass-confirm');
+  await expect(send).toHaveText(/Throw to #/);
+  await page.keyboard.press('q');
+  await expect(send).toHaveText(/Kick to #/);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#attack img')).toHaveAttribute('src', art + 'menu.png');
+  await page.getByRole('button', { name: /Pass / }).click();
+  await expect(send).toHaveText(/Throw to #/);
+  const number = (await send.innerText()).split('#')[1];
+  await send.click();
+  await expect(page.locator('#playback')).toBeVisible();
+  await expect(page.locator('#number')).toHaveText(number);
+  await expect(page.locator('#outcome')).toContainText('Pass complete');
+});

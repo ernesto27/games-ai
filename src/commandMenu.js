@@ -58,6 +58,7 @@ export function commandMenu(scene, match, clearMovement, playAction) {
     );
     return button;
   });
+  const passButton = buttons[commands.findIndex((c) => c.name === 'Pass' && !('title' in c))];
   choices.replaceChildren(...buttons);
   const sync = () => {
     trigger.disabled = !canCommand(match);
@@ -92,6 +93,8 @@ export function commandMenu(scene, match, clearMovement, playAction) {
       ? 'Low energy · Rest to recover'
       : '← → Choose · Enter Confirm';
     dialog.showModal();
+    // Enter the same picker as a manual pass, retaining Back and low-energy recovery.
+    if (player.role === 'keeper' && match.encounter.manual) passButton.click();
   };
   const open = () => {
     if (!canCommand(match)) return;
