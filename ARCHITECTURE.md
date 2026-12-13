@@ -141,6 +141,12 @@ purple colours in `appearance` and gloves and a sash-free shirt in `drawPlayer`.
 To preview distribution, open Debug in River practice and select RIV #1 under
 Give ball to. Press Escape on the receiver map to see his command portrait.
 
+River #11 uses the [Berti illustration](public/players/river/berti/portrait.png)
+on his sheet. The pitch and cinematics use his [front](public/players/river/berti/head.png)
+and [turned](public/players/river/berti/turn.png) views with the short-sleeved River kit.
+The pass selector uses his [avatar](public/players/river/berti/avatar.png) and the
+command menu uses his [chest portrait](public/players/river/berti/menu.png).
+
 River #7 has a [Salas illustration](public/players/river/salas/portrait.png) at
 `/sheet.html?kit=river&player=RIV-7`, a [pass avatar](public/players/river/salas/avatar.png)
 and a [command portrait](public/players/river/salas/menu.png). On the pitch, Salas uses

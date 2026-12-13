@@ -268,3 +268,35 @@ test('River #1 cannot receive a pass and chooses a throw or kick after collectio
   await expect(page.locator('#number')).toHaveText(number);
   await expect(page.locator('#outcome')).toContainText('Pass complete');
 });
+
+test('River #11 shows Berti on his sheet, pass selector and command menu', async ({ page }) => {
+  await page.goto('/sheet.html?kit=river&player=RIV-11');
+  await expect(page.locator('#title')).toContainText('Sergio Berti');
+  await expect(page.locator('#illustration')).toHaveAttribute(
+    'src',
+    '/players/river/berti/portrait.png',
+  );
+  await expect(page.locator('#concept')).toBeVisible();
+  await page.goto('/?scene=player&kit=river');
+  await expect(page.getByRole('status')).toContainText('Canvas ready');
+  await expect(page.locator('#playback')).toBeVisible();
+  await page.keyboard.press('Space');
+  await expect(page.locator('#playback')).toBeHidden();
+  await page.keyboard.press('c');
+  await page.locator('#choices button').filter({ hasText: 'Pass' }).click();
+  await page.locator('#pass-spots circle[cy="60"]').click();
+  await expect(page.locator('#pass-info')).toContainText('#11 · Berti');
+  await expect(page.locator('#pass-info img')).toHaveAttribute(
+    'src',
+    '/players/river/berti/avatar.png',
+  );
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Space');
+  await expect(page.locator('#name')).toHaveText('Berti');
+  await page.keyboard.press('c');
+  await expect(page.locator('#attack')).toContainText('Berti #11');
+  await expect(page.locator('#attack-art img')).toHaveAttribute(
+    'src',
+    '/players/river/berti/menu.png',
+  );
+});

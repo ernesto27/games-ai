@@ -44,6 +44,16 @@ export const roster = {
       },
     },
     10: { portrait: 'luna' },
+    11: {
+      name: 'Berti',
+      river97: 'short',
+      portrait: { src: '/players/river/berti/head.png', turn: '/players/river/berti/turn.png' },
+      concept: { name: 'Sergio Berti', src: '/players/river/berti/portrait.png' },
+      menu: {
+        avatar: '/players/river/berti/avatar.png',
+        portrait: '/players/river/berti/menu.png',
+      },
+    },
   },
   BAY: { 17: { portrait: 'rivera' } },
   // Boca Juniors' 2000 Copa Libertadores final XI, placed in the game's 4-3-3 slots:

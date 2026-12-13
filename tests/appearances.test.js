@@ -57,6 +57,11 @@ test('equal numbers on opposing teams have independent portraits and uniforms', 
     river97: 'short',
     strideMetres: 3.3,
   });
+  expect(players[10]).toMatchObject({
+    player: { number: 11, name: 'Berti' },
+    portrait: { src: '/players/river/berti/head.png', turn: '/players/river/berti/turn.png' },
+    river97: 'short',
+  });
   expect(players[17]).toMatchObject({ team: 'BOC', player: { number: 7 }, portrait: 'rivera' });
   expect(players[5]).toMatchObject({
     portrait: 'luna',
