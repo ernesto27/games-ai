@@ -1,4 +1,4 @@
-import { playback, sequence } from './director.js';
+import { playback, sequence, shotWindup } from './director.js';
 import { drawScene } from './cinematicArt.js';
 import { bindings } from './mapControls.js';
 import { element } from './hud.js';
@@ -28,6 +28,16 @@ export function createCinema(scene, kits) {
     if (!movie) return;
     movie.changeSpeed();
     speed.textContent = `${movie.rate}×`;
+  }
+  /** @param {ReturnType<typeof playback>} next @param {boolean} pass */
+  function start(next, pass) {
+    receiving = pass;
+    movie = next;
+    controls.hidden = false;
+    tools.inert = true;
+    speed.textContent = '1×';
+    screen.setVisible(true);
+    skip.focus({ preventScroll: true });
   }
   function finish() {
     movie = null;
@@ -64,13 +74,15 @@ export function createCinema(scene, kits) {
     /** @param {ReturnType<typeof import('./simulation.js').createMatch>} match */
     play(match) {
       if (!match.lastAction) return;
-      receiving = match.lastAction.outcome === 'Pass complete';
-      movie = playback(sequence(match.lastAction, match.players));
-      controls.hidden = false;
-      tools.inert = true;
-      speed.textContent = '1×';
-      screen.setVisible(true);
-      skip.focus({ preventScroll: true });
+      start(
+        playback(sequence(match.lastAction, match.players)),
+        match.lastAction.outcome === 'Pass complete',
+      );
+    },
+    /** Show a pending rival shot flying in before the keeper picks a save.
+     * @param {ReturnType<typeof import('./simulation.js').createMatch>} match */
+    playShot(match) {
+      start(playback(shotWindup(match.controlledId, match.players)), false);
     },
     /** @param {number} deltaMs */
     update(deltaMs) {

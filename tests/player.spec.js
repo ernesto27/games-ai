@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { skipKickoff } from './kickoff.js';
 
 test('player and pitch stay still until movement and stop on focus loss', async ({ page }) => {
   await page.goto('/?scene=player');
@@ -487,4 +488,24 @@ test('X and the switch button move defensive control while the rival keeps the b
   await page.keyboard.up('ArrowLeft');
   await expect(page.locator('#name')).toHaveText('Riquelme');
   await expect(page.locator('.owner text')).toHaveText('10');
+});
+
+test('a direction held through a dribble keeps the carrier running afterwards', async ({
+  page,
+}) => {
+  await page.goto('/?scene=player&kit=river');
+  await skipKickoff(page, 'RIV');
+  const x = async () => Number(await page.locator('#controlled').getAttribute('cx'));
+  // Run at Riquelme and keep the key down through the whole challenge.
+  await page.keyboard.down('ArrowRight');
+  const menu = page.getByRole('dialog');
+  await expect(menu).toHaveAccessibleName('BOC #10 closes in!', { timeout: 10000 });
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#playback')).toBeVisible();
+  await page.keyboard.press('Space');
+  await expect(page.locator('#playback')).toBeHidden();
+  await expect(page.locator('#outcome')).toContainText('Beat tackle');
+  const after = await x();
+  await expect.poll(x).toBeGreaterThan(after + 1);
+  await page.keyboard.up('ArrowRight');
 });

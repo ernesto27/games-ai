@@ -26,10 +26,13 @@ export function keyboard(scene) {
   window.addEventListener(
     'keydown',
     (event) => {
+      // A key the command menu or pass map used for navigation never moves the player.
       if (event.target instanceof HTMLSelectElement || event.defaultPrevented) return;
       if (event.altKey || event.metaKey || event.ctrlKey || !bindings.has(event.code)) return;
       event.preventDefault();
-      if (!event.repeat) held.add(event.code);
+      // Held keys stay held through menus and cinematics; repeats also restore a key
+      // after a blur cleared it.
+      held.add(event.code);
     },
     { signal },
   );
@@ -38,7 +41,7 @@ export function keyboard(scene) {
   document.addEventListener('visibilitychange', () => held.clear(), { signal });
 
   scene.events.once('shutdown', () => listeners.abort());
-  return { readInput: () => direction(held), clear: () => held.clear() };
+  return { readInput: () => direction(held) };
 }
 
 /** Prefer nearby teammates in the pressed direction, penalizing sideways distance.

@@ -154,7 +154,8 @@ export function liveHud(match) {
       element('score').textContent = `${match.home.score} – ${match.away.score}`;
       banner.hidden = !action;
       if (action) {
-        const recoveryId = action.outcome === 'Loose ball' ? owner : null;
+        const loose = action.outcome === 'Loose ball' || action.outcome === 'Punched';
+        const recoveryId = loose ? owner : null;
         const actor = match.players[recoveryId ?? action.playerId];
         const team = actor.team === 'home' ? match.home : match.away;
         const moves = [action.technique, action.counter?.title].filter(Boolean).join(' vs ');

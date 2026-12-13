@@ -89,7 +89,7 @@ class Pitch extends Phaser.Scene {
       if (!(control instanceof HTMLButtonElement)) throw new Error('Missing Run button');
 
       if (mode === 'player') {
-        const { readInput, clear } = keyboard(this);
+        const { readInput } = keyboard(this);
         const cinema = createCinema(this, this.kits);
         const run = createRunner(match);
         const render = liveHud(match);
@@ -102,7 +102,11 @@ class Pitch extends Phaser.Scene {
           cinema.play(match);
           render(cinema.playing);
         };
-        const syncMenu = commandMenu(this, match, clear, playLatest);
+        const playShot = () => {
+          cinema.playShot(match);
+          render(cinema.playing);
+        };
+        const syncMenu = commandMenu(this, match, playLatest, playShot);
         const recipient = element('recipient');
         if (!(recipient instanceof HTMLSelectElement)) throw new Error('Missing recipient');
         element('ball-tools').hidden = false;

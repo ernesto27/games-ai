@@ -69,6 +69,13 @@ it. Sizes in [layout.css](src/layout.css) use `var(--cq)`, one 12.8-unit design 
 so both arrangements share the same type scale. The tactical pitch uses metres on a 105 × 68 field, independent of
 display pixels.
 
+Every match screen, including the AI match page, uses the NES Captain Tsubasa look of
+the command menu: Press Start 2P lettering, flat NES colours (black, blue `#0000bc`,
+yellow `#f8b800`, red `#d82800`, cyan `#3cbcfc`) and white borders with notched pixel
+corners. `--px` sets the border width. The pixel font is about twice as wide as Barlow
+Condensed, so its type sizes are roughly half the old ones. The painted scene and the
+cinematic captions keep their anime artwork and lettering.
+
 ## Environment rendering
 
 The standalone stadium demo uses `advance`. Its distance increment drives every
@@ -346,7 +353,9 @@ includes both the encounter and the set of engaged defenders.
 
 The runner stops at the contact tick and discards extra frame time. The preview
 also stops advancing while the dialog is open. Manual commands use the same
-match state. The menu clears held movement keys on entry and exit. Arrow keys
+match state. A movement key held into the menu stays held, so after a won duel the
+carrier keeps running without pressing it again. Keys pressed inside the menu only
+move its cursor. Arrow keys
 and WASD move the blinking cursor among enabled plays. Enter confirms and Escape
 cancels; there is no on-screen Cancel button.
 
@@ -423,6 +432,30 @@ outright and one at or above 0.95 loses outright. Otherwise a margin under
 - Shoot checks the same corridor toward the goal centre, then tests the
   goalkeeper once. Every metre beyond 12 reduces shooting by 1.3 points
   against the keeper. A goal increments the score and retains the scorer's ID for playback.
+
+### Keeper saves
+
+In practice every Boca shot waits for the River keeper. `decide` in [ai.js](src/ai.js)
+leaves the shot as a pending encounter with `shot: true`, so the match freezes before any
+roll. The command menu puts the keeper's portrait against the shooter's and offers two
+saves, picked with a direction as on the NES:
+
+| Keys | Save | Effect |
+| --- | --- | --- |
+| ← or → | Catch | Normal keeper rating. Holds the ball, then the keeper distributes. A near tie spills it. |
+| ↑ | Punch | +15 save rating. Never holds: the ball lands loose 13 m out, away from the shooter's side. |
+
+`answerShot` in [simulation.js](src/simulation.js) resolves the shot through
+`finishEncounter`, which passes the save to `resolveAction`. Control then returns as after
+any rival action. Escape cannot cancel a pending shot. The cut-in holds the ball in the
+air for 1.1 s, then shows the keeper diving to catch or leaping with both fists. AI matches
+keep the old automatic save.
+
+```text
+Boca shoots ─► encounter { shot: true } ─► menu: Burgos vs shooter
+   ← → Catch ─► Saved (keeper passes next) · Loose ball · Goal
+   ↑   Punch ─► Punched (loose ball, nearest River player takes control) · Loose ball · Goal
+```
 
 ### Restarting after a goal
 

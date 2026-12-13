@@ -2,7 +2,8 @@ import { placeKickoff } from './competition.js';
 import { specials, canUseTechnique } from './techniques.js';
 import { passTargets, resolveAction } from './actions.js';
 /** @typedef {ReturnType<typeof import('./simulation.js').createMatch>} Match */
-/** @typedef {{defenderIds: number[], manual: boolean}} Encounter */
+/** `shot`: a rival shot waits for the user's keeper to choose Catch or Punch.
+ * @typedef {{defenderIds: number[], manual: boolean, shot?: boolean}} Encounter */
 
 /** @typedef {{name:import('./actions.js').Action,cost:number}|import('./techniques.js').Special} Command */
 /** @type {ReadonlyArray<Command>} */
@@ -44,9 +45,12 @@ export function checkEncounter(match, manual) {
 }
 
 /** A null choice cancels. Validate before spending energy or drawing randomness.
- * @param {Match} match @param {typeof commands[number] | null} choice @param {number} [targetId] */
-export function finishEncounter(match, choice, targetId) {
+ * @param {Match} match @param {typeof commands[number] | null} choice @param {number} [targetId]
+ * @param {import('./actions.js').Save} [save] */
+export function finishEncounter(match, choice, targetId, save) {
   if (!match.encounter) return false;
+  // A pending rival shot can only be resolved as that shot, never cancelled.
+  if (match.encounter.shot && choice?.name !== 'Shoot') return false;
   if (choice) {
     const player = match.players[match.controlledId];
     if (
@@ -71,6 +75,7 @@ export function finishEncounter(match, choice, targetId) {
       match.encounter.defenderIds,
       target,
       special,
+      save,
     );
     player.energy -= choice.cost;
     if (match.cpu && match.lastAction.outcome === 'Goal') {

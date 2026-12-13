@@ -200,6 +200,11 @@ function decide(match, ai, carrier) {
   const choice = shootNow ? shoot : passNow ? pass : pressured ? dribble : null;
   if (!choice || carrier.energy < choice.cost) return;
   checkEncounter(match, true);
+  // In practice the user's keeper answers every rival shot, so leave it pending.
+  if (choice === shoot && !match.ai && carrier.team === 'away' && match.encounter) {
+    match.encounter = { defenderIds: match.encounter.defenderIds, manual: false, shot: true };
+    return;
+  }
   let selected = choice;
   if (ai.techniques && carrier.energy >= 40 && pressured) {
     const move = specials.find((move) => move.name === choice.name);

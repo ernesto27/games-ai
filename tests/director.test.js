@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { sequence, playback } from '../src/director.js';
+import { sequence, playback, shotWindup } from '../src/director.js';
 import { createMatch, snapshot } from '../src/simulation.js';
 import { commands, checkEncounter, finishEncounter } from '../src/encounters.js';
 import { preview } from '../src/match.js';
@@ -165,4 +165,31 @@ test('a faceoff adds 875 ms without speeding up a one-defender dribble', () => {
   expect(movie.frame?.scene).toBe('carry');
   movie.advance(1);
   expect(movie.frame).toBeNull();
+});
+
+test('a rival shot flies in before the save menu, then only the save plays', () => {
+  const { players } = createMatch(preview);
+  const windup = shotWindup(20, players);
+  expect(windup.clips.map((c) => [c.scene, c.durationMs, c.playerId])).toEqual([
+    ['closeup', 480, 20],
+    ['strike', 650, 20],
+    ['flight', 1100, 20],
+  ]);
+  expect(windup.outcome).toBeUndefined();
+  const save = sequence(
+    {
+      action: 'Shoot',
+      actorId: 20,
+      outcome: 'Punched',
+      playerId: 0,
+      faced: [0],
+      critical: false,
+      save: 'Punch',
+    },
+    players,
+  );
+  expect(save.clips.map((c) => [c.scene, c.durationMs, c.playerId])).toEqual([
+    ['goalmouth', 1250, 0],
+  ]);
+  expect(playback(save).frame).toMatchObject({ scene: 'goalmouth', save: 'Punch' });
 });

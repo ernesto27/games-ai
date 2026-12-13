@@ -24,7 +24,10 @@ export function sequence(result, players) {
       number: players[id].number,
     });
   }
-  add('closeup', result.technique ? 830 : 480);
+  // A shot the user's keeper answered already played its close-up, strike and flight
+  // before the save menu (see `shotWindup`), so only the save remains.
+  const answered = Boolean(result.save);
+  if (!answered) add('closeup', result.technique ? 830 : 480);
   if (action === 'Dribble') {
     for (const id of faced) {
       if (id === faced.at(-1)) add('faceoff', 500, id);
@@ -32,7 +35,7 @@ export function sequence(result, players) {
       add('duel', 1460, id);
     }
     if (outcome !== 'Loose ball') add('carry', faced.length ? 620 : 1100, playerId);
-  } else {
+  } else if (!answered) {
     add('strike', pass ? 760 : 650);
     // Play the sky shot at half speed while keeping the strike and first touch snappy.
     add(
@@ -43,6 +46,8 @@ export function sequence(result, players) {
           ? 550
           : 440,
     );
+  }
+  if (action !== 'Dribble') {
     const keeper = action === 'Shoot' && players[faced[faced.length - 1]]?.role === 'keeper';
     add(
       keeper ? 'goalmouth' : 'receive',
@@ -62,10 +67,38 @@ export function sequence(result, players) {
     delivery: result.delivery,
     technique: result.technique,
     counter: result.counter?.title,
+    save: result.save,
   };
 }
 
-/** @param {ReturnType<typeof sequence>} script */
+/** A rival shot up to the moment the user's keeper must react: the shooter's close-up,
+ * the strike and the ball hanging in the air as long as a short pass. No roll has been made,
+ * so the script carries no outcome the scenes could show.
+ * @param {number} shooterId @param {Match['players']} players */
+export function shotWindup(shooterId, players) {
+  /** @param {SceneName} scene @param {number} durationMs */
+  const clip = (scene, durationMs) => ({
+    scene,
+    durationMs,
+    playerId: shooterId,
+    number: players[shooterId].number,
+  });
+  return {
+    actorId: shooterId,
+    action: /** @type {const} */ ('Shoot'),
+    outcome: undefined,
+    critical: false,
+    clips: [clip('closeup', 480), clip('strike', 650), clip('flight', 1100)],
+    durationScale: 1,
+    pass: undefined,
+    delivery: undefined,
+    technique: undefined,
+    counter: undefined,
+    save: undefined,
+  };
+}
+
+/** @param {ReturnType<typeof sequence> | ReturnType<typeof shotWindup>} script */
 export function playback(script) {
   let index = 0;
   let elapsedMs = 0;
@@ -84,6 +117,7 @@ export function playback(script) {
         delivery: script.delivery,
         technique: script.technique,
         counter: script.counter,
+        save: script.save,
         // Slow the runner's feet and touches along with the camera.
         motionSeconds: elapsedMs / script.durationScale / 1000,
         progress: elapsedMs / clip.durationMs,

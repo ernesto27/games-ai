@@ -109,6 +109,24 @@ export function newAttack(match) {
   placeKickoff(match, 'home');
 }
 
+/** The user's keeper meets the pending rival shot with Catch or Punch. It resolves as the
+ * CPU's Shoot, then control returns as after any rival action: to the keeper, who then
+ * distributes, or to the home player nearest a loose ball.
+ * @param {Match} match @param {import('./actions.js').Save} save
+ * @returns {boolean} Whether a shot was pending and resolved. */
+export function answerShot(match, save) {
+  const { cpu } = match;
+  const shoot = commands.find((command) => command.name === 'Shoot');
+  if (!cpu || !shoot || !match.encounter?.shot) return false;
+  if (!finishEncounter(match, shoot, undefined, save)) return false;
+  // A goal has already placed the home kickoff.
+  if (match.lastAction?.outcome === 'Goal') return true;
+  const owner = match.ball.ownerId === null ? null : match.players[match.ball.ownerId];
+  if (owner?.team !== 'away') returnControl(match, cpu);
+  if (owner?.team === 'home' && owner.role === 'keeper') checkEncounter(match, true);
+  return true;
+}
+
 /** Practice kickoffs open with a pass from the centre spot to the closest outfield
  * teammate. It resolves like a chosen Pass, so it plays the pass cinematic and hands
  * control to the receiver. If the ball has left the spot, for example through the debug

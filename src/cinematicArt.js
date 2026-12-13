@@ -378,6 +378,7 @@ function goalmouth(ctx, keeper, frame) {
   const t = frame.progress;
   const goal = frame.outcome === 'Goal';
   const saved = frame.outcome === 'Saved';
+  const punch = frame.save === 'Punch';
   const flight = clamp(t / 0.6);
   const after = clamp((t - 0.6) / 0.4);
   const ripple = goal ? Math.sin(after * Math.PI) * 48 : 0;
@@ -398,29 +399,40 @@ function goalmouth(ctx, keeper, frame) {
   ctx.strokeStyle = '#fffced';
   ctx.lineWidth = 15;
   ctx.stroke(new Path2D('M100 507 V76 H1180 V507'));
-  const dive = ease((t - 0.11) / 0.49);
-  const tilt = 1.22 * dive + after * 0.29;
-  const jump = 86 * dive * dive - 245 * after * after;
-  const x = 595 + 240 * dive + 80 * after;
+  // A punch rises almost straight up to the high ball; a catch dives sideways.
+  /** @param {number} dive @param {number} after */
+  const pose = (dive, after) => {
+    const tilt = punch ? 0.35 * dive + after * 0.18 : 1.22 * dive + after * 0.29;
+    const jump = (punch ? 25 * dive : 86 * dive * dive) - 245 * after * after;
+    const x = 595 + (punch ? 160 : 240) * dive + 80 * after;
+    // The gloves rotate about the hip with the torso.
+    const handX = x + 216 * Math.sin(tilt);
+    const handY = 504 - (238 + jump) * 0.84 - 216 * Math.cos(tilt);
+    return { tilt, jump, x, handX, handY };
+  };
+  const { tilt, jump, x, handX, handY } = pose(ease((t - 0.11) / 0.49), after);
   actor(ctx, keeper, x, 504, 0, 0, 0.84, {
     motion: 'save',
     progress: t,
-    reach: dive,
+    reach: ease((t - 0.11) / 0.49),
     gloves: true,
     tilt,
     jump,
   });
-  // The gloves rotate about the hip with the torso. A catch stays in the hands.
-  const handX = x + 216 * Math.sin(tilt);
-  const handY = 504 - (238 + jump) * 0.84 - 216 * Math.cos(tilt);
-  const targetX = goal ? 1126 : 1038;
-  const targetY = goal ? 133 : 158;
+  // A punched ball meets the fists at full stretch. A catch stays in the hands.
+  const fists = pose(1, 0);
+  const targetX = goal ? 1126 : punch ? fists.handX : 1038;
+  const targetY = goal ? 133 : punch ? fists.handY : 158;
   let bx = 325 + (targetX - 325) * flight;
   let by = 478 + (targetY - 478) * flight - 74 * Math.sin(Math.PI * flight);
   if (after > 0) {
     if (saved) {
       bx = handX;
       by = handY;
+    } else if (frame.outcome === 'Punched') {
+      // Cleared back over the shooter's head and out of the frame.
+      bx -= 620 * after;
+      by -= 150 * Math.sin(after * Math.PI) - 260 * after * after;
     } else if (goal) {
       bx -= after * 50;
       by += 300 * after * after;

@@ -1,5 +1,5 @@
 import { passMap } from './passMap.js';
-import { canCommand, newAttack, switchDefender } from './simulation.js';
+import { answerShot, canCommand, newAttack, switchDefender } from './simulation.js';
 import { bindings } from './mapControls.js';
 import { checkEncounter, commands, finishEncounter } from './encounters.js';
 import { element } from './hud.js';
@@ -8,6 +8,12 @@ import { roster } from './roster.js';
 // The player chooses only the standard plays. AI matches can still use the techniques.
 const plays = commands.filter((command) => !('title' in command));
 const energyBlocks = 10;
+// The keeper's answers to a rival shot, with the keys that pick them, as on the NES.
+/** @type {ReadonlyArray<{save: import('./actions.js').Save, keys: string}>} */
+const saves = [
+  { save: 'Catch', keys: 'Left/Right' },
+  { save: 'Punch', keys: 'Up' },
+];
 
 /** Fill a face-off frame with the player's artwork, or his shirt number when he has none.
  * @param {string} id @param {string | undefined} src @param {number} number */
@@ -26,11 +32,13 @@ function portraitFrame(id, src, number) {
   frame.replaceChildren(image);
 }
 
-/** @param {import('phaser').Scene} scene
+/** Movement keys the player is still holding stay held across the menu, so a carrier
+ * who wins a duel keeps running without pressing the key again.
+ * @param {import('phaser').Scene} scene
  * @param {ReturnType<typeof import('./simulation.js').createMatch>} match
- * @param {()=>void} clearMovement
- * @param {()=>void} playAction */
-export function commandMenu(scene, match, clearMovement, playAction) {
+ * @param {()=>void} playAction
+ * @param {()=>void} playShot Shows a pending rival shot in the air before the save menu. */
+export function commandMenu(scene, match, playAction, playShot) {
   const dialog = element('encounter');
   const trigger = element('command');
   if (!(dialog instanceof HTMLDialogElement) || !(trigger instanceof HTMLButtonElement))
@@ -44,14 +52,7 @@ export function commandMenu(scene, match, clearMovement, playAction) {
   const listeners = new AbortController();
   const { signal } = listeners;
 
-  element('new-attack').addEventListener(
-    'click',
-    () => {
-      clearMovement();
-      newAttack(match);
-    },
-    { signal },
-  );
+  element('new-attack').addEventListener('click', () => newAttack(match), { signal });
 
   /** Without a target, a pass goes to the closest teammate.
    * @param {typeof commands[number] | null} command @param {number} [target] */
@@ -59,7 +60,6 @@ export function commandMenu(scene, match, clearMovement, playAction) {
     if (!finishEncounter(match, command, target)) return;
     dialog.close();
     if (map.active) map.close();
-    clearMovement();
     if (command) playAction();
   };
   const map = passMap(match, dialog, signal, finish);
@@ -83,10 +83,30 @@ export function commandMenu(scene, match, clearMovement, playAction) {
     return button;
   });
   const passButton = buttons[plays.findIndex((c) => c.name === 'Pass')];
-  choices.replaceChildren(...buttons);
+  /** @param {import('./actions.js').Save} save */
+  const answer = (save) => {
+    if (!answerShot(match, save)) return;
+    dialog.close();
+    playAction();
+  };
+  const saveButtons = saves.map(({ save, keys }) => {
+    const button = document.createElement('button');
+    const cursor = document.createElement('span');
+    cursor.className = 'cursor';
+    const hint = document.createElement('span');
+    hint.className = 'cost';
+    hint.textContent = keys;
+    button.append(cursor, save, hint);
+    button.addEventListener('click', () => answer(save), { signal });
+    return button;
+  });
+  choices.replaceChildren(...buttons, ...saveButtons);
   changePlayer.addEventListener('click', () => switchDefender(match), { signal });
   /** @type {number | undefined} */
   let selected;
+  /** The pending rival shot whose flight has already played. */
+  /** @type {import('./encounters.js').Encounter | null} */
+  let shown = null;
   const sync = () => {
     const id = match.defenderOrder[0];
     if (selected !== id) {
@@ -97,10 +117,18 @@ export function commandMenu(scene, match, clearMovement, playAction) {
     }
     trigger.disabled = !canCommand(match);
     if (!match.encounter || dialog.open) return;
-    clearMovement();
-    const player = match.players[match.controlledId];
+    // Show the ball in the air first; the menu opens once that cinematic ends.
+    if (match.encounter.shot && shown !== match.encounter) {
+      shown = match.encounter;
+      playShot();
+      return;
+    }
+    const { defenderIds, shot } = match.encounter;
+    // A rival shot puts the user's keeper in the left frame, facing the shooter.
+    const shooter = shot ? match.players[match.controlledId] : null;
+    const keeper = match.players.find((p) => p.team === 'home' && p.role === 'keeper');
+    const player = shooter && keeper ? keeper : match.players[match.controlledId];
     const team = (/** @type {typeof player} */ p) => (p.team === 'home' ? match.home : match.away);
-    const { defenderIds } = match.encounter;
     const opponents = defenderIds.map((id) => '#' + match.players[id].number);
     const art = (/** @type {typeof player} */ p) => {
       const profile = roster[team(p).name]?.[p.number];
@@ -119,23 +147,29 @@ export function commandMenu(scene, match, clearMovement, playAction) {
     );
     meter.setAttribute('aria-valuemax', String(player.capacity));
     meter.setAttribute('aria-valuenow', String(Math.floor(player.energy)));
-    // Face the first challenger; a manual command has no rival frame.
-    const challenger = defenderIds.length ? match.players[defenderIds[0]] : null;
+    // Face the shooter or the first challenger; a manual command has no rival frame.
+    const challenger = shooter ?? (defenderIds.length ? match.players[defenderIds[0]] : null);
     rival.hidden = vs.hidden = !challenger;
     if (challenger) {
       portraitFrame('rival-art', art(challenger), challenger.number);
       element('rival-name').textContent = `${challenger.name} #${challenger.number}`;
       element('rival-team').textContent = team(challenger).name;
     }
-    element('challenge').textContent = challenger
-      ? `${team(challenger).name} ${opponents.join(' + ')} ${opponents.length === 1 ? 'closes' : 'close'} in!`
-      : 'Choose your play';
+    element('challenge').textContent = shooter
+      ? `${team(shooter).name} #${shooter.number} shoots!`
+      : challenger
+        ? `${team(challenger).name} ${opponents.join(' + ')} ${opponents.length === 1 ? 'closes' : 'close'} in!`
+        : 'Choose your play';
     buttons.forEach((button, i) => {
+      button.hidden = Boolean(shooter);
       button.disabled = plays[i].cost > player.energy;
     });
-    element('command-tip').textContent = buttons.every((b) => b.disabled)
-      ? 'Low energy · Rest to recover'
-      : '↑↓ Select · Enter OK';
+    for (const button of saveButtons) button.hidden = !shooter;
+    element('command-tip').textContent = shooter
+      ? 'Left/Right Catch · Up Punch'
+      : buttons.every((b) => b.disabled)
+        ? 'Low energy · Rest to recover'
+        : '↑↓ Select · Enter OK';
     dialog.showModal();
     // Enter the same picker as a manual pass, retaining Back and low-energy recovery.
     if (player.role === 'keeper' && match.encounter.manual) passButton.click();
@@ -171,6 +205,7 @@ export function commandMenu(scene, match, clearMovement, playAction) {
     'cancel',
     (event) => {
       event.preventDefault();
+      if (match.encounter?.shot) return;
       if (map.active) map.back();
       else finish(null);
     },
@@ -184,6 +219,11 @@ export function commandMenu(scene, match, clearMovement, playAction) {
       const direction = bindings.get(event.code);
       if (!direction) return;
       event.preventDefault();
+      // Against a shot a direction is the answer itself: up punches, left or right catches.
+      if (match.encounter?.shot) {
+        if (!event.repeat && direction !== 'down') answer(direction === 'up' ? 'Punch' : 'Catch');
+        return;
+      }
       const enabled = buttons.filter((button) => !button.disabled);
       if (event.repeat || !enabled.length) return;
       const offset = direction === 'left' || direction === 'up' ? -1 : 1;

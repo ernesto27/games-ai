@@ -4,8 +4,10 @@ import { pitch, random } from './match.js';
 /** @typedef {ReturnType<typeof import('./simulation.js').createMatch>} Match */
 /** @typedef {Match['players'][number]} Player */
 /** @typedef {'Dribble'|'Pass'|'Shoot'} Action */
-/** @typedef {'Beat tackle'|'Kept possession'|'Tackled'|'Pass complete'|'Intercepted'|'Blocked'|'Saved'|'Wide'|'Goal'|'Loose ball'} Outcome */
-/** @typedef {{action:Action, actorId:number, outcome:Outcome, playerId:number, faced:number[], critical:boolean, delivery?:'Throw'|'Kick', technique?:import('./techniques.js').Special['title'], counter?:import('./techniques.js').Counter}} ActionResult */
+/** @typedef {'Beat tackle'|'Kept possession'|'Tackled'|'Pass complete'|'Intercepted'|'Blocked'|'Saved'|'Punched'|'Wide'|'Goal'|'Loose ball'} Outcome */
+/** How the user's keeper meets a rival shot. Catch holds the ball; Punch is safer but
+ * clears it loose. @typedef {'Catch'|'Punch'} Save */
+/** @typedef {{action:Action, actorId:number, outcome:Outcome, playerId:number, faced:number[], critical:boolean, delivery?:'Throw'|'Kick', technique?:import('./techniques.js').Special['title'], counter?:import('./techniques.js').Counter, save?:Save}} ActionResult */
 
 /** @param {Match} match */
 export function passTargets({ players, controlledId }) {
@@ -21,6 +23,9 @@ export function distance(a, b) {
 }
 
 const throwRangeMetres = 25;
+// Fists reach a shot that hands cannot hold, in rating points added to the keeper's save.
+const punchBonus = 15;
+const punchClearanceMetres = 13;
 
 /** @param {Player} carrier @param {Player} target */
 export function passDelivery(carrier, target) {
@@ -62,8 +67,11 @@ function contest(match, attack, defence) {
 }
 
 /** Resolve one validated command, stopping at the first lost challenge.
- * @param {Match} match @param {Action} action @param {number[]} defenderIds @param {Player} target @param {import('./techniques.js').Special} [special] @returns {ActionResult} */
-export function resolveAction(match, action, defenderIds, target, special) {
+ * @param {Match} match @param {Action} action @param {number[]} defenderIds @param {Player} target
+ * @param {import('./techniques.js').Special} [special] @param {Save} [save] The user's keeper move
+ * against this shot. Without one the keeper tries to hold it, as AI keepers always do.
+ * @returns {ActionResult} */
+export function resolveAction(match, action, defenderIds, target, special, save) {
   const { players, controlledId } = match;
   const carrier = players[controlledId];
   const opponents = players.filter((p) => p.team !== carrier.team);
@@ -72,8 +80,9 @@ export function resolveAction(match, action, defenderIds, target, special) {
   const faced = [];
   let critical = false;
   const bonus = special?.bonus ?? 0;
-  /** @type {Pick<ActionResult,'technique'|'counter'|'delivery'>} */
+  /** @type {Pick<ActionResult,'technique'|'counter'|'delivery'|'save'>} */
   const moves = {};
+  if (save) moves.save = save;
   if (action === 'Pass') {
     const delivery = passDelivery(carrier, target);
     if (delivery !== 'Pass') moves.delivery = delivery;
@@ -136,11 +145,44 @@ export function resolveAction(match, action, defenderIds, target, special) {
   if (!keeper) throw new Error('Missing opposing goalkeeper');
   faced.push(keeper.id);
   const distancePenalty = Math.max(0, distance(carrier, goal) - 12) * 1.3;
-  const save = contest(match, carrier.skills.shoot - distancePenalty, keeper.skills.save);
-  critical ||= save.critical;
-  if (save.loose) return result('Loose ball', keeper);
-  if (!save.won) return result(match.ai && random(match) < 0.3 ? 'Wide' : 'Saved', keeper);
+  const punch = save === 'Punch';
+  const attempt = contest(
+    match,
+    carrier.skills.shoot - distancePenalty,
+    keeper.skills.save + (punch ? punchBonus : 0),
+  );
+  critical ||= attempt.critical;
+  if (attempt.loose) return result('Loose ball', keeper);
+  if (!attempt.won && punch) {
+    // The fists clear the ball to the edge of the area, away from the shooter's side.
+    const out = keeper.team === 'home' ? 1 : -1;
+    const side = carrier.y < keeper.y ? 1 : -1;
+    match.ball = {
+      ownerId: null,
+      x: keeper.x + punchClearanceMetres * out,
+      y: Math.max(2, Math.min(pitch.height - 2, keeper.y + 10 * side)),
+    };
+    match.engaged.clear();
+    return {
+      action,
+      actorId: carrier.id,
+      outcome: 'Punched',
+      playerId: keeper.id,
+      faced,
+      critical,
+      ...moves,
+    };
+  }
+  if (!attempt.won) return result(match.ai && random(match) < 0.3 ? 'Wide' : 'Saved', keeper);
   const team = carrier.team === 'home' ? match.home : match.away;
   team.score++;
-  return { action, actorId: carrier.id, outcome: 'Goal', playerId: carrier.id, faced, critical };
+  return {
+    action,
+    actorId: carrier.id,
+    outcome: 'Goal',
+    playerId: carrier.id,
+    faced,
+    critical,
+    ...moves,
+  };
 }

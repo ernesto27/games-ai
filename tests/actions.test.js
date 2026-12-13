@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { preview } from '../src/match.js';
-import { createMatch, createRunner, newAttack, snapshot } from '../src/simulation.js';
+import { answerShot, createMatch, createRunner, newAttack, snapshot } from '../src/simulation.js';
 import { checkEncounter, commands, finishEncounter } from '../src/encounters.js';
 
 test('a clear pass transfers movement and charges only the passer once', () => {
@@ -220,7 +220,15 @@ test('a caught CPU shot pauses on the save tick until the keeper picks a teammat
   match.ball = { ownerId: 20, x: 12, y: 34 };
   const run = createRunner(match);
   run(2000);
-  expect(match.lastAction?.outcome).toBe('Saved');
+  // The shot waits for the user's keeper. Nothing moves and it cannot be cancelled.
+  expect(match.encounter).toMatchObject({ shot: true });
+  expect(match.lastAction).toBeNull();
+  const waiting = snapshot(match);
+  run(1000);
+  expect(match).toEqual(waiting);
+  expect(finishEncounter(match, null)).toBe(false);
+  expect(answerShot(match, 'Catch')).toBe(true);
+  expect(match.lastAction).toMatchObject({ outcome: 'Saved', playerId: 0, save: 'Catch' });
   expect(match.controlledId).toBe(0);
   expect(match.encounter).not.toBeNull();
   const paused = snapshot(match);
@@ -269,6 +277,7 @@ test('a CPU goal stops the frame at the home kickoff, even with held input', () 
   match.ball = { ownerId: 20, x: 12, y: 34 };
   const run = createRunner(match);
   run(2000, () => ({ x: 1, y: 0 }));
+  expect(answerShot(match, 'Catch')).toBe(true);
   expect(match.lastAction).toMatchObject({ outcome: 'Goal', actorId: 20, playerId: 20 });
   expect(match.away.score).toBe(1);
   expect(match.ball).toEqual({ ownerId: 9, x: 52.5, y: 34 });
@@ -310,4 +319,19 @@ test('a kickoff is skipped once the ball has left the centre spot', () => {
   expect(match.lastAction).toBeNull();
   expect(match.tick).toBe(1);
   expect(match.controlledId).toBe(9);
+});
+
+test('a punch clears a rival shot loose to the edge of the area, away from the shooter', () => {
+  const match = createMatch(preview, 5);
+  Object.assign(match.players[20], { x: 12, y: 40 });
+  match.ball = { ownerId: 20, x: 12, y: 40 };
+  createRunner(match)(2000);
+  expect(match.encounter).toMatchObject({ shot: true });
+  expect(answerShot(match, 'Punch')).toBe(true);
+  expect(match.lastAction).toMatchObject({ outcome: 'Punched', playerId: 0, save: 'Punch' });
+  const keeper = match.players[0];
+  expect(match.ball).toEqual({ ownerId: null, x: keeper.x + 13, y: keeper.y - 10 });
+  expect(match.players[match.controlledId].team).toBe('home');
+  expect(match.encounter).toBeNull();
+  expect(answerShot(match, 'Punch')).toBe(false);
 });
