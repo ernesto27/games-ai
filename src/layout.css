@@ -442,6 +442,15 @@ button:disabled {
   line-height: 1.4;
   max-width: 40%;
 }
+/* Leave the runner's head and leading arm visible beside the result. */
+@container (max-width: 600px) {
+  #result:not([hidden]) {
+    box-sizing: border-box;
+    max-width: 31%;
+    padding: 6px;
+    overflow-wrap: anywhere;
+  }
+}
 #new-attack {
   font-size: 0.7em;
 }

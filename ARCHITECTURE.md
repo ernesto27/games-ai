@@ -38,7 +38,7 @@ The scoreboard reveals goals when playback ends.
 | [src/simulation.js](src/simulation.js) | Match state, fixed ticks, movement, possession, energy, clock, events and snapshots |
 | [src/environment.js](src/environment.js) | Cloud parallax, grass projection and scene texture lifetime |
 | [src/kits.js](src/kits.js) | Opening player, home kit colours and default stride length |
-| [src/roster.js](src/roster.js) | Optional names, heads, strides and animation files by team and shirt number |
+| [src/roster.js](src/roster.js) | Optional names, heads, body proportions, strides and animation files by team and shirt number |
 | [src/appearances.js](src/appearances.js) | Combines each profile with the uniform, loads images once per URL and checks frame widths |
 | [src/gait.js](src/gait.js) | Pure stride, joint positions, idle breathing and contact timing |
 | [src/dribble.js](src/dribble.js) | Ball position, rebound height and roll from gait and distance |
@@ -100,7 +100,13 @@ The preview derives stride phase from distance modulo each player's stride lengt
 Rivera uses 3.6 metres. Luna uses 3.15 metres and dips his shoulders with each step.
 Open `/?scene=player&kit=river` or `/sheet.html?kit=river` for Luna's River Plate
 1997 home kit. The River sheet links to the [still artwork](generated_images/ortega-river-concept.png).
-The running player is drawn from joint positions. The sleeves follow the elbows
+By default the running player is drawn from joint positions. An optional `body` in
+[roster.js](src/roster.js) scales shoulder width, torso length and muscle thickness.
+[appearances.js](src/appearances.js) supplies neutral multipliers when omitted.
+[drawPlayer](src/player.js) uses the arm swing to tilt the chest and position the head.
+Depth changes the size of the limbs and fists. The trailing boot swings outward
+only behind the hips, so the ball contact and match simulation remain unchanged.
+The sleeves follow the elbows
 and wrists, and the shorts and stripes rotate with the thighs. Both the sheet
 and the stadium call the same portrait renderer for Luna. The sheet plays at 12 frames per second for slow inspection. Speed controls
 the blend from idle to running. The running player blinks. River #7 and #9 breathe with their heads steady while standing. Directional views remain available on the sheet.

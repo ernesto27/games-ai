@@ -1,7 +1,8 @@
 /** @typedef {'idle'|'run'|'dribble'|'pass'|'shoot'|'receive'|'tackle'|'block'|'save'|'celebrate'} Motion */
 /** @typedef {{src:string, frames:number, frameStarts?:number[], view?:'side'}} Strip */
+/** @typedef {{shoulders:number,torso:number,muscle:number}} Body */
 /** @template T @typedef {{front:T, side:T, steps?:{front:T,side:T}}} RunnerSheets */
-/** @typedef {{runner?:RunnerSheets<string>,name?:string, concept?:{name:string,src:string,teamLabel?:string}, captain?:boolean, river97?:'short'|'long'|'keeper', menu?:{avatar:string,portrait:string}, portrait?:'luna'|'rivera'|{src:string,turn?:string}, strideMetres?:number, animations?:Partial<Record<Motion,Strip>>}} Profile */
+/** @typedef {{runner?:RunnerSheets<string>,body?:Body,name?:string, concept?:{name:string,src:string,teamLabel?:string}, captain?:boolean, river97?:'short'|'long'|'keeper', menu?:{avatar:string,portrait:string}, portrait?:'luna'|'rivera'|{src:string,turn?:string}, strideMetres?:number, animations?:Partial<Record<Motion,Strip>>}} Profile */
 
 // Team code, then shirt number. Omitted actions use the joint-based renderer.
 /** @type {Record<string,Record<number,Profile>>} */
@@ -9,6 +10,7 @@ export const roster = {
   RIV: {
     1: {
       name: 'Burgos',
+      body: { shoulders: 1.13, torso: 1.06, muscle: 1.12 },
       river97: 'keeper',
       portrait: { src: '/players/river/burgos/head.png', turn: '/players/river/burgos/turn.png' },
       concept: { name: 'Germán Burgos', src: '/players/river/burgos/portrait.png' },
@@ -36,6 +38,7 @@ export const roster = {
           side: '/players/river/salas/step-side.png',
         },
       },
+      body: { shoulders: 1.04, torso: 0.95, muscle: 1.09 },
       river97: 'short',
       strideMetres: 4.4,
       portrait: { src: '/players/river/salas/head.png', turn: '/players/river/salas/turn.png' },
@@ -61,6 +64,7 @@ export const roster = {
           frameStarts: [0, 0.15, 0.27, 0.36, 0.47, 0.72],
         },
       },
+      body: { shoulders: 0.96, torso: 1.07, muscle: 0.95 },
       concept: { name: 'Enzo Francescoli', src: '/players/river/francescoli/portrait.png' },
       captain: true,
       river97: 'long',
@@ -74,9 +78,10 @@ export const roster = {
         portrait: '/players/river/francescoli/menu.png',
       },
     },
-    10: { portrait: 'luna' },
+    10: { portrait: 'luna', body: { shoulders: 0.94, torso: 0.96, muscle: 0.94 } },
     11: {
       name: 'Berti',
+      body: { shoulders: 1.01, torso: 1.03, muscle: 1.02 },
       river97: 'short',
       portrait: { src: '/players/river/berti/head.png', turn: '/players/river/berti/turn.png' },
       concept: { name: 'Sergio Berti', src: '/players/river/berti/portrait.png' },

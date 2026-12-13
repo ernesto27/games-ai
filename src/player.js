@@ -8,11 +8,11 @@ import { portrait } from './portrait.js';
 /** @typedef {{x:number,y:number}} Point */
 const ink = '#17192b';
 const cream = '#fff4da';
-const skin = '#ffbd84';
-const shade = '#d87858';
+const skin = '#ffca96';
+const shade = '#dc865f';
 
 /** @param {Context} ctx @param {string} path @param {string} color @param {number} [width] */
-function shape(ctx, path, color, width = 2.7) {
+function shape(ctx, path, color, width = 2.1) {
   const p = new Path2D(path);
   ctx.fillStyle = color;
   ctx.fill(p);
@@ -30,16 +30,22 @@ function limb(ctx, a, b, start, end, color, shadow) {
   ctx.translate(a.x, a.y);
   ctx.rotate(Math.atan2(b.y - a.y, b.x - a.x) - Math.PI / 2);
   const h = Math.hypot(b.y - a.y, b.x - a.x);
+  // Round the muscle belly before tapering into the next joint.
+  const belly = start * 1.18;
   shape(
     ctx,
-    `M-${start} 0 Q0 ${-1.72 * start} ${start} 0 L${end} ${h}
-    Q0 ${h + 1.75 * end} -${end} ${h}Z`,
+    `M-${start} 0 C${-start} ${-1.34 * start} ${start} ${-1.34 * start} ${start} 0
+    C${belly} ${h * 0.38} ${end} ${h * 0.7} ${end} ${h}
+    C${end} ${h + 1.3 * end} ${-end} ${h + 1.3 * end} ${-end} ${h}
+    C${-end} ${h * 0.72} ${-belly} ${h * 0.3} ${-start} 0Z`,
     color,
   );
   shape(
     ctx,
-    `M${start - 1} 0 L${end - 1} ${h} Q0 ${h + end * 1.5} -${end - 1} ${h}
-    L${end * 0.43} ${h * 0.89} L0 ${h * 0.56} L${start * 0.52} ${h * 0.62}Z`,
+    `M${start - 1} 0 Q${belly - 1} ${h * 0.25} ${end - 1} ${h}
+    Q${end * 0.6} ${h + end} ${-end * 0.6} ${h + end * 0.6}
+    Q${end * 0.8} ${h * 0.95} ${start * 0.54} ${h * 0.49}
+    L${start * 0.32} ${h * 0.6} Q${start * 0.9} ${h * 0.28} ${start - 1} 0Z`,
     shadow,
     0,
   );
@@ -125,30 +131,21 @@ function shirt(ctx, angle, kit) {
   const { shirt: cream, sash, shadow: dark } = kit;
   shape(
     ctx,
-    'M-30 -140 Q-64 -135 -66 -111 L-47 -66 L-51 -23 L-42 -20 L-51 -5 Q0 9 51 -5 L44 -19 L50 -24 L46 -68 L65 -115 Q62 -135 27 -140Z',
+    'M-22 -141 C-48 -139 -65 -132 -67 -112 C-66 -87 -48 -76 -46 -51 Q-50 -39 -47 -33 Q-56 -22 -47 -19 L-51 -9 Q-44 4 0 1 Q40 3 50 -6 L45 -18 Q54 -23 46 -35 Q51 -44 46 -53 C50 -78 68 -91 66 -115 Q62 -137 22 -141Z',
     cream,
   );
-  if (kit.river) {
-    shape(
-      ctx,
-      'M-62 -114 L-45 -104 L-22 -69 L-46 -87 L-32 -49 L-7 -34 L-42 -42 L-48 -24 L-16 -18 L-40 -14 L-46 -6 Q0 5 47 -6 L39 -17 L12 -11 L46 -36 L43 -65 L27 -43 L38 -79 L58 -103 L49 -129 L38 -132 L24 -105 L16 -115 L-2 -90 L-33 -116 L-19 -98 L-45 -127Z',
-      kit.fold,
-      0,
-    );
-    shape(
-      ctx,
-      'M-43 -94 L-27 -85 L-40 -100Z M-40 -66 L-13 -44 L-36 -56Z M-29 -29 L-6 -23 L-37 -25Z M7 -20 L37 -40 L27 -28Z',
-      keeper ? '#c154a4' : '#ebe4dc',
-      0,
-    );
-  } else {
-    shape(
-      ctx,
-      'M-61 -117 L-39 -91 L-33 -39 L-15 -29 L-44 -32 L-47 -22 L-22 -15 L-42 -13 L-46 -6 Q-2 5 45 -6 L38 -18 L8 -12 L42 -28 L45 -80 L22 -48 L34 -81 L53 -113 L27 -127Z',
-      kit.fold,
-      0,
-    );
-  }
+  shape(
+    ctx,
+    'M-65 -116 Q-60 -83 -21 -69 Q-36 -72 -48 -79 Q-44 -54 -19 -43 L-39 -48 Q-31 -34 -4 -28 Q-32 -30 -45 -39 Q-46 -19 -14 -17 L-35 -14 Q-7 -5 39 -18 Q25 -13 4 -9 L43 -11 Q8 8 -48 -9 L-43 -20 Q-53 -24 -44 -33 Q-41 -64 -58 -89Z M63 -113 Q60 -84 30 -71 L47 -75 Q46 -55 23 -38 L39 -46 L26 -29 Q50 -40 44 -55Z',
+    kit.fold,
+    0,
+  );
+  shape(
+    ctx,
+    'M-45 -29 Q-32 -19 -10 -20 Q-34 -16 -45 -29 M13 -14 Q35 -21 44 -31 Q38 -20 13 -14',
+    dark,
+    0,
+  );
   ctx.save();
   ctx.clip(new Path2D('M-58 -136H58L46 -65L50 -7H-50L-46 -64Z'));
   // The 1997 reference shirts have the sash over his right shoulder.
@@ -248,7 +245,6 @@ export function drawPlayer(ctx, angle, pose, expression, kit, ball, gesture = {}
   const { hip, legs, swing, breath, strideHeight } = pose;
   const sin = Math.sin(angle);
   const cos = Math.cos(angle);
-  const lean = swing * 0.25;
   ctx.save();
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
@@ -304,15 +300,25 @@ export function drawPlayer(ctx, angle, pose, expression, kit, ball, gesture = {}
   ) {
     if (drawRunner(ctx, kit.runner, angle, pose, air)) return finish();
   }
+  const { shoulders, torso, muscle } = kit.body;
+  const lean = swing * 0.35;
+  // The leading shoulder drops as the opposite knee comes forward.
+  const roll = legs[1].arm * 0.18 * cos;
+  const tilt = lean * sin + roll;
+  const chestHeight = 119 * torso * (1 - 0.11 * swing) + breath * 3;
+  const shoulderWidth = 54 * shoulders;
+  const chestX = Math.sin(tilt) * chestHeight;
+  const chestY = hip + Math.cos(tilt) * chestHeight;
   const parts = legs.map(({ side, knee, ankle, arm }) => {
     const spread = side * (42 * (1 - swing) + runningStance * swing);
     const top = project(side * 26, hip, 0);
-    const joint = project(spread, knee.y, knee.z);
-    const heel = project(spread, ankle.y, ankle.z);
-    const shoulderHeight = hip + 119 + breath * 3;
-    // The shoulders turn with the arm swing, against the hips.
-    const shoulderZ = lean * 120 + 16 * arm;
-    const shoulder = project(side * 55, shoulderHeight, shoulderZ);
+    const joint = project(spread + side * 6 * swing, knee.y, knee.z);
+    // Let the recovering boot arc outside the thigh. Keep the contact path unchanged.
+    const recovery = Math.max(0, -ankle.z / 149) * Math.max(0, (ankle.y - 18) / 157);
+    const heel = project(spread + side * 31 * recovery, ankle.y, ankle.z);
+    const shoulderHeight = chestY - side * shoulderWidth * Math.sin(roll);
+    const shoulderZ = lean * chestHeight + 25 * arm;
+    const shoulder = project(side * shoulderWidth + chestX * cos, shoulderHeight, shoulderZ);
     // Rotate fixed-length arm segments, as angles from hanging straight down. The elbow
     // keeps a near right angle, so the fist rises to the chin in front and passes the hip
     // behind. Swing the near arm underhand, with the forearm leading the release.
@@ -322,9 +328,11 @@ export function drawPlayer(ctx, angle, pose, expression, kit, ball, gesture = {}
     const lower = throwing ? swingAngle + 0.48 : upper + 0.25 + 1.25 * swing + 0.05 * arm;
     const elbowY = shoulderHeight - 78 * Math.cos(upper);
     const elbowZ = shoulderZ + 78 * Math.sin(upper);
-    const elbow = project(side * (80 + breath * 4), elbowY, elbowZ);
+    const outside = shoulderWidth + 21 + 21 * swing + breath * 4;
+    const drive = Math.max(0, arm);
+    const elbow = project(side * outside + chestX * 0.3 * cos, elbowY, elbowZ);
     const wrist = project(
-      side * (80 - 24 * swing + breath * 6),
+      side * (outside - 9 * swing - 64 * drive ** 1.4) + chestX * 0.45 * cos,
       elbowY - 73 * Math.cos(lower),
       elbowZ + 73 * Math.sin(lower),
     );
@@ -335,12 +343,12 @@ export function drawPlayer(ctx, angle, pose, expression, kit, ball, gesture = {}
       const angle = lift * (Math.PI - spread);
       const forearm = lift * (Math.PI + (gesture.gloves ? 0.6 : 0.04));
       const raisedElbow = project(
-        side * (55 + 78 * Math.sin(angle)),
+        side * (shoulderWidth + 78 * Math.sin(angle)),
         shoulderHeight - 78 * Math.cos(angle),
         0,
       );
       const raisedWrist = project(
-        side * (55 + 78 * Math.sin(angle) + 73 * Math.sin(forearm)),
+        side * (shoulderWidth + 78 * Math.sin(angle) + 73 * Math.sin(forearm)),
         shoulderHeight - 78 * Math.cos(angle) - 73 * Math.cos(forearm),
         0,
       );
@@ -403,25 +411,36 @@ export function drawPlayer(ctx, angle, pose, expression, kit, ball, gesture = {}
       boot(ctx, heel, angle + side * 0.13, ankle.y - 18);
     }
     if (cos > 0.05) shin();
-    limb(ctx, top, joint, 29, 18, skin, shade);
+    const thigh = 27 * muscle * joint.scale;
+    limb(ctx, top, joint, thigh, 18 * joint.scale, skin, shade);
     if (cos > 0.05 && Math.hypot(joint.x - heel.x, joint.y - heel.y) > 65) {
       // Join the kneecap to the exposed shin without a line across the joint.
       ctx.save();
       ctx.translate(joint.x, joint.y);
       ctx.rotate(Math.atan2(heel.y - joint.y, heel.x - joint.x) - Math.PI / 2);
       shape(ctx, 'M-16 -5 Q-3 -11 16 -3 L16 15 Q0 21 -16 15Z', skin, 0);
-      shape(ctx, 'M16 -6 L17 16 L7 17 L-5 9 L9 11Z M-12 -4 L-3 -1 L-10 0Z', shade, 0);
+      shape(ctx, 'M16 -6 Q13 12 4 12 L-5 9 Q7 19 16 15Z M-12 -4 Q-8 -1 -3 -1 L-10 0Z', shade, 0);
       ctx.restore();
     }
-    const hem = between(top, joint, 0.55);
+    const hem = between(top, joint, 0.46);
     if (kit.river) {
       ctx.save();
       ctx.translate(top.x, top.y);
       ctx.rotate(Math.atan2(hem.y - top.y, hem.x - top.x) - Math.PI / 2);
       const length = Math.hypot(hem.x - top.x, hem.y - top.y);
-      ctx.scale(1, length / 64);
-      shape(ctx, 'M-27 -5 Q-33 10 -31 30 L-34 55 Q-7 69 31 62 L29 46 L33 42 L26 -6Z', shorts, 2);
-      shape(ctx, 'M-26 -3 L-20 28 L-10 13 L-20 46 L12 39 L28 51 L19 -3 L6 15 L7 -1Z', '#161628', 0);
+      ctx.scale(muscle, Math.max(0.42, length / 64));
+      shape(
+        ctx,
+        'M-27 -7 Q-33 13 -31 30 Q-35 45 -34 55 Q-12 72 31 62 Q26 51 32 42 Q27 14 26 -6Z',
+        shorts,
+        2,
+      );
+      shape(
+        ctx,
+        'M-26 -3 Q-23 15 -28 35 L-13 13 Q-19 36 -26 46 Q1 33 28 51 Q21 33 24 7 Q14 24 4 29 L7 -1Z',
+        '#161628',
+        0,
+      );
       shape(ctx, 'M-21 1 L-19 23 L-12 6Z M3 4 L-6 32 L-5 12Z M20 7 L27 40 L20 33Z', '#48485a', 0);
       if (!keeper)
         for (const y of [37, 45, 53]) {
@@ -438,7 +457,20 @@ export function drawPlayer(ctx, angle, pose, expression, kit, ball, gesture = {}
         ctx.fillText(String(kit.player.number), 0, 6);
       }
       ctx.restore();
-    } else limb(ctx, top, hem, 31, 30, shorts, dark);
+    } else {
+      ctx.save();
+      ctx.translate(top.x, top.y);
+      ctx.rotate(Math.atan2(hem.y - top.y, hem.x - top.x) - Math.PI / 2);
+      ctx.scale(muscle, Math.max(0.45, Math.hypot(hem.x - top.x, hem.y - top.y) / 52));
+      shape(ctx, 'M-27 -8 Q-29 29 -34 48 Q-8 61 32 50 L28 29 L30 24 L25 -8Z', shorts);
+      shape(
+        ctx,
+        'M-27 2 Q-18 30 -32 47 Q-5 30 27 47 Q18 36 20 19 L10 33 L12 14 Q-7 35 -27 2',
+        dark,
+        0,
+      );
+      ctx.restore();
+    }
     if (cos <= 0.05) shin();
   }
   /** @param {Point} a @param {Point} b @param {number} width @param {number} cuff */
@@ -449,7 +481,7 @@ export function drawPlayer(ctx, angle, pose, expression, kit, ball, gesture = {}
     const h = Math.hypot(b.x - a.x, b.y - a.y);
     shape(
       ctx,
-      `M-${width} 0 Q0 ${-width * 1.65} ${width} 0 L${cuff + 2} ${h * 0.65} L${cuff + 6} ${h * 0.77} L${cuff} ${h + 4} Q0 ${h + 13} -${cuff} ${h + 3} L-${cuff + 4} ${h * 0.75} L-${cuff} ${h * 0.6}Z`,
+      `M-${width} 0 C-${width} ${-width * 1.32} ${width} ${-width * 1.32} ${width} 0 Q${cuff + 6} ${h * 0.52} ${cuff} ${h + 4} Q0 ${h + 13} -${cuff} ${h + 3} Q-${cuff + 6} ${h * 0.66} -${width} 0Z`,
       cream,
       2,
     );
@@ -457,7 +489,7 @@ export function drawPlayer(ctx, angle, pose, expression, kit, ball, gesture = {}
     ctx.scale(cuff / 19, Math.min(1, h / 50));
     shape(
       ctx,
-      'M-18 2 L-21 -11 L-10 -6 L-17 -18 L6 -4 L17 -31 L14 -12 L23 -15 L18 3 Q0 11 -18 2Z M-15 -31 L-4 -19 L-17 -24Z',
+      'M-18 2 L-20 -11 L-10 -6 Q-19 -20 -16 -38 Q-12 -15 6 -5 Q16 -17 17 -34 L14 -12 L20 -15 L18 3 Q0 11 -18 2Z M-15 -32 Q-10 -24 -4 -19 L-15 -24Z',
       kit.fold,
       0,
     );
@@ -466,14 +498,10 @@ export function drawPlayer(ctx, angle, pose, expression, kit, ball, gesture = {}
   }
   /** @param {typeof parts[number]} part */
   function arm({ shoulder, elbow, wrist, side }) {
-    if (kit.river97 === 'short' || keeper) {
-      limb(ctx, shoulder, elbow, 21, 16, skin, shade);
-      sleeve(shoulder, between(shoulder, elbow, 0.62), 25, 22);
-      trim(ctx, between(shoulder, elbow, 0.54), elbow, 22, kit.sash);
-      limb(ctx, elbow, wrist, 17, 11, skin, shade);
-      for (const t of [0.79, 0.87, 0.95]) trim(ctx, between(elbow, wrist, t), wrist, 13, cream);
-    } else if (kit.river) {
-      sleeve(shoulder, elbow, 24, 19);
+    const size = muscle * elbow.scale;
+    const forearm = 16 * size;
+    if (kit.river && kit.river97 !== 'short' && !keeper) {
+      sleeve(shoulder, elbow, 24 * size, 19 * size);
       if (kit.captain && side === 1) {
         limb(
           ctx,
@@ -487,13 +515,29 @@ export function drawPlayer(ctx, angle, pose, expression, kit, ball, gesture = {}
         for (const t of [0.36, 0.52, 0.68])
           trim(ctx, between(shoulder, elbow, t), elbow, 22, kit.sash);
       } else bands(shoulder, elbow, 20, 0.5);
-      sleeve(elbow, wrist, 19, 12);
+      sleeve(elbow, wrist, 19 * size, 12 * wrist.scale);
       trim(ctx, between(elbow, wrist, 0.9), wrist, 13, cream);
     } else {
-      limb(ctx, shoulder, elbow, 20, 14, skin, shade);
-      limb(ctx, shoulder, between(shoulder, elbow, 0.46), 25, 23, cream, kit.fold);
-      trim(ctx, between(shoulder, elbow, 0.54), elbow, 22, kit.sash);
-      limb(ctx, elbow, wrist, 16, 11, skin, shade);
+      limb(ctx, shoulder, elbow, 19 * size, forearm, skin, shade);
+      sleeve(shoulder, between(shoulder, elbow, 0.52), 24 * size, 21 * size);
+      trim(ctx, between(shoulder, elbow, 0.51), elbow, 21 * size, kit.sash);
+      limb(ctx, elbow, wrist, forearm, 10 * wrist.scale, skin, shade);
+      // Bridge the upper arm and forearm, leaving the outer elbow contour intact.
+      ctx.save();
+      ctx.translate(elbow.x, elbow.y);
+      ctx.rotate(Math.atan2(elbow.y - shoulder.y, elbow.x - shoulder.x) - Math.PI / 2);
+      ctx.scale(forearm / 16, forearm / 16);
+      shape(ctx, 'M-14 -20 Q-3 -13 13 -22 L14 2 Q12 14 0 14 Q-14 13 -14 0Z', skin, 0);
+      shape(
+        ctx,
+        'M-11 8 Q4 19 14 -2 Q13 10 4 14 Q-6 16 -11 8 M-9 5 L-6 10 L-7 5 M-5 7 L-3 11 L-3 8',
+        shade,
+        0,
+      );
+      ctx.restore();
+      if (kit.river)
+        for (const t of [0.79, 0.87, 0.95])
+          trim(ctx, between(elbow, wrist, t), wrist, 12 * wrist.scale, cream);
     }
     ctx.save();
     ctx.translate(wrist.x, wrist.y);
@@ -509,10 +553,22 @@ export function drawPlayer(ctx, angle, pose, expression, kit, ball, gesture = {}
       ctx.restore();
       return;
     }
-    if (kit.river) ctx.scale(0.83, 0.83);
-    shape(ctx, 'M-13 -8 L-4 -18 L12 -15 L17 3 L9 16 L-10 13 L-16 4Z', skin);
-    shape(ctx, 'M-15 4 L-9 0 L-2 6 L7 2 L15 4 L9 14 L-9 11Z', shade, 0);
-    shape(ctx, 'M-14 2 L-7 -4 L0 1 M4 12 L8 6', skin, 1.5);
+    const fist = wrist.scale * (0.92 + 0.18 * swing);
+    ctx.scale(fist, fist);
+    ctx.rotate(-0.22 * swing);
+    shape(
+      ctx,
+      'M-12 -12 Q-12 -19 -5 -19 L8 -18 Q16 -17 16 -9 L16 6 Q16 15 6 16 L-8 15 Q-15 14 -14 7 Q-19 3 -15 -2 Q-19 -8 -12 -12Z',
+      skin,
+      1.9,
+    );
+    shape(ctx, 'M14 -10 Q14 9 4 10 L-12 8 Q-12 15 -5 14 L8 15 Q16 13 14 -10Z', shade, 0);
+    shape(
+      ctx,
+      'M-12 -11 Q-5 -13 5 -10 Q-5 -11 -12 -9Z M-15 -3 Q-6 -6 4 -3 Q-6 -4 -15 -1Z M-14 5 Q-4 2 4 5 Q-6 4 -14 7Z',
+      ink,
+      0,
+    );
     ctx.restore();
   }
   const depth = (/** @type {typeof parts[number]} */ p) => p.arm * cos - p.side * sin;
@@ -528,9 +584,8 @@ export function drawPlayer(ctx, angle, pose, expression, kit, ball, gesture = {}
   parts.forEach(leg);
   ctx.save();
   ctx.translate(0, -hip);
-  const dip = kit.river ? legs[0].arm * 0.13 * cos : 0;
-  ctx.rotate(lean * sin + dip);
-  ctx.scale(1 - 0.34 * Math.abs(sin), 1 + breath * 0.023);
+  ctx.rotate(tilt);
+  ctx.scale(shoulders * (1 - 0.34 * Math.abs(sin)), chestHeight / 119);
   shirt(ctx, angle, kit);
   ctx.restore();
   arm(nearArm);
@@ -541,9 +596,12 @@ export function drawPlayer(ctx, angle, pose, expression, kit, ball, gesture = {}
     const lift = -nearArm.wrist.y - 20 + 100 * flight - 180 * flight ** 2;
     drawBall(ctx, { side: 0, lead: 0, roll: flight * 6, lift }, angle, x, 0, 1);
   }
-  const head = project(0, strideHeight + 176 - swing * 12, lean * 195);
-  ctx.translate(head.x + dip * 136, head.y);
-  ctx.rotate(sin * lean * 0.46);
+  // Follow the collar but keep the gaze steadier than the shoulders.
+  const neckHeight = strideHeight + 176 * torso - swing * 24;
+  const head = project(0, neckHeight, lean * 176);
+  ctx.translate(head.x + roll * 124, head.y);
+  ctx.rotate(tilt * 0.48);
+  ctx.scale(head.scale, head.scale);
   if (kit.portrait === 'luna') {
     ctx.translate(0, -16);
     ctx.scale(0.88, 0.88);

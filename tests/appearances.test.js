@@ -61,6 +61,7 @@ test('equal numbers on opposing teams have independent portraits and uniforms', 
   expect(players[13].captain).toBe(true);
   expect(players[6]).toMatchObject({
     player: { number: 7, name: 'Salas' },
+    body: { shoulders: 1.04, torso: 0.95, muscle: 1.09 },
     runner: {
       front: '/players/river/salas/run-front.png',
       side: '/players/river/salas/run-side.png',

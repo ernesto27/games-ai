@@ -1,4 +1,21 @@
+# Dependencies and generated output
 node_modules/
 dist/
 test-results/
 playwright-report/
+
+# Local secrets and credentials
+.env
+.env.*
+!.env.example
+.aws/
+
+# Logs
+*.log
+
+# Editor and OS files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
