@@ -151,27 +151,32 @@
       </footer>
     </main>
     <dialog id="encounter" aria-labelledby="challenge" aria-describedby="command-tip">
-      <div class="command-bar">
-        <span id="attack"></span>
-        <span id="available"></span>
-      </div>
       <div id="play-options">
-        <div class="challenge-row">
-          <div>
-            <h2 id="challenge"></h2>
-            <div id="rival-name"></div>
-          </div>
-          <div id="rival-art"></div>
+        <div class="versus">
+          <figure class="fighter">
+            <div id="attack-art" class="frame"></div>
+            <figcaption id="attack"></figcaption>
+            <div
+              id="available"
+              class="blocks"
+              role="meter"
+              aria-label="Energy"
+              aria-valuemin="0"
+            ></div>
+          </figure>
+          <span class="vs" aria-hidden="true">VS</span>
+          <figure class="fighter">
+            <div id="rival-art" class="frame"></div>
+            <figcaption id="rival-name"></figcaption>
+            <span id="rival-team"></span>
+          </figure>
         </div>
-        <div id="choices" aria-label="Standard and special moves"></div>
-        <label id="pass-label"
-          >Pass to
-          <select id="pass-target"></select
-        ></label>
-        <div class="command-bar">
-          <span id="command-tip">← → Choose · Enter Confirm</span>
-          <button id="cancel">Cancel · Esc</button>
+        <div class="message">
+          <h2 id="challenge"></h2>
+          <span class="caret" aria-hidden="true"></span>
         </div>
+        <div id="choices" role="group" aria-label="Plays"></div>
+        <div id="command-tip"></div>
       </div>
       <div id="pass-picker" hidden>
         <div class="pass-heading">

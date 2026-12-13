@@ -97,7 +97,10 @@ and wrists, and the shorts and stripes rotate with the thighs. Both the sheet
 and the stadium call the same portrait renderer for Luna. The sheet plays at 12 frames per second for slow inspection. Speed controls
 the blend from idle to running. The running player blinks. River #7 and #9 breathe with their heads steady while standing. Directional views remain available on the sheet.
 The gait defines two 112-unit leg segments and solves for each knee from the
-hip and ankle. The renderer rotates the pose into the selected view, orders
+hip and ankle. The planted boot and the touchdown approach move in straight lines,
+and the airborne boot follows a smooth curve through the stride keyframes. The
+elbows stay near a right angle, so each fist rises toward the chin in front and
+passes the hip behind, and the shoulders turn with the arms. The renderer rotates the pose into the selected view, orders
 limbs by depth and adjusts the shadow with foot clearance.
 
 Rivera stands about 480 drawing units tall with a 238-unit hip height. His
@@ -122,7 +125,7 @@ and the paused encounter use this illustration. On the pitch, he wears a
 [head sprite](public/players/boca/riquelme/head.png) cut from that portrait. When he is
 side-on, such as in his slide tackle, he switches to a [side view](public/players/boca/riquelme/turn.png)
 drawn in the same colours. `commandMenu.js`
-shows the first defender with configured artwork and lists every defender's number.
+faces the first defender in the encounter and lists every defender's number.
 
 The sheet reads each optional `concept` from [roster.js](src/roster.js).
 River #1 shows the [Burgos portrait](public/players/river/burgos/portrait.png)
@@ -344,17 +347,23 @@ includes both the encounter and the set of engaged defenders.
 The runner stops at the contact tick and discards extra frame time. The preview
 also stops advancing while the dialog is open. Manual commands use the same
 match state. The menu clears held movement keys on entry and exit. Arrow keys
-and WASD move focus among enabled buttons. Enter confirms and Escape cancels.
+and WASD move the blinking cursor among enabled plays. Enter confirms and Escape
+cancels; there is no on-screen Cancel button.
+
+The dialog follows the NES Captain Tsubasa look: Press Start 2P lettering, black
+panels with notched white pixel borders, both players' portraits facing each
+other, the attacker's energy in ten blocks and a blue message bar. Players
+without artwork show their shirt number in the portrait frame.
 `finishEncounter` checks affordability and charges a confirmed choice once.
 The displayed energy rounds down to whole spendable points. Dribble costs 6,
 Pass 4 and Shoot 12, regardless of the number of opponents or the outcome.
 
 ### Choosing a pass receiver
 
-Pass and Laser Thread open a second view of the same pending encounter. The
+Pass opens a second view of the same pending encounter. The
 pitch uses SVG references to the existing field, players and ball. The
-highlight and dashed line are local to the dialog. The initial target comes
-from the pass selector, which defaults to the nearest teammate.
+highlight and dashed line are local to the dialog. Aiming starts on the
+nearest teammate.
 
 ```text
 Pass → highlight #7 → Down highlights #8 → Enter submits #8 to finishEncounter
@@ -462,10 +471,10 @@ See the [action tests](tests/actions.test.js) for handoffs and interceptions.
 
 ## Special techniques
 
-Open `/?scene=player&kit=river` and press C. Ghost Step improves dribbling
-and Laser Thread uses the same receiver map as Pass. Shoot costs 12 energy
-and always follows the standard block and goalkeeper checks. Special shots
-and the keeper's special counter are deferred.
+For now the player's command menu offers only Dribble, Pass and Shoot. AI
+matches with Specials turned on still use the techniques below. Shoot costs
+12 energy and always follows the standard block and goalkeeper checks. Special
+shots and the keeper's special counter are deferred.
 
 | Move | Eligible player | Energy | Rating bonus |
 | --- | --- | ---: | ---: |

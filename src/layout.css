@@ -216,111 +216,192 @@ main:has(#player-tools:not([hidden])) {
   color: #ffce67;
   border-color: currentColor;
 }
+/* The command window follows NES Captain Tsubasa: black panels with notched white
+   pixel borders, a blinking cursor and blocky energy. The portraits keep their art. */
 #encounter {
   box-sizing: border-box;
-  width: min(94vw, 510px);
-  padding: clamp(12px, 3vw, 22px);
-  color: #fff6de;
-  background: linear-gradient(125deg, #1e4072, #091631 75%);
-  border: 2px solid #fff6de;
-  box-shadow:
-    0 0 0 4px #0c1636,
-    0 14px 32px #0009;
+  width: min(94vw, 540px);
+  padding: clamp(14px, 3vw, 24px);
+  color: #fcfcfc;
+  background: #000;
+  border: 0;
 }
 #encounter::backdrop {
   background: #050d206b;
 }
-.command-bar {
+#play-options {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(12px, 2.6vh, 20px);
+  font:
+    400 12px 'Press Start 2P',
+    monospace;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+/* Four offset shadows draw a square border with notched pixel corners. */
+.fighter,
+.message,
+#choices {
+  box-shadow:
+    0 -4px #fcfcfc,
+    0 4px #fcfcfc,
+    -4px 0 #fcfcfc,
+    4px 0 #fcfcfc;
+}
+.versus {
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 4vw, 24px);
+}
+.fighter {
+  margin: 0;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  background: #000;
+}
+#play-options[hidden],
+.fighter[hidden] {
+  display: none;
+}
+.frame {
+  width: clamp(72px, 16vmin, 112px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #fce0a8;
+  color: #000;
+  font-size: 28px;
+}
+#rival-art {
+  background: #f8b800;
+}
+.frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+#attack,
+#rival-name {
+  font-size: 11px;
+}
+#rival-team {
+  font-size: 10px;
+  line-height: 10px;
+  color: #3cbcfc;
+}
+.blocks {
+  display: flex;
+  gap: 2px;
+}
+.blocks i {
+  width: 8px;
+  height: 10px;
+  background: #7c7c7c;
+}
+.blocks .on {
+  background: #f8b800;
+}
+.vs {
+  font-size: clamp(18px, 5vw, 26px);
+  color: #f8b800;
+  text-shadow: 4px 4px 0 #d82800;
+}
+.message {
+  align-self: stretch;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font: 600 clamp(11px, 3vw, 14px) system-ui;
+  gap: 8px;
+  padding: 14px 16px;
+  background: #0000bc;
 }
-#attack,
+#challenge {
+  margin: 0;
+  font: inherit;
+  font-size: clamp(11px, 3vw, 16px);
+  color: #f8b800;
+}
+#choices {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 16px;
+  background: #000;
+}
+#choices button {
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0;
+  font: inherit;
+  font-size: clamp(12px, 3vw, 15px);
+  text-transform: inherit;
+  color: #fcfcfc;
+  background: transparent;
+  border: 0;
+}
+#encounter #choices button:focus,
+#encounter #choices button:enabled:hover {
+  color: #f8b800;
+  background: transparent;
+  outline: none;
+}
+/* Drawn as shapes: the pixel font has no arrow glyphs. */
+.cursor {
+  width: 10px;
+  height: 12px;
+  flex: none;
+  background: #f8b800;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+  visibility: hidden;
+}
+#choices button:focus .cursor {
+  visibility: visible;
+}
+#choices button:focus .cursor,
+.caret {
+  animation: blink 0.9s steps(1) infinite;
+}
+.caret {
+  width: 10px;
+  height: 8px;
+  flex: none;
+  background: #fcfcfc;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+.cost {
+  margin-left: auto;
+  font-size: 0.75em;
+  color: #bcbcbc;
+}
+#command-tip {
+  font-size: 10px;
+  color: #bcbcbc;
+}
 #pass-info {
   display: flex;
   align-items: center;
   gap: 8px;
 }
-#attack img,
 #pass-info img {
   width: clamp(32px, 6vmin, 48px);
   border-radius: 50%;
   background: #fce6bc;
   flex: none;
-}
-#attack img {
-  width: clamp(44px, 9vmin, 72px);
-}
-#encounter:has(#pass-picker:not([hidden])) #attack img {
-  display: none;
-}
-#attack,
-#available {
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
-#available {
-  color: #ffce67;
-}
-.challenge-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-#rival-name {
-  color: #ffce67;
-  text-transform: uppercase;
-  font-size: clamp(18px, 4vw, 24px);
-}
-#rival-art img {
-  display: block;
-  width: clamp(65px, 13vmin, 100px);
-  aspect-ratio: 1;
-  object-fit: cover;
-  border-radius: 50%;
-  background: #ffcf63;
-  border: 2px solid #fff6de;
-  margin-top: 6px;
-}
-@media (max-height: 510px) {
-  #rival-art img {
-    width: 48px;
-  }
-}
-#challenge {
-  font: inherit;
-  font-size: clamp(26px, 7vw, 40px);
-  text-transform: uppercase;
-  margin: 8px 0 0;
-}
-#choices {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-  margin: 16px 0;
-}
-#choices button {
-  font-size: clamp(18px, 5vw, 26px);
-  text-transform: uppercase;
-  padding: 10px 2px;
-}
-#choices span {
-  display: block;
-  margin-top: 3px;
-  font: 600 12px system-ui;
-  text-transform: none;
-}
-#choices .special {
-  border-color: #51cbc9;
-  background: linear-gradient(120deg, #134960, #14244a);
-  color: #9efded;
-  font-size: clamp(15px, 4vw, 22px);
-}
-#choices .shoot {
-  grid-column: 3;
-  grid-row: 1 / 3;
 }
 #encounter button:focus,
 #encounter button:enabled:hover {
@@ -333,22 +414,6 @@ button:disabled {
   opacity: 0.5;
 }
 
-#pass-label {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 6px;
-  font: 600 14px system-ui;
-}
-#pass-target {
-  min-width: 0;
-  flex: 1;
-  padding: 6px;
-  background: #102446;
-  border: 1px solid #819cc0;
-  color: #fff6de;
-  font: inherit;
-}
 #result:not([hidden]) {
   position: absolute;
   top: 10%;
@@ -565,20 +630,27 @@ button:disabled {
     padding: 10px 16px;
     max-height: 96dvh;
   }
-  #challenge {
-    margin: 2px 0;
-    font-size: 24px;
+  #play-options {
+    gap: 10px;
+  }
+  .fighter {
+    padding: 6px;
+    gap: 5px;
+  }
+  .frame {
+    width: 56px;
+    font-size: 20px;
+  }
+  .message {
+    padding: 8px 12px;
   }
   #choices {
-    margin: 7px 0;
-    gap: 6px;
+    padding: 6px 12px;
+    gap: 0;
   }
   #choices button {
-    padding: 4px 1px;
-    font-size: 18px;
-  }
-  #choices span {
-    margin-top: 0;
+    min-height: 26px;
+    padding: 3px 0;
   }
 }
 

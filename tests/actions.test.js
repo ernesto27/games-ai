@@ -88,8 +88,8 @@ test.each([
     expect(match.lastAction).toMatchObject({ outcome, faced, critical });
     expect(match.ball.ownerId).toBe(ownerId);
     expect(match.players[9].energy).toBe(66);
-    expect(match.home.score).toBe(outcome === 'Goal' ? 2 : 1);
-    expect(match.away.score).toBe(1);
+    expect(match.home.score).toBe(outcome === 'Goal' ? 1 : 0);
+    expect(match.away.score).toBe(0);
   },
 );
 
@@ -108,7 +108,7 @@ test('a critical shot can beat a superior keeper and replay identically', () => 
   newAttack(match);
   expect(match.lastAction).toBeNull();
   expect(match.players[9]).toMatchObject({ x: 52.5, energy: 66 });
-  expect(match.home.score).toBe(2);
+  expect(match.home.score).toBe(1);
   expect(match.randomState).toBe(seed);
   expect(match.ball.ownerId).toBe(9);
 });
@@ -257,8 +257,10 @@ test('a home goal resets the formation and gives the visitors a centre kickoff',
   run(500);
   expect(match.ball.x).toBe(52.5);
   run(600);
-  expect(match.ball.x).toBeLessThan(52.5);
-  expect(match.home.score).toBe(2);
+  // After a second on the spot, Boca's #10 plays the kickoff to his closest teammate.
+  expect(match.lastAction).toMatchObject({ action: 'Pass', outcome: 'Pass complete', actorId: 20 });
+  expect(match.ball).toEqual({ ownerId: 17, x: 68, y: 34 });
+  expect(match.home.score).toBe(1);
 });
 
 test('a CPU goal stops the frame at the home kickoff, even with held input', () => {
@@ -268,11 +270,44 @@ test('a CPU goal stops the frame at the home kickoff, even with held input', () 
   const run = createRunner(match);
   run(2000, () => ({ x: 1, y: 0 }));
   expect(match.lastAction).toMatchObject({ outcome: 'Goal', actorId: 20, playerId: 20 });
-  expect(match.away.score).toBe(2);
+  expect(match.away.score).toBe(1);
   expect(match.ball).toEqual({ ownerId: 9, x: 52.5, y: 34 });
   expect(match.controlledId).toBe(9);
   expect(match.players.every((p) => !p.moving)).toBe(true);
   expect(match.encounter).toBeNull();
+  // Held input waits: River's #10 first plays the kickoff back to #7 and hands over control.
   run(100, () => ({ x: 1, y: 0 }));
-  expect(match.ball.x).toBeGreaterThan(52.5);
+  expect(match.lastAction).toMatchObject({
+    action: 'Pass',
+    outcome: 'Pass complete',
+    actorId: 9,
+    playerId: 6,
+  });
+  expect(match.controlledId).toBe(6);
+  expect(match.ball).toEqual({ ownerId: 6, x: 37, y: 34 });
+  run(100, () => ({ x: 1, y: 0 }));
+  expect(match.ball.x).toBeGreaterThan(37);
+});
+
+test('a practice match opens with a kickoff pass that stops the frame for its cinematic', () => {
+  const match = createMatch(preview);
+  const energy = match.players[9].energy;
+  const run = createRunner(match);
+  run(1000, () => ({ x: 1, y: 0 }));
+  expect(match.tick).toBe(0);
+  expect(match.kickoffPass).toBe(false);
+  expect(match.lastAction).toMatchObject({ action: 'Pass', outcome: 'Pass complete', actorId: 9 });
+  expect(match.players[9].energy).toBe(energy - 4);
+  expect(match.controlledId).toBe(6);
+  expect(match.players[9]).toMatchObject({ x: 52.5, y: 34 });
+});
+
+test('a kickoff is skipped once the ball has left the centre spot', () => {
+  const match = createMatch(preview);
+  Object.assign(match.players[9], { x: 60, y: 30 });
+  match.ball = { ownerId: 9, x: 60, y: 30 };
+  createRunner(match)(17, () => ({ x: 1, y: 0 }));
+  expect(match.lastAction).toBeNull();
+  expect(match.tick).toBe(1);
+  expect(match.controlledId).toBe(9);
 });

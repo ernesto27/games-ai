@@ -27,6 +27,7 @@
   },
   "dependencies": {
     "@fontsource/barlow-condensed": "^5.3.1",
+    "@fontsource/press-start-2p": "^5.3.1",
     "phaser": "3.90.0"
   }
 }

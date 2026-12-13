@@ -342,7 +342,7 @@ test('repeated seeded shots update the scoreboard once and preserve it on reset'
     }
     await page.getByRole('button', { name: 'New attack' }).click();
   }
-  await expect(page.locator('#score')).toHaveText('2 – 1');
+  await expect(page.locator('#score')).toHaveText('1 – 0');
 });
 
 test('cinematic playback changes frames while the match stays frozen and skips exactly once', async ({

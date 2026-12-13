@@ -2,7 +2,7 @@ import { distance } from './actions.js';
 import { roster } from './roster.js';
 import { createAI, planPlay, clockScale, positionTeams } from './ai.js';
 import { advanceStop, afterPlay, placeKickoff } from './competition.js';
-import { checkEncounter, contactMetres } from './encounters.js';
+import { checkEncounter, commands, contactMetres, finishEncounter } from './encounters.js';
 import { energyLevel, pitch, random } from './match.js';
 
 export const ticksPerSecond = 60;
@@ -82,8 +82,10 @@ export function createMatch(initial, seed = 1, difficulty, knockout = false) {
     cpu: difficulty
       ? null
       : { ...createAI('normal', ticksPerSecond, false), ...practicePositioning, remainingTicks: 0 },
-    home: { ...initial.home, score: difficulty ? 0 : initial.home.score },
-    away: { ...initial.away, score: difficulty ? 0 : initial.away.score },
+    home: { ...initial.home },
+    away: { ...initial.away },
+    // Practice play opens with a kickoff, and `placeKickoff` sets this again after each goal.
+    kickoffPass: !difficulty,
     half: difficulty ? '1st' : initial.half,
     startSeconds: difficulty ? 0 : initial.seconds,
     tick: 0,
@@ -105,6 +107,27 @@ export function newAttack(match) {
   if (match.encounter) return;
   match.lastAction = null;
   placeKickoff(match, 'home');
+}
+
+/** Practice kickoffs open with a pass from the centre spot to the closest outfield
+ * teammate. It resolves like a chosen Pass, so it plays the pass cinematic and hands
+ * control to the receiver. If the ball has left the spot, for example through the debug
+ * tools, or the taker lacks the energy to pass, play simply continues.
+ * @param {Match} match @returns {boolean} Whether the kickoff pass was played. */
+function takeKickoff(match) {
+  match.kickoffPass = false;
+  const { ball } = match;
+  if (
+    ball.ownerId !== match.controlledId ||
+    ball.x !== pitch.width / 2 ||
+    ball.y !== pitch.height / 2
+  )
+    return false;
+  checkEncounter(match, true);
+  const pass = commands.find((command) => command.name === 'Pass');
+  if (match.encounter && finishEncounter(match, pass ?? null)) return true;
+  match.encounter = null;
+  return false;
 }
 
 /** @param {Match} match */
@@ -335,6 +358,8 @@ function cpuStep(match, cpu, input, events) {
     cpu.remainingTicks--;
     return;
   }
+  // Stop the frame on the kickoff pass so its cinematic plays before anyone moves.
+  if (match.kickoffPass && takeKickoff(match)) return 'kickoff';
   ++match.tick;
   match.touchStartTick = null;
   const previous = match.lastAction;
@@ -364,6 +389,8 @@ function step(match, input, events) {
     if (owner?.team === 'away') return cpuStep(match, cpu, input, events);
     if (match.players[match.controlledId].team === 'away') returnControl(match, cpu);
   }
+  // Stop the frame on the kickoff pass so its cinematic plays before anyone moves.
+  if (match.kickoffPass && takeKickoff(match)) return 'kickoff';
   const tick = ++match.tick;
   const player = match.players[match.controlledId];
   if (match.touchStartTick !== null) {

@@ -11,6 +11,7 @@ import artwork from '../generated_images/exec-ef5c2037-0e1e-45f9-b7cd-e644d2433b
 import { debugMessage, loadingMessage } from './metrics.js';
 
 import '@fontsource/barlow-condensed/latin-800-italic.css';
+import '@fontsource/press-start-2p/latin-400.css';
 import './layout.css';
 import { renderHud, drawFormation, element, liveHud } from './hud.js';
 import { appearance, loadAppearances } from './appearances.js';

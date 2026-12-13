@@ -17,8 +17,8 @@ export const preview = {
   player: { number: 17, name: 'Rivera', energy: 78, capacity: 100 },
   half: '2nd',
   seconds: 78 * 60 + 24,
-  home: { name: 'BAY', score: 1 },
-  away: { name: 'BOC', score: 1 },
+  home: { name: 'BAY', score: 0 },
+  away: { name: 'BOC', score: 0 },
 };
 
 /** @param {number} seconds */

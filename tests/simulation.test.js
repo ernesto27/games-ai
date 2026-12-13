@@ -14,10 +14,18 @@ const right = () => ({ x: 1, y: 0 });
 const left = () => ({ x: -1, y: 0 });
 const idle = () => ({ x: 0, y: 0 });
 
+/** Start open play from the centre spot without the opening kickoff pass.
+ * @param {ReturnType<typeof createMatch>} state */
+function inPlay(state) {
+  state.kickoffPass = false;
+  return state;
+}
+
 /** Park the rivals by the far touchline so tests about the clock, energy and replays
  * are not interrupted by a defender closing in.
  * @param {ReturnType<typeof createMatch>} state */
 function clearRivals(state) {
+  inPlay(state);
   for (const p of state.players.filter((p) => p.team === 'away')) {
     p.anchor = { x: 104, y: p.anchor.y };
     Object.assign(p, { x: 104 });
@@ -106,7 +114,7 @@ test('identical tick inputs produce identical snapshots and events at different 
 });
 
 test('rivals close in on a carrier who stands still while his teammates push forward', () => {
-  const state = createMatch(preview);
+  const state = inPlay(createMatch(preview));
   const start = snapshot(state);
   const carrier = state.players[state.controlledId];
   const gap = () =>
@@ -212,7 +220,7 @@ test('when a teammate holds the ball, both formations shift toward it and settle
 });
 
 test('a long frame stops on first contact and discards paused time', () => {
-  const state = createMatch(preview);
+  const state = inPlay(createMatch(preview));
   const run = createRunner(state);
   run(5000, right);
   expect(state.encounter?.defenderIds).toEqual([20]);
@@ -220,7 +228,7 @@ test('a long frame stops on first contact and discards paused time', () => {
   expect(run(60000, right)).toEqual([]);
   expect(state).toEqual(frozen);
   for (const fps of [30, 60, 144]) {
-    const replay = createMatch(preview);
+    const replay = inPlay(createMatch(preview));
     const advance = createRunner(replay);
     for (let frame = 0; frame < fps * 2; frame++) advance(1000 / fps, right);
     expect(replay).toEqual(frozen);
@@ -231,7 +239,7 @@ test('a long frame stops on first contact and discards paused time', () => {
 });
 
 test('cancel suppresses repeat encounters until separation and allows new defenders', () => {
-  const state = createMatch(preview);
+  const state = inPlay(createMatch(preview));
   const run = createRunner(state);
   for (const id of [12, 13]) Object.assign(state.players[id], { x: 51, y: 34 });
   run(17, idle);
@@ -241,7 +249,18 @@ test('cancel suppresses repeat encounters until separation and allows new defend
   run(17, idle);
   expect(state.tick).toBe(2);
   expect(state.encounter).toBeNull();
-  Object.assign(state.players[14], { x: 54, y: 34 });
+  expect(state.engaged).toEqual(new Set([12, 13]));
+  // Surround the carrier so markers 6 m apart are not pushed out of contact by spacing.
+  const carrier = state.players[state.controlledId];
+  for (const [id, angle] of /** @type {const} */ ([
+    [12, Math.PI],
+    [13, Math.PI / 3],
+    [14, -Math.PI / 3],
+  ]))
+    Object.assign(state.players[id], {
+      x: carrier.x + 3.6 * Math.cos(angle),
+      y: carrier.y + 3.6 * Math.sin(angle),
+    });
   run(17, idle);
   expect(state.encounter?.defenderIds).toEqual([12, 13, 14]);
   finishEncounter(state, null);
@@ -249,7 +268,6 @@ test('cancel suppresses repeat encounters until separation and allows new defend
   run(2000, left);
   expect(state.encounter).toBeNull();
   expect(state.engaged.size).toBe(0);
-  const carrier = state.players[state.controlledId];
   Object.assign(state.players[12], { x: carrier.x - 1.5, y: carrier.y });
   run(17, idle);
   expect(state.encounter?.defenderIds).toEqual([12]);

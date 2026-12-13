@@ -42,9 +42,10 @@ export function placeKickoff(match, side) {
   for (const p of match.players) Object.assign(p, p.anchor, { moving: false });
   if (match.cpu) {
     match.engaged.clear();
-    // Let the user play immediately. Give the CPU one second on the spot after playback.
+    // The user's kickoff pass plays at once. The CPU waits one second on the spot.
     match.cpu.remainingTicks = side === 'away' ? match.cpu.hz : 0;
     match.cpu.lastOwner = -1;
+    match.kickoffPass = true;
   }
   // Both elevens use the same centre-forward slot in the formation.
   const home = match.players.find((p) => p.anchor.x === centre.x);

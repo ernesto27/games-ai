@@ -1,11 +1,30 @@
 import { passMap } from './passMap.js';
-import { canUseTechnique } from './techniques.js';
-import { passTargets } from './actions.js';
 import { canCommand, newAttack, switchDefender } from './simulation.js';
 import { bindings } from './mapControls.js';
 import { checkEncounter, commands, finishEncounter } from './encounters.js';
-import { element, menuLabel } from './hud.js';
+import { element } from './hud.js';
 import { roster } from './roster.js';
+
+// The player chooses only the standard plays. AI matches can still use the techniques.
+const plays = commands.filter((command) => !('title' in command));
+const energyBlocks = 10;
+
+/** Fill a face-off frame with the player's artwork, or his shirt number when he has none.
+ * @param {string} id @param {string | undefined} src @param {number} number */
+function portraitFrame(id, src, number) {
+  const frame = element(id);
+  const fallback = document.createElement('span');
+  fallback.textContent = String(number);
+  if (!src) {
+    frame.replaceChildren(fallback);
+    return;
+  }
+  const image = new Image();
+  image.alt = '';
+  image.onerror = () => image.replaceWith(fallback);
+  image.src = src;
+  frame.replaceChildren(image);
+}
 
 /** @param {import('phaser').Scene} scene
  * @param {ReturnType<typeof import('./simulation.js').createMatch>} match
@@ -16,11 +35,12 @@ export function commandMenu(scene, match, clearMovement, playAction) {
   const trigger = element('command');
   if (!(dialog instanceof HTMLDialogElement) || !(trigger instanceof HTMLButtonElement))
     throw new Error('Missing command controls');
-  const receiver = element('pass-target');
-  if (!(receiver instanceof HTMLSelectElement)) throw new Error('Missing receiver');
   const changePlayer = element('switch-player');
-  const cancel = element('cancel');
   const choices = element('choices');
+  const rival = element('rival-art').parentElement;
+  const vs = dialog.querySelector('.vs');
+  if (!(rival instanceof HTMLElement) || !(vs instanceof HTMLElement))
+    throw new Error('Missing face-off layout');
   const listeners = new AbortController();
   const { signal } = listeners;
 
@@ -33,8 +53,9 @@ export function commandMenu(scene, match, clearMovement, playAction) {
     { signal },
   );
 
-  /** @param {typeof commands[number] | null} command @param {number} [target] */
-  const finish = (command, target = Number(receiver.value)) => {
+  /** Without a target, a pass goes to the closest teammate.
+   * @param {typeof commands[number] | null} command @param {number} [target] */
+  const finish = (command, target) => {
     if (!finishEncounter(match, command, target)) return;
     dialog.close();
     if (map.active) map.close();
@@ -42,24 +63,26 @@ export function commandMenu(scene, match, clearMovement, playAction) {
     if (command) playAction();
   };
   const map = passMap(match, dialog, signal, finish);
-  const buttons = commands.map((command) => {
+  const buttons = plays.map((command) => {
     const button = document.createElement('button');
+    // The cursor shows on the focused row only.
+    const cursor = document.createElement('span');
+    cursor.className = 'cursor';
     const cost = document.createElement('span');
-    cost.textContent = `${command.cost} energy`;
-    if ('title' in command) button.className = 'special';
-    if (command.name === 'Shoot') button.className = 'shoot';
-    button.append('title' in command ? command.title : command.name, cost);
+    cost.className = 'cost';
+    cost.textContent = `${command.cost} EN`;
+    button.append(cursor, command.name, cost);
     button.addEventListener(
       'click',
       () => {
-        if (command.name === 'Pass') map.open(command, Number(receiver.value), button);
+        if (command.name === 'Pass') map.open(command, button);
         else finish(command);
       },
       { signal },
     );
     return button;
   });
-  const passButton = buttons[commands.findIndex((c) => c.name === 'Pass' && !('title' in c))];
+  const passButton = buttons[plays.findIndex((c) => c.name === 'Pass')];
   choices.replaceChildren(...buttons);
   changePlayer.addEventListener('click', () => switchDefender(match), { signal });
   /** @type {number | undefined} */
@@ -76,33 +99,43 @@ export function commandMenu(scene, match, clearMovement, playAction) {
     if (!match.encounter || dialog.open) return;
     clearMovement();
     const player = match.players[match.controlledId];
+    const team = (/** @type {typeof player} */ p) => (p.team === 'home' ? match.home : match.away);
     const { defenderIds } = match.encounter;
     const opponents = defenderIds.map((id) => '#' + match.players[id].number);
-    const rival = defenderIds
-      .map((id) => roster[match.away.name]?.[match.players[id].number]?.concept)
-      .find((art) => art !== undefined);
-    element('rival-name').textContent = rival?.name ?? '';
-    menuLabel('rival-art', '', rival?.src);
-    const menu = roster[match.home.name]?.[player.number]?.menu;
-    menuLabel('attack', `${match.home.name} · ${player.name} #${player.number}`, menu?.portrait);
-    element('available').textContent = `${Math.floor(player.energy)} energy`;
-    element('challenge').textContent = opponents.length
-      ? `${match.away.name} ${opponents.join(' + ')} ${opponents.length === 1 ? 'closes' : 'close'} in!`
-      : 'Choose your play';
-    receiver.replaceChildren(
-      ...passTargets(match).map((p) => {
-        const metres = Math.round(Math.hypot(player.x - p.x, player.y - p.y));
-        return new Option(`#${p.number} · ${p.role} · ${metres} m`, String(p.id));
+    const art = (/** @type {typeof player} */ p) => {
+      const profile = roster[team(p).name]?.[p.number];
+      return profile?.menu?.portrait ?? profile?.concept?.src;
+    };
+    portraitFrame('attack-art', art(player), player.number);
+    element('attack').textContent = `${player.name} #${player.number}`;
+    const meter = element('available');
+    const filled = Math.floor((energyBlocks * player.energy) / player.capacity);
+    meter.replaceChildren(
+      ...Array.from({ length: energyBlocks }, (_, i) => {
+        const block = document.createElement('i');
+        if (i < filled) block.className = 'on';
+        return block;
       }),
     );
+    meter.setAttribute('aria-valuemax', String(player.capacity));
+    meter.setAttribute('aria-valuenow', String(Math.floor(player.energy)));
+    // Face the first challenger; a manual command has no rival frame.
+    const challenger = defenderIds.length ? match.players[defenderIds[0]] : null;
+    rival.hidden = vs.hidden = !challenger;
+    if (challenger) {
+      portraitFrame('rival-art', art(challenger), challenger.number);
+      element('rival-name').textContent = `${challenger.name} #${challenger.number}`;
+      element('rival-team').textContent = team(challenger).name;
+    }
+    element('challenge').textContent = challenger
+      ? `${team(challenger).name} ${opponents.join(' + ')} ${opponents.length === 1 ? 'closes' : 'close'} in!`
+      : 'Choose your play';
     buttons.forEach((button, i) => {
-      const command = commands[i];
-      button.disabled =
-        'title' in command ? !canUseTechnique(player, command) : command.cost > player.energy;
+      button.disabled = plays[i].cost > player.energy;
     });
     element('command-tip').textContent = buttons.every((b) => b.disabled)
       ? 'Low energy · Rest to recover'
-      : '← → Choose · Enter Confirm';
+      : '↑↓ Select · Enter OK';
     dialog.showModal();
     // Enter the same picker as a manual pass, retaining Back and low-energy recovery.
     if (player.role === 'keeper' && match.encounter.manual) passButton.click();
@@ -134,7 +167,6 @@ export function commandMenu(scene, match, clearMovement, playAction) {
     },
     { signal },
   );
-  cancel.addEventListener('click', () => finish(null), { signal });
   dialog.addEventListener(
     'cancel',
     (event) => {
@@ -148,13 +180,13 @@ export function commandMenu(scene, match, clearMovement, playAction) {
     'keydown',
     (event) => {
       if (event.repeat && ['Enter', 'Space'].includes(event.code)) event.preventDefault();
-      if (map.active || event.target === receiver) return;
+      if (map.active) return;
       const direction = bindings.get(event.code);
       if (!direction) return;
       event.preventDefault();
-      if (event.repeat) return;
+      const enabled = buttons.filter((button) => !button.disabled);
+      if (event.repeat || !enabled.length) return;
       const offset = direction === 'left' || direction === 'up' ? -1 : 1;
-      const enabled = [...buttons.filter((button) => !button.disabled), cancel];
       const current = enabled.findIndex((button) => button === document.activeElement);
       enabled[(current + offset + enabled.length) % enabled.length].focus();
     },

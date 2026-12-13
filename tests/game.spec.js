@@ -50,7 +50,7 @@ test('renders artwork, scales proportionally and toggles diagnostics', async ({ 
 
   await expect(page.locator('header')).toContainText('Rivera');
   await expect(page.locator('#clock')).toHaveText('78:24');
-  await expect(page.locator('#score')).toHaveText('1 – 1');
+  await expect(page.locator('#score')).toHaveText('0 – 0');
   await expect(page.locator('#players circle')).toHaveCount(22);
   const meter = page.getByRole('meter');
   await expect(meter).toHaveAttribute('aria-valuenow', '78');

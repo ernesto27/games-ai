@@ -95,8 +95,8 @@ export function passMap(match, dialog, signal, confirm) {
     get active() {
       return aim !== null;
     },
-    /** @param {Command} choice @param {number} initialId @param {HTMLButtonElement} button */
-    open(choice, initialId, button) {
+    /** Aim at the closest teammate first. @param {Command} choice @param {HTMLButtonElement} button */
+    open(choice, button) {
       const carrier = match.players[match.controlledId];
       const targets = passTargets(match);
       aim = { choice, targets, button, index: 0 };
@@ -118,8 +118,7 @@ export function passMap(match, dialog, signal, confirm) {
           return spot;
         }),
       );
-      const initial = targets.findIndex((p) => p.id === initialId);
-      select(initial < 0 ? 0 : initial);
+      select(0);
     },
   };
 }

@@ -298,15 +298,18 @@ export function drawPlayer(ctx, angle, pose, expression, kit, ball, gesture = {}
     const joint = project(spread, knee.y, knee.z);
     const heel = project(spread, ankle.y, ankle.z);
     const shoulderHeight = hip + 119 + breath * 3;
-    const shoulder = project(side * 55, shoulderHeight, lean * 120);
-    // Rotate fixed-length arm segments. The elbow folds as the arm drives forward.
-    // Swing the near arm underhand, with the forearm leading the release.
+    // The shoulders turn with the arm swing, against the hips.
+    const shoulderZ = lean * 120 + 16 * arm;
+    const shoulder = project(side * 55, shoulderHeight, shoulderZ);
+    // Rotate fixed-length arm segments, as angles from hanging straight down. The elbow
+    // keeps a near right angle, so the fist rises to the chin in front and passes the hip
+    // behind. Swing the near arm underhand, with the forearm leading the release.
     const throwing = gesture.throwProgress !== undefined && side === -1;
     const swingAngle = throwing ? -1.1 + 2.6 * Math.min(1, (gesture.throwProgress ?? 0) / 0.72) : 0;
-    const upper = throwing ? swingAngle : arm * 0.97;
-    const lower = throwing ? swingAngle + 0.48 : 0.25 + 1.55 * swing + arm * 0.69;
+    const upper = throwing ? swingAngle : arm * 1.05;
+    const lower = throwing ? swingAngle + 0.48 : upper + 0.25 + 1.25 * swing + 0.05 * arm;
     const elbowY = shoulderHeight - 78 * Math.cos(upper);
-    const elbowZ = lean * 120 + 78 * Math.sin(upper);
+    const elbowZ = shoulderZ + 78 * Math.sin(upper);
     const elbow = project(side * (80 + breath * 4), elbowY, elbowZ);
     const wrist = project(
       side * (80 - 24 * swing + breath * 6),
