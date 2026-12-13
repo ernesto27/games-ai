@@ -61,7 +61,10 @@ reloads the page. The debug overlay samples Phaser timing every 250 ms.
 
 The 1280 × 1120 design reserves 100 units for the header, 592 for the scene and
 428 for the lower panel. CSS scales the stage together. Keep the 1280 × 592 canvas
-in proportion. The tactical pitch uses metres on a 105 × 68 field, independent of
+in proportion. Windows at least 5:3 wide switch to a 1800 × 692 design: the scene
+keeps the full height and the scoreboard and map stack in a 520-unit column beside
+it. Sizes in [layout.css](src/layout.css) use `var(--cq)`, one 12.8-unit design step,
+so both arrangements share the same type scale. The tactical pitch uses metres on a 105 × 68 field, independent of
 display pixels.
 
 ## Environment rendering
@@ -198,10 +201,21 @@ teammates push forward, the nearest fresh rival closes him down and rival defend
 mark his forwards. Practice positioning presses at 4 m/s instead of 8, so a rival
 reaches a carrier who stands still within a few seconds, as in Captain Tsubasa 2,
 but the 9 m/s carrier can run away. `moveOthers` in [simulation.js](src/simulation.js)
-applies these targets each tick. When a rival holds the ball, off-ball players instead
-move up to 4 m/s toward their starting positions shifted by the ball’s displacement
-from midfield. Keepers shift less. Automated movement pauses for loose balls.
-Movement events and energy apply to keyboard control.
+applies these targets each tick.
+
+When BOC wins the ball, `cpuStep` hands that possession to the CPU. `planPlay`
+points `controlledId` at the carrier, so the scene, header and command checks follow
+him, and he runs, passes, dribbles and shoots by the AI match rules. Keyboard input
+is ignored and `canCommand` keeps the command menu closed. Each CPU action plays its
+cinematic like a confirmed command. When the home team wins the ball, `returnControl`
+gives control to the new carrier, or to the teammate nearest a loose ball, and marks
+rivals already in contact as engaged so they must separate before challenging him.
+A loose ball uses the same positioning, so the nearest player on each team chases
+it. A rival who collects it starts CPU possession; a teammate who collects it takes
+over keyboard control. When a teammate the user does not control holds the ball
+(Give ball to), off-ball players move up to 4 m/s toward their starting positions
+shifted by the ball’s displacement from midfield. Keepers shift less. Movement
+events and energy apply to keyboard control.
 
 The SVG uses one unit per metre. `drawFormation` builds the numbered markers once
 and returns a frame update that moves them in place. Debug draws dashed lines

@@ -188,10 +188,12 @@ test('numbered teams shift together and possession stays distinct from control',
   for (const team of ['BOC #6', 'BAY #3']) {
     await select.selectOption({ label: team });
     await expect(page.locator('.owner text')).toHaveText(team.split('#')[1]);
-    const owner = page.locator('.owner circle');
-    expect(Number(await page.locator('#map-ball').getAttribute('cx'))).toBeCloseTo(
-      Number(await owner.getAttribute('cx')) + 2.5,
-    );
+    // Read both markers in one step: a CPU carrier keeps moving between separate reads.
+    const lead = await page.locator('#map-ball').evaluate((ball) => {
+      const owner = ball.parentElement?.querySelector('.owner circle');
+      return Number(ball.getAttribute('cx')) - Number(owner?.getAttribute('cx'));
+    });
+    expect(lead).toBeCloseTo(2.5);
     await expect(page.locator('#controlled')).toHaveAttribute('fill', '#ffbb28');
   }
   await page.getByRole('button', { name: 'Debug' }).click();
@@ -208,10 +210,26 @@ test('contact freezes the entire preview until one command is confirmed', async 
   await page.keyboard.down('ArrowRight');
   await page.keyboard.up('ArrowRight');
   await expect(menu.getByRole('button', { name: /Dribble/ })).toBeFocused();
-  const capture = () => page.locator('#stage').screenshot();
+  // Compare the match as drawn: scene pixels, every map marker, clock and energy.
+  // (Screenshots of the SVG map can differ by one colour level between captures.)
+  const capture = async () => ({
+    hash: await page.locator('#game canvas').evaluate((/** @type {HTMLCanvasElement} */ el) => {
+      const ctx = el.getContext('2d');
+      if (!ctx) throw new Error('Missing scene canvas');
+      const { data } = ctx.getImageData(0, 0, el.width, el.height);
+      let hash = 0;
+      for (let i = 0; i < data.length; i++) hash = (Math.imul(hash, 31) + data[i]) | 0;
+      return hash;
+    }),
+    markers: await page
+      .locator('#players circle, #map-ball')
+      .evaluateAll((nodes) => nodes.map((c) => c.getAttribute('cx') + ',' + c.getAttribute('cy'))),
+    clock: await page.locator('#clock').textContent(),
+    energy: await page.locator('#energy').textContent(),
+  });
   const frozen = await capture();
   await page.waitForTimeout(1100);
-  expect((await capture()).equals(frozen)).toBe(true);
+  expect(await capture()).toEqual(frozen);
   const x = await page.locator('#controlled').getAttribute('cx');
   const energy = async () => Number(await page.locator('#energy').textContent());
   const before = await energy();
@@ -326,7 +344,6 @@ test('cinematic playback changes frames while the match stays frozen and skips e
   await expect(page.getByRole('status')).toContainText('Canvas ready');
   await page.keyboard.press('c');
   const clock = await page.locator('#clock').textContent();
-  const energy = Number(await page.locator('#energy').textContent());
   await page.getByRole('button', { name: /Shoot/ }).click();
   const controls = page.locator('#playback');
   await expect(controls).toBeVisible();
@@ -347,9 +364,10 @@ test('cinematic playback changes frames while the match stays frozen and skips e
   await page.keyboard.press('Space');
   await expect(controls).toBeHidden();
   await expect(page.locator('#outcome')).toContainText('Saved');
-  await expect(page.locator('#energy')).toHaveText(String(energy - 12));
-  await expect(page.locator('.owner text')).toHaveText('1');
-  await expect(page.locator('#controlled')).toHaveAttribute('cx', '52.5');
+  // The rival keeper keeps the ball, so the CPU takes over and the header follows him.
+  await expect(page.locator('#number')).toHaveText('1');
+  await expect(page.locator('#name')).toHaveText('Córdoba');
+  await expect(page.locator('#command')).toBeDisabled();
   await page.keyboard.up('a');
   await expect(page.locator('#clock')).not.toHaveText(String(clock));
   expect(errors).toEqual([]);
@@ -415,4 +433,22 @@ test('holding a direction during a pass steers the receiver without a second key
     })
     .toBeLessThan(33);
   await page.keyboard.up('ArrowUp');
+});
+
+test('when Boca has the ball, the scene and header follow the CPU carrier', async ({ page }) => {
+  await page.goto('/?scene=player&kit=river');
+  await expect(page.getByRole('status')).toContainText('Canvas ready');
+  await page.getByRole('button', { name: 'Debug' }).click();
+  await page.getByRole('combobox', { name: 'Give ball to' }).selectOption({ label: 'BOC #10' });
+  await page.locator('#recipient').blur();
+  await expect(page.locator('#number')).toHaveText('10');
+  await expect(page.locator('#name')).toHaveText('Riquelme');
+  await expect(page.getByRole('img', { name: 'Riquelme #10 on the stadium pitch' })).toBeVisible();
+  await expect(page.locator('#command')).toBeDisabled();
+  // He runs at the RIV goal on his own, so the scrolling scene changes without input.
+  const frame = () => page.locator('#game canvas').screenshot();
+  const before = await frame();
+  await expect.poll(async () => (await frame()).equals(before)).toBe(false);
+  await page.keyboard.press('c');
+  await expect(page.getByRole('dialog')).toBeHidden();
 });

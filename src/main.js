@@ -92,10 +92,16 @@ class Pitch extends Phaser.Scene {
         const cinema = createCinema(this, this.kits);
         const run = createRunner(match);
         const render = liveHud(match);
-        const syncMenu = commandMenu(this, match, clear, () => {
+        // Play each new action once, whether the user confirmed it or the CPU chose it.
+        let played = match.lastAction;
+        const playLatest = () => {
+          if (match.lastAction === played) return;
+          played = match.lastAction;
+          if (!played) return;
           cinema.play(match);
           render(cinema.playing);
-        });
+        };
+        const syncMenu = commandMenu(this, match, clear, playLatest);
         const recipient = element('recipient');
         if (!(recipient instanceof HTMLSelectElement)) throw new Error('Missing recipient');
         element('ball-tools').hidden = false;
@@ -123,7 +129,11 @@ class Pitch extends Phaser.Scene {
           if (cinema.playing) {
             cinema.update(deltaMs);
             if (cinema.playing) return;
-          } else run(deltaMs, readInput);
+          } else {
+            run(deltaMs, readInput);
+            playLatest();
+            if (cinema.playing) return;
+          }
           syncMenu();
           render();
           renderMap();

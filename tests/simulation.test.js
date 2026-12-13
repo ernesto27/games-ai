@@ -1,7 +1,13 @@
 import { checkEncounter, finishEncounter, commands } from '../src/encounters.js';
 import { expect, test } from 'vitest';
 import { preview } from '../src/match.js';
-import { createMatch, createRunner, elapsedSeconds, snapshot } from '../src/simulation.js';
+import {
+  canCommand,
+  createMatch,
+  createRunner,
+  elapsedSeconds,
+  snapshot,
+} from '../src/simulation.js';
 
 const right = () => ({ x: 1, y: 0 });
 const left = () => ({ x: -1, y: 0 });
@@ -64,7 +70,8 @@ test('only a player within reach can collect a loose ball', () => {
   expect(state.ball.ownerId).toBeNull();
   state.ball.x = 62.5;
   expect(run(100, idle)).toEqual([{ type: 'possession', playerId: 20, tick: 7 }]);
-  expect(state.ball.x).toBe(62);
+  // The rival keeps the ball on his feet as the CPU starts to carry it.
+  expect(state.ball.x).toBe(state.players[20].x);
 });
 
 test('a seeded tie is reproducible after restoring an independent snapshot', () => {
@@ -120,10 +127,68 @@ test('rivals close in on a carrier who stands still while his teammates push for
   expect(carrier.moving).toBe(false);
 });
 
-test('when a rival holds the ball, both formations shift toward it and settle', () => {
+test('when a rival wins the ball, the CPU carries it toward the home goal', () => {
+  const state = createMatch(preview, 3);
+  const riquelme = state.players[20];
+  state.ball = { ownerId: 20, x: riquelme.x, y: riquelme.y };
+  const start = riquelme.x;
+  const run = createRunner(state);
+  run(1000, right);
+  // The scene and HUD follow the CPU carrier; the user's input does not steer him.
+  expect(state.controlledId).toBe(20);
+  expect(riquelme.x).toBeLessThan(start - 5);
+  expect(canCommand(state)).toBe(false);
+  expect(state.encounter).toBeNull();
+});
+
+test('control returns to the home player who wins the ball, or the one nearest it', () => {
+  const tackled = createMatch(preview, 3);
+  tackled.ball = { ownerId: 20, x: tackled.players[20].x, y: tackled.players[20].y };
+  createRunner(tackled)(5000, idle);
+  expect(tackled.lastAction).toMatchObject({ action: 'Dribble', outcome: 'Tackled' });
+  expect(tackled.players[tackled.controlledId].team).toBe('home');
+  expect(tackled.ball.ownerId).toBe(tackled.controlledId);
+  expect(canCommand(tackled)).toBe(true);
+  // The tackled rival must step away before he can challenge the new carrier.
+  expect(tackled.encounter).toBeNull();
+
+  const loose = createMatch(preview, 2);
+  loose.ball = { ownerId: 20, x: loose.players[20].x, y: loose.players[20].y };
+  const run = createRunner(loose);
+  while (loose.lastAction?.outcome !== 'Loose ball') run(17, idle);
+  const { ball } = loose;
+  const gap = (/** @type {{x:number,y:number}} */ p) => Math.hypot(p.x - ball.x, p.y - ball.y);
+  const home = loose.players.filter((p) => p.team === 'home');
+  expect(loose.players[loose.controlledId]).toBe(home.reduce((a, b) => (gap(a) <= gap(b) ? a : b)));
+});
+
+test('a loose ball beside a rival is chased down and starts CPU possession', () => {
+  // The state after a dribble spills the ball: it rests 1.5 m from Riquelme, out of reach.
   const state = createMatch(preview);
-  Object.assign(state.players[20], { x: 80, y: 12 });
-  state.ball = { ownerId: 20, x: 80, y: 12 };
+  Object.assign(state.players[20], { x: 54, y: 34 });
+  state.ball = { ownerId: null, x: 54, y: 32.5 };
+  const run = createRunner(state);
+  run(1000, idle);
+  expect(state.ball.ownerId).not.toBeNull();
+  expect(state.players[state.ball.ownerId ?? 0].team).toBe('away');
+  expect(state.controlledId).toBe(state.ball.ownerId);
+  expect(canCommand(state)).toBe(false);
+});
+
+test('a teammate who collects a loose ball takes over control', () => {
+  const state = createMatch(preview);
+  state.ball = { ownerId: null, x: 35, y: 50 };
+  const run = createRunner(state);
+  run(1000, idle);
+  expect(state.ball.ownerId).toBe(7);
+  expect(state.controlledId).toBe(7);
+  expect(canCommand(state)).toBe(true);
+});
+
+test('when a teammate holds the ball, both formations shift toward it and settle', () => {
+  const state = createMatch(preview);
+  Object.assign(state.players[5], { x: 80, y: 12 });
+  state.ball = { ownerId: 5, x: 80, y: 12 };
   const start = snapshot(state);
   const run = createRunner(state);
   run(5000, idle);
@@ -133,7 +198,7 @@ test('when a rival holds the ball, both formations shift toward it and settle', 
   }
   const settled = snapshot(state);
   run(1000, idle);
-  expect(state.ball.ownerId).toBe(20);
+  expect(state.ball.ownerId).toBe(5);
   for (const p of state.players) {
     if (p.id === state.controlledId) continue;
     expect(p.moving).toBe(false);

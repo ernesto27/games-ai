@@ -28,9 +28,11 @@ test('renders artwork, scales proportionally and toggles diagnostics', async ({ 
     const stage = page.locator('#stage');
     const bounds = await stage.boundingBox();
     if (!bounds) throw new Error('Missing stage');
-    expect(bounds.width).toBeCloseTo((bounds.height * 8) / 7, 0);
+    // Wide windows put the scoreboard and map beside the scene (see layout.css).
+    const ratio = width / height >= 5 / 3 ? 1800 / 692 : 8 / 7;
+    expect(bounds.width).toBeCloseTo(bounds.height * ratio, 0);
     expect(bounds.y + bounds.height).toBeLessThanOrEqual(height);
-    for (const selector of ['header', '.time', '.teams', 'section']) {
+    for (const selector of ['header', '.time', '.teams', 'section', '.board']) {
       expect(
         await page
           .locator(selector)

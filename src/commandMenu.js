@@ -1,7 +1,7 @@
 import { passMap } from './passMap.js';
 import { canUseTechnique } from './techniques.js';
 import { passTargets } from './actions.js';
-import { newAttack } from './simulation.js';
+import { canCommand, newAttack } from './simulation.js';
 import { bindings } from './mapControls.js';
 import { checkEncounter, commands, finishEncounter } from './encounters.js';
 import { element, menuLabel } from './hud.js';
@@ -60,7 +60,7 @@ export function commandMenu(scene, match, clearMovement, playAction) {
   });
   choices.replaceChildren(...buttons);
   const sync = () => {
-    trigger.disabled = match.ball.ownerId !== match.controlledId;
+    trigger.disabled = !canCommand(match);
     if (!match.encounter || dialog.open) return;
     clearMovement();
     const player = match.players[match.controlledId];
@@ -94,6 +94,7 @@ export function commandMenu(scene, match, clearMovement, playAction) {
     dialog.showModal();
   };
   const open = () => {
+    if (!canCommand(match)) return;
     checkEncounter(match, true);
     sync();
   };

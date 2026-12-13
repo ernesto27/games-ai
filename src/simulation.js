@@ -2,13 +2,15 @@ import { roster } from './roster.js';
 import { createAI, planPlay, clockScale, positionTeams } from './ai.js';
 import { advanceStop, afterPlay } from './competition.js';
 import { giveBall } from './actions.js';
-import { checkEncounter } from './encounters.js';
+import { checkEncounter, contactMetres } from './encounters.js';
 import { energyLevel, pitch, random } from './match.js';
 
 export const ticksPerSecond = 60;
 const mapSpeed = 9;
 const touchTicks = ticksPerSecond / 3;
 const openingPlayerId = 9;
+// Map markers are 6 m across, so players moved automatically keep that far apart.
+const spacingMetres = 6;
 // Practice play has no match length, so positioning keeps the balanced tactic throughout.
 // Defenders close in at a jog, well below the 9 m/s map speed.
 /** @type {import('./ai.js').Positioning} */
@@ -74,6 +76,10 @@ export function createMatch(initial, seed = 1, difficulty, knockout = false) {
     controlledId,
     ball,
     ai: difficulty ? createAI(difficulty, ticksPerSecond, knockout) : null,
+    // Practice play: the CPU's planner for the rival team while it has the ball.
+    cpu: difficulty
+      ? null
+      : { ...createAI('normal', ticksPerSecond, false), ...practicePositioning },
     home: { ...initial.home, score: difficulty ? 0 : initial.home.score },
     away: { ...initial.away, score: difficulty ? 0 : initial.away.score },
     half: difficulty ? '1st' : initial.half,
@@ -160,12 +166,15 @@ function approach(player, x, y, maxStep) {
   }
 }
 
-/** While the controlled player has the ball, everyone else follows the AI match
- * positioning, so rivals press him and teammates make runs even when he stands still.
- * The controlled player moves only with input.
+/** While the controlled player has the ball, or it is loose, everyone else follows the
+ * AI match positioning: rivals press him, teammates make runs and the nearest player on
+ * each team chases a loose ball. The controlled player moves only with input.
  * @param {Match} match */
 function moveOthers(match) {
-  if (match.ball.ownerId !== match.controlledId) {
+  const { ball, players, controlledId } = match;
+  const owner = ball.ownerId === null ? null : players[ball.ownerId];
+  // A teammate holding the ball without control (Give ball to) keeps the simple shift.
+  if (owner && owner.id !== controlledId && owner.team === players[controlledId].team) {
     shiftFormations(match);
     return;
   }
@@ -174,6 +183,39 @@ function moveOthers(match) {
     if (player.id === match.controlledId) continue;
     const target = targets[player.id];
     approach(player, target.x, target.y, target.speed / ticksPerSecond);
+  }
+}
+
+/** Push automatically moving players apart so no two map markers stack. The ball carrier
+ * and the controlled player are never pushed, and rivals may still close in on them to
+ * challenge. Players standing still are only pushed by being moved around, not moved.
+ * @param {Match} match */
+function separate({ players, ball, controlledId }) {
+  const fixed = (/** @type {Match['players'][number]} */ p) =>
+    p.id === controlledId || p.id === ball.ownerId;
+  for (let i = 0; i < players.length; i++) {
+    for (let j = i + 1; j < players.length; j++) {
+      const a = players[i];
+      const b = players[j];
+      const pushA = a.moving && !fixed(a);
+      const pushB = b.moving && !fixed(b);
+      if (!pushA && !pushB) continue;
+      if (a.team !== b.team && (fixed(a) || fixed(b))) continue;
+      const gap = Math.hypot(b.x - a.x, b.y - a.y);
+      if (gap >= spacingMetres) continue;
+      // Players on the same spot separate vertically, keeping replays deterministic.
+      const ux = gap > 0 ? (b.x - a.x) / gap : 0;
+      const uy = gap > 0 ? (b.y - a.y) / gap : 1;
+      const push = (spacingMetres - gap) / (pushA && pushB ? 2 : 1);
+      for (const [p, sign] of /** @type {const} */ ([
+        [a, -1],
+        [b, 1],
+      ])) {
+        if (p === a ? !pushA : !pushB) continue;
+        p.x = Math.max(0, Math.min(pitch.width, p.x + sign * ux * push));
+        p.y = Math.max(0, Math.min(pitch.height, p.y + sign * uy * push));
+      }
+    }
   }
 }
 
@@ -223,11 +265,67 @@ function aiStep(match, ai, events) {
     approach(p, target.x, target.y, target.speed / ticksPerSecond);
     updateEnergy(p, p.moving && target.speed > 4, tick, events);
   }
+  separate(match);
   updateBall(match, events);
+}
+
+/** Whether the user may open the command menu: only for his own team's carrier.
+ * @param {Match} match */
+export function canCommand(match) {
+  const { ball, players, controlledId } = match;
+  return ball.ownerId === controlledId && players[controlledId].team === 'home';
+}
+
+/** Hand control back to the home team: the new carrier, or the teammate nearest a loose
+ * ball. Rivals already in contact must separate before they can challenge him.
+ * @param {Match} match @param {NonNullable<Match['cpu']>} cpu */
+function returnControl(match, cpu) {
+  const { ball, players } = match;
+  const gap = (/** @type {Vector} */ a, /** @type {Vector} */ b) =>
+    Math.hypot(a.x - b.x, a.y - b.y);
+  const next =
+    ball.ownerId !== null
+      ? players[ball.ownerId]
+      : players
+          .filter((p) => p.team === 'home')
+          .reduce((a, b) => (gap(a, ball) <= gap(b, ball) ? a : b));
+  match.controlledId = next.id;
+  match.touchStartTick = null;
+  for (const p of players)
+    if (p.team !== next.team && gap(p, next) <= contactMetres) match.engaged.add(p.id);
+  // The next rival carrier waits for a fresh reaction time.
+  cpu.lastOwner = -1;
+}
+
+/** Rival possession in practice play. The CPU drives the carrier with the AI match rules
+ * (planPlay points controlledId at him, so the scene and HUD follow him) while both teams
+ * take their AI positions. Keyboard input is ignored until the home team gets the ball.
+ * @param {Match} match @param {NonNullable<Match['cpu']>} cpu @param {MatchEvent[]} events */
+function cpuStep(match, cpu, events) {
+  ++match.tick;
+  match.touchStartTick = null;
+  planPlay(match, cpu);
+  for (const player of match.players) {
+    const target = cpu.targets[player.id];
+    approach(player, target.x, target.y, target.speed / ticksPerSecond);
+  }
+  separate(match);
+  updateBall(match, events);
+  const owner = match.ball.ownerId === null ? null : match.players[match.ball.ownerId];
+  if (owner?.team !== 'away') returnControl(match, cpu);
 }
 
 /** @param {Match} match @param {Vector} input @param {MatchEvent[]} events */
 function step(match, input, events) {
+  const { cpu } = match;
+  if (cpu) {
+    const owner = match.ball.ownerId === null ? null : match.players[match.ball.ownerId];
+    if (owner?.team === 'away') {
+      cpuStep(match, cpu, events);
+      return;
+    }
+    if (match.players[match.controlledId].team === 'away') returnControl(match, cpu);
+  }
   const tick = ++match.tick;
   const player = match.players[match.controlledId];
   if (match.touchStartTick !== null) {
@@ -250,8 +348,13 @@ function step(match, input, events) {
   player.y = next.y;
   // The pass already paid for the receiving touch.
   if (match.touchStartTick === null) updateEnergy(player, moving, tick, events);
+  const loose = match.ball.ownerId === null;
   updateBall(match, events);
+  // A teammate who collects a loose ball takes over, as in Captain Tsubasa.
+  const collector = match.ball.ownerId === null ? null : match.players[match.ball.ownerId];
+  if (loose && collector?.team === player.team) match.controlledId = collector.id;
   moveOthers(match);
+  separate(match);
   checkEncounter(match, false);
 }
 
