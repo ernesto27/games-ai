@@ -78,7 +78,7 @@ function direction(player) {
 
 /** Settings positioning needs. Practice play passes its own: no match length and a
  * slower press, so the player can still run away from a closing defender.
- * @typedef {Pick<AI,'difficulty'|'fullTime'> & {pressSpeed?:number,pressStationaryCarrier?:boolean}} Positioning */
+ * @typedef {Pick<AI,'difficulty'|'fullTime'> & {pressSpeed?:number,supportSpeed?:number,pressStationaryCarrier?:boolean}} Positioning */
 
 /** @param {Match} match @param {Positioning} ai @param {Player} player */
 function tactics(match, ai, player) {
@@ -175,6 +175,8 @@ export function positionTeams(match, ai) {
         sign * (attacking ? advance + push : push - 4);
       let y = p.anchor.y + (ball.y - pitch.height / 2) * 0.19;
       let speed = 4;
+      // Supporting runs: off-ball attackers can outpace a carrier with the ball.
+      if (attacking && !keeper && p !== owner && ai.supportSpeed) speed = ai.supportSpeed;
       let pressing = false;
       if (keeper) {
         x = ownGoal + sign * (attacking ? 7 : 3);

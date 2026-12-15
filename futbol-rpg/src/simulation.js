@@ -7,7 +7,10 @@ import { energyLevel, pitch, random, recoveringFromDribble, ticksPerSecond } fro
 import { kickoffNumber, lineUp } from './formations.js';
 
 export { ticksPerSecond };
-const mapSpeed = 9;
+// Map speeds in m/s. Carrying the ball slows a player, so supporting teammates
+// (practice supportSpeed) can run ahead of him and offer a pass.
+const runSpeed = 9;
+const carrySpeed = 6;
 const touchTicks = ticksPerSecond / 3;
 const openingPlayerId = kickoffNumber - 1;
 // Map markers are 6 m across, so players moved automatically keep that far apart.
@@ -15,7 +18,12 @@ const spacingMetres = 6;
 // Practice play has no match length, so positioning keeps the balanced tactic throughout.
 // Defenders close in at a jog, well below the 9 m/s map speed.
 /** @type {import('./ai.js').Positioning} */
-const practicePositioning = { difficulty: 'normal', fullTime: Infinity, pressSpeed: 4 };
+const practicePositioning = {
+  difficulty: 'normal',
+  fullTime: Infinity,
+  pressSpeed: 4,
+  supportSpeed: 7,
+};
 const playerPossessionPositioning = { ...practicePositioning, pressStationaryCarrier: true };
 // Practice plays 90 minutes in three real minutes, like an AI match: halftime at 45′
 // and the final whistle at 90′, with no extra time or shootout.
@@ -154,9 +162,10 @@ export function elapsedSeconds(match) {
   return Math.floor((match.tick * clockScale) / ticksPerSecond);
 }
 
-/** @param {Vector} position @param {Vector} input @param {number} seconds */
-export function move(position, input, seconds) {
-  const distance = (mapSpeed * seconds) / Math.max(1, Math.hypot(input.x, input.y));
+/** @param {Vector} position @param {Vector} input @param {number} seconds
+ * @param {number} [speed] Metres per second; a player with the ball passes carrySpeed. */
+export function move(position, input, seconds, speed = runSpeed) {
+  const distance = (speed * seconds) / Math.max(1, Math.hypot(input.x, input.y));
   return {
     x: Math.max(0, Math.min(pitch.width, position.x + input.x * distance)),
     y: Math.max(0, Math.min(pitch.height, position.y + input.y * distance)),
@@ -352,11 +361,11 @@ export function switchDefender(match) {
 }
 
 /** @param {Match['players'][number]} player @param {Vector} input @param {number} tick
- * @param {MatchEvent[]} events @param {boolean} chargeEnergy */
-function steer(player, input, tick, events, chargeEnergy) {
+ *  @param {MatchEvent[]} events @param {boolean} chargeEnergy @param {number} [speed] */
+function steer(player, input, tick, events, chargeEnergy, speed = runSpeed) {
   const next = recoveringFromDribble(player, tick)
     ? player
-    : move(player, input, 1 / ticksPerSecond);
+    : move(player, input, 1 / ticksPerSecond, speed);
   const moving = player.x !== next.x || player.y !== next.y;
   if (moving !== player.moving) {
     events.push({ tick, type: moving ? 'started' : 'stopped', playerId: player.id });
@@ -423,13 +432,14 @@ function step(match, input, events) {
     if (input.x || input.y || match.ball.ownerId !== player.id || age > touchTicks) {
       match.touchStartTick = null;
     } else {
-      // Sample linear braking halfway through each tick. At 9 m/s this covers 1.5 m.
+      // Sample linear braking halfway through each tick. At carrying pace this covers 1 m.
       const pace = 1 - (age - 0.5) / touchTicks;
       input = { x: player.team === 'home' ? pace : -pace, y: 0 };
     }
   }
   // The pass already paid for the receiving touch.
-  steer(player, input, tick, events, match.touchStartTick === null);
+  const speed = match.ball.ownerId === player.id ? carrySpeed : runSpeed;
+  steer(player, input, tick, events, match.touchStartTick === null, speed);
   const loose = match.ball.ownerId === null;
   updateBall(match, events);
   // A teammate who collects a loose ball takes over, as in Captain Tsubasa.

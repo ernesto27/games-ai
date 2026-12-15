@@ -205,11 +205,13 @@ test('a receiver takes one slowing touch without input, then stays still', () =>
   expect(late).toBeGreaterThan(0);
   run(100);
   expect(receiver.moving).toBe(false);
-  expect(receiver.x).toBeCloseTo(start + 1.5);
+  // At carrying pace the touch covers 1 m.
+  expect(receiver.x).toBeCloseTo(start + 1);
   expect(m.ball.x).toBe(receiver.x);
   expect(receiver.energy).toBe(100);
   run(600);
-  expect(receiver.x).toBeCloseTo(start + 1.5);
+  // At carrying pace the touch covers 1 m.
+  expect(receiver.x).toBeCloseTo(start + 1);
   createRunner(replay)(1000);
   expect(m).toEqual(replay);
 });
@@ -220,11 +222,12 @@ test('manual steering cancels the first touch and releasing cannot restart it', 
   finishEncounter(m, pass, 6);
   const run = createRunner(m);
   run(100, () => ({ x: 0, y: -1 }));
+  // 0.1 s at the 6 m/s carrying pace.
   expect(m.ball.x).toBe(37);
-  expect(m.ball.y).toBeCloseTo(33.1);
+  expect(m.ball.y).toBeCloseTo(33.4);
   run(400);
   expect(m.ball.x).toBe(37);
-  expect(m.ball.y).toBeCloseTo(33.1);
+  expect(m.ball.y).toBeCloseTo(33.4);
 });
 
 test('a caught CPU shot pauses on the save tick until the keeper picks a teammate', () => {

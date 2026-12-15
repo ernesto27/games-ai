@@ -5,7 +5,7 @@ import { dribble } from './dribble.js';
 import { topSpeed, advanceRun, stopSeconds } from './scroll.js';
 import { drawPlayer } from './player.js';
 import { expressions, portrait } from './portrait.js';
-import { appearance, loadAppearances } from './appearances.js';
+import { appearance, loadAppearances, runCadence } from './appearances.js';
 import { createMatch } from './simulation.js';
 import { preview } from './match.js';
 import { roster } from './roster.js';
@@ -214,10 +214,11 @@ function show(kit) {
     play.textContent = 'Pause';
     const start = performance.now();
     const stopping = sequence.value === 'stop';
+    const framesPerSecond = kit.runner && sequence.value === 'run' ? 12 * runCadence : 12;
     const initial = stopping && frame.valueAsNumber === 23 ? 0 : frame.valueAsNumber;
     // Slow playback makes the contact and flight phases easier to inspect.
     function tick(/** @type {number} */ now) {
-      const elapsed = initial + Math.floor((Math.max(0, now - start) * 12) / 1000);
+      const elapsed = initial + Math.floor((Math.max(0, now - start) * framesPerSecond) / 1000);
       const index = stopping ? Math.min(elapsed, 23) : elapsed % 24;
       if (frame instanceof HTMLInputElement && index !== frame.valueAsNumber) {
         frame.valueAsNumber = index;

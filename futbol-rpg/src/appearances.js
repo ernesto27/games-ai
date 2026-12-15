@@ -1,5 +1,7 @@
 import { roster } from './roster.js';
 
+export const runCadence = 0.9;
+
 /** @typedef {import('./roster.js').Motion} Motion */
 /** @typedef {ReturnType<typeof import('./kits.js').selectKit>} Kit */
 /** @typedef {ReturnType<typeof import('./simulation.js').createMatch>} Match */
@@ -30,6 +32,7 @@ export function appearance(kit, match, player) {
         strideMetres: 3.6,
       };
   const runner = profile?.runner ?? sharedSprites?.runner;
+  const strideMetres = runner?.strideMetres ?? profile?.strideMetres ?? uniform.strideMetres;
   const animations = { ...sharedSprites?.animations, ...profile?.animations };
   const tackle =
     profile?.animations?.tackle ??
@@ -49,7 +52,7 @@ export function appearance(kit, match, player) {
     captain: profile?.captain ?? false,
     portrait: profile?.portrait ?? (uniform.river ? 'luna' : 'rivera'),
     // Drawn running sheets set their own pace; the joint-based body uses the player's stride.
-    strideMetres: runner?.strideMetres ?? profile?.strideMetres ?? uniform.strideMetres,
+    strideMetres: runner ? strideMetres / runCadence : strideMetres,
     animations,
   };
 }

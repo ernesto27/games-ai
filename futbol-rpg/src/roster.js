@@ -53,6 +53,34 @@ export const roster = {
         portrait: '/players/river/sorin/menu.webp',
       },
     },
+    4: {
+      river97: 'short',
+      runner: {
+        front: '/players/river/diaz/run-front.webp',
+        side: '/players/river/diaz/run-side.webp',
+        frontCycle: eightFrameStride,
+        sideCycle: eightFrameStride,
+        strideMetres: 4.2,
+      },
+      animations: {
+        pass: { src: '/players/river/diaz/pass-ground.webp', frames: 6 },
+        dribble: { src: '/players/river/diaz/dribble.webp', frames: 6, view: 'side' },
+        receive: { src: '/players/river/diaz/receive.webp', frames: 6 },
+        shoot: { src: '/players/river/diaz/shoot.webp', frames: 6 },
+        tackle: { src: '/players/river/diaz/tackle.webp', frames: 6, view: 'side' },
+        block: { src: '/players/river/diaz/block.webp', frames: 6, view: 'side' },
+        celebrate: { src: '/players/river/diaz/celebrate.webp', frames: 6 },
+      },
+      portrait: {
+        src: '/players/river/diaz/head.webp',
+        turn: '/players/river/diaz/turn.webp',
+      },
+      concept: { name: 'Hernán Díaz', src: '/players/river/diaz/portrait.webp' },
+      menu: {
+        avatar: '/players/river/diaz/avatar.webp',
+        portrait: '/players/river/diaz/menu.webp',
+      },
+    },
     7: {
       animations: {
         pass: { src: '/players/river/salas/pass-ground.png', frames: 6 },

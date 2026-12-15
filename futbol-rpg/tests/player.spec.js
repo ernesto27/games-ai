@@ -306,8 +306,8 @@ test('a completed pass hands movement and commands to the receiver until a new a
   await expect(page.locator('#energy')).toHaveText('100');
   await expect(page.locator('#command')).toBeEnabled();
   const receiverX = async () => Number(await page.locator('#controlled').getAttribute('cx'));
-  // The touch carries him 1.5 m; he may have moved up a few centimetres before the pass.
-  await expect.poll(receiverX).toBeCloseTo(36.5, 0);
+  // The touch carries him 1 m; he may have moved up a few centimetres before the pass.
+  await expect.poll(receiverX).toBeCloseTo(36, 0);
   await page.keyboard.down('ArrowRight');
   await expect.poll(receiverX).toBeGreaterThan(37);
   await page.keyboard.up('ArrowRight');

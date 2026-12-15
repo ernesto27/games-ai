@@ -101,6 +101,7 @@ The map responds immediately. Most players hold a still pose at rest while
 the clock, possession and energy continue to update.
 
 The preview derives stride phase from distance modulo each player's stride length.
+The appearance layer runs sprite-sheet strides at 90% of their authored cadence.
 Rivera uses 3.6 metres. Luna uses 3.15 metres and dips his shoulders with each step.
 Open `/?scene=player&kit=river` or `/sheet.html?kit=river` for Luna's River Plate
 1997 home kit. The River sheet links to the [still artwork](generated_images/ortega-river-concept.png).
@@ -169,7 +170,8 @@ command menu uses his [chest portrait](public/players/river/berti/menu.png).
 
 River #7 has a [Salas illustration](public/players/river/salas/portrait.png) at
 `/sheet.html?kit=river&player=RIV-7`, a [pass avatar](public/players/river/salas/avatar.png)
-and a [command portrait](public/players/river/salas/menu.png). Salas uses a 4.4 m visual stride (550 ms at full speed).
+and a [command portrait](public/players/river/salas/menu.png). Salas has a 4.4 m base stride
+and completes a visual cycle in about 611 ms at full speed.
 His `runner` entry points to [front](public/players/river/salas/run-front.png)
 and [side](public/players/river/salas/run-side.png) sheets with the head drawn into every pose.
 Each PNG is 1536 × 1024. The front uses four columns and two rows, the profile three columns

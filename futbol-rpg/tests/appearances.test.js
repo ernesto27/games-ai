@@ -94,7 +94,7 @@ test('equal numbers on opposing teams have independent portraits and uniforms', 
     portrait: { src: '/players/river/salas/head.png', turn: '/players/river/salas/turn.png' },
     captain: false,
     river97: 'short',
-    strideMetres: 4.4,
+    strideMetres: 4.4 / 0.9,
   });
   expect(players[10]).toMatchObject({
     player: { number: 11, name: 'Berti' },
@@ -105,7 +105,7 @@ test('equal numbers on opposing teams have independent portraits and uniforms', 
   // River outfielders without their own sheets run with Francescoli's, at its stride.
   expect(players[5]).toMatchObject({
     portrait: 'luna',
-    strideMetres: 4.4,
+    strideMetres: 4.4 / 0.9,
   });
   expect(players[7].shirt).toBe(kit.shirt);
   expect(players[7].portrait).toBe('rivera');
@@ -119,10 +119,24 @@ test('team sprites respect individual River overrides', () => {
   const francescoli = appearance(kit, river, river.players[8]);
   const gallardo = appearance(kit, river, river.players[9]);
   const sorin = appearance(kit, river, river.players[2]);
+  const riverFour = river.players.find((p) => p.team === 'home' && p.number === 4);
+  if (!riverFour) throw new Error('Missing River #4');
+  const diaz = appearance(kit, river, riverFour);
   const riverOverrides = new Map([
     [3, sorin],
+    [4, diaz],
     [10, gallardo],
   ]);
+  expect(diaz).toMatchObject({
+    player: { number: 4, name: 'Hernán Díaz' },
+    runner: {
+      front: '/players/river/diaz/run-front.webp',
+      side: '/players/river/diaz/run-side.webp',
+    },
+    animations: {
+      tackle: { src: '/players/river/diaz/tackle.webp', frames: 6, view: 'side' },
+    },
+  });
   const riquelme = appearance(kit, river, river.players[20]);
   const burgos = appearance(kit, river, river.players[0]);
   const salas = appearance(kit, river, river.players[6]);

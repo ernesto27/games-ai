@@ -43,7 +43,8 @@ test('the clock advances in whole ticks and possession follows actual movement',
   expect(state.tick).toBe(0);
   expect(run(990, right)).toEqual([{ tick: 1, type: 'started', playerId: state.controlledId }]);
   const player = state.players[state.controlledId];
-  expect(player.x).toBeCloseTo(61.5);
+  // A carrier runs at 6 m/s.
+  expect(player.x).toBeCloseTo(58.5);
   expect(state.ball).toEqual({ ownerId: player.id, x: player.x, y: player.y });
   // Practice runs the clock 30 times faster: one real second is 30 match seconds.
   expect(elapsedSeconds(state)).toBe(30);
@@ -373,8 +374,8 @@ test('cancel suppresses repeat encounters until separation and allows new defend
   run(17, idle);
   expect(state.encounter?.defenderIds).toEqual([12, 13, 14]);
   finishEncounter(state, null);
-  // The nearest defender keeps pressing, so the carrier must run clear to separate.
-  run(2000, left);
+  // The nearest defender keeps pressing at 4 m/s, so the 6 m/s carrier must run clear.
+  run(4000, left);
   expect(state.encounter).toBeNull();
   expect(state.engaged.size).toBe(0);
   Object.assign(state.players[12], { x: carrier.x - 1.5, y: carrier.y });
@@ -459,4 +460,21 @@ test('practice plays 90 minutes in three real minutes with halftime and no extra
   // Nothing moves after the final whistle, and there is no extra time.
   expect(finish(60000, right)).toEqual([]);
   expect(second).toEqual(final);
+});
+
+test('teammates outrun a carrier with the ball to offer a pass', () => {
+  const state = clearRivals(createMatch(preview));
+  const carrier = state.players[state.controlledId];
+  const mates = state.players.filter(
+    (p) => p.team === 'home' && p !== carrier && p.role !== 'keeper',
+  );
+  const before = new Map(mates.map((p) => [p.id, p.x]));
+  const start = carrier.x;
+  createRunner(state)(2000, right);
+  // The carrier covers 12 m in 2 s at 6 m/s; supporting runners move at 7 m/s.
+  const carried = carrier.x - start;
+  expect(carried).toBeCloseTo(12);
+  const fastest = Math.max(...mates.map((p) => p.x - (before.get(p.id) ?? p.x)));
+  expect(fastest).toBeGreaterThan(carried);
+  expect(fastest).toBeLessThanOrEqual(14.01);
 });
