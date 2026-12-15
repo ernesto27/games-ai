@@ -17,7 +17,7 @@ const bay = {
 const river = {
   player: { ...preview.player, name: 'Luna', number: 10 },
   team: 'RIV',
-  // River lines up two banks of four behind Luna and Francescoli.
+  // River lines up two banks of four behind Salas and Francescoli.
   formation: /** @type {import('./formations.js').Formation} */ ('4-4-2'),
   shirt: '#fffdf8',
   sash: '#e41b38',

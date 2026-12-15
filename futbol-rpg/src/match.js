@@ -36,6 +36,12 @@ export function energyLevel(energy, capacity) {
 }
 
 export const pitch = { width: 105, height: 68 };
+export const ticksPerSecond = 60;
+
+/** @param {{dribbleRecoveryUntilTick?:number}} player @param {number} tick */
+export function recoveringFromDribble(player, tick) {
+  return tick <= (player.dribbleRecoveryUntilTick ?? -1);
+}
 
 /** @param {{randomState:number}} match */
 export function random(match) {

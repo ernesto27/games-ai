@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { positionTeams } from '../src/ai.js';
 import { preview } from '../src/match.js';
 import { createMatch, createRunner, elapsedSeconds, snapshot } from '../src/simulation.js';
 
@@ -79,4 +80,32 @@ test('teams chase a deficit and protect a lead in the final third', () => {
   const x = match.ai?.targets[5].x ?? 0;
   expect(behind.ai?.targets[5].x).toBeGreaterThan(x);
   expect(ahead.ai?.targets[5].x).toBeLessThan(x);
+});
+
+test('defenders hold the box edge and one marks a carrier approaching goal', () => {
+  const match = createMatch(preview); // practice: the CPU runs Boca
+  const cpu = match.cpu;
+  if (!cpu) throw new Error('Expected the practice CPU');
+  const carrier = match.players[20]; // Boca #10
+  Object.assign(carrier, { x: 23, y: 33 });
+  match.ball = { ownerId: carrier.id, x: 23, y: 33 };
+  match.defenderOrder = [6]; // the user steers home #7
+  const targets = positionTeams(match, cpu);
+  /** @param {typeof carrier} p */
+  const gap = (p) => Math.hypot(targets[p.id].x - carrier.x, targets[p.id].y - carrier.y);
+  const defenders = match.players.filter((p) => p.team === 'home' && p.role === 'defender');
+  // One defender stands 3 m goal-side of the carrier.
+  const markers = defenders.filter((p) => Math.abs(gap(p) - 3) < 0.01);
+  expect(markers).toHaveLength(1);
+  expect(targets[markers[0].id].x).toBeLessThan(carrier.x);
+  // The rest hold the edge of the box instead of dropping onto the goal line.
+  for (const p of defenders) {
+    if (!targets[p.id].pressing) expect(targets[p.id].x).toBeGreaterThanOrEqual(16);
+  }
+  // The steered player is left out, so a teammate presses the carrier instead.
+  expect(targets[6].pressing).toBe(false);
+  const pressers = match.players.filter(
+    (p) => p.team === 'home' && targets[p.id].pressing && gap(p) < 0.01,
+  );
+  expect(pressers).toHaveLength(1);
 });

@@ -1,5 +1,5 @@
 import { specials, canUseTechnique } from './techniques.js';
-import { pitch, random } from './match.js';
+import { pitch, random, recoveringFromDribble } from './match.js';
 import { checkEncounter, contactMetres, commands, finishEncounter } from './encounters.js';
 import { distance, inLane, passTargets } from './actions.js';
 
@@ -7,6 +7,7 @@ import { distance, inLane, passTargets } from './actions.js';
 /** @typedef {Match['players'][number]} Player */
 /** @typedef {ReturnType<typeof createAI>} AI */
 /** @typedef {keyof typeof levels} Difficulty */
+/** @typedef {{x:number,y:number,speed:number,pressing:boolean}} MovementTarget */
 
 const levels = {
   easy: { reactionSeconds: 1.45, press: 24, risk: 0.8, range: 18 },
@@ -14,6 +15,17 @@ const levels = {
   hard: { reactionSeconds: 0.75, press: 22, risk: 0.12, range: 28 },
 };
 export const clockScale = 30;
+const markingGapMetres = 6;
+const markingShiftMetres = 6;
+const offBallGapMetres = 12;
+// Defenders hold a line no deeper than the edge of their penalty area. When the ball
+// is nearer goal than that, they stay this far goal-side of it.
+const defensiveLineMetres = 16;
+const lineGapMetres = 4;
+// Inside this distance of its own goal, a team sends its nearest defender to mark the
+// rival carrier from the goal side, close enough to challenge.
+const markCarrierMetres = 35;
+const carrierGapMetres = 3;
 
 /** @typedef {'home'|'away'} Side */
 /** @typedef {'Kickoff'|'Throw-in'|'Corner'|'Goal kick'|'Free kick'|'Penalty'|'Interval'|'Shootout'} Stoppage */
@@ -54,7 +66,7 @@ export function createAI(difficulty, hz, knockout) {
     nextDecision: 0,
     home: stats(),
     away: stats(),
-    /** @type {{x:number,y:number,speed:number}[]} */
+    /** @type {MovementTarget[]} */
     targets: [],
   };
 }
@@ -66,7 +78,7 @@ function direction(player) {
 
 /** Settings positioning needs. Practice play passes its own: no match length and a
  * slower press, so the player can still run away from a closing defender.
- * @typedef {Pick<AI,'difficulty'|'fullTime'> & {pressSpeed?:number}} Positioning */
+ * @typedef {Pick<AI,'difficulty'|'fullTime'> & {pressSpeed?:number,pressStationaryCarrier?:boolean}} Positioning */
 
 /** @param {Match} match @param {Positioning} ai @param {Player} player */
 function tactics(match, ai, player) {
@@ -80,14 +92,50 @@ function nearest(players, point) {
   return players.reduce((best, p) => (distance(p, point) < distance(best, point) ? p : best));
 }
 
+/** Separate destinations before players move, so nearby players can settle.
+ * The pressing player still pursues the carrier and keepers hold their goals.
+ * @param {Player[]} players @param {MovementTarget[]} targets @param {number} ownerId */
+function spaceOffBallTargets(players, targets, ownerId) {
+  const offBall = players.filter((p) => p.id !== ownerId && !targets[p.id].pressing);
+  // Resolving one pair can crowd a third destination. Give those pairs another pass.
+  for (let pass = 0; pass < 6; pass++) {
+    for (let i = 0; i < offBall.length; i++) {
+      const a = offBall[i];
+      for (let j = i + 1; j < offBall.length; j++) {
+        const b = offBall[j];
+        if (a.role === 'keeper' && b.role === 'keeper') continue;
+        const first = targets[a.id];
+        const second = targets[b.id];
+        const dx = second.x - first.x;
+        const dy = second.y - first.y;
+        const gap = Math.hypot(dx, dy);
+        if (gap >= offBallGapMetres) continue;
+        const share = a.role === 'keeper' || b.role === 'keeper' ? 1 : 0.5;
+        const shift = (offBallGapMetres - gap) * share;
+        const offsetX = gap ? (dx / gap) * shift : 0;
+        const offsetY = gap ? (dy / gap) * shift : shift;
+        if (a.role !== 'keeper') {
+          first.x = Math.max(1, Math.min(pitch.width - 1, first.x - offsetX));
+          first.y = Math.max(2, Math.min(pitch.height - 2, first.y - offsetY));
+        }
+        if (b.role !== 'keeper') {
+          second.x = Math.max(1, Math.min(pitch.width - 1, second.x + offsetX));
+          second.y = Math.max(2, Math.min(pitch.height - 2, second.y + offsetY));
+        }
+      }
+    }
+  }
+}
+
 /** Recompute assignments together so teammates do not all chase the ball.
  * Returns a movement target and speed in m/s for every player, indexed by id.
  * @param {Match} match @param {Positioning} ai */
 export function positionTeams(match, ai) {
-  /** @type {{x:number,y:number,speed:number}[]} */
+  /** @type {MovementTarget[]} */
   const targets = [];
   const { players, ball } = match;
   const owner = ball.ownerId === null ? null : players[ball.ownerId];
+  const pressFromDistance = ai.pressStationaryCarrier && owner && !owner.moving;
   for (const team of ['home', 'away']) {
     const squad = players.filter((p) => p.team === team);
     const rivals = players.filter((p) => p.team !== team);
@@ -96,9 +144,14 @@ export function positionTeams(match, ai) {
     const plan = tactics(match, ai, squad[0]);
     const push = plan === 'attack' ? 6 : plan === 'protect' ? -5 : 0;
     const pressure = levels[team === 'home' ? 'normal' : ai.difficulty].press + push;
-    const field = squad.filter((p) => p.role !== 'keeper');
+    // During rival possession in practice the user steers one home defender, and that
+    // player ignores his target. Leave him out so a teammate presses or marks instead.
+    const steered = match.defenderOrder[0];
+    const field = squad.filter(
+      (p) => p.role !== 'keeper' && p.id !== steered && !recoveringFromDribble(p, match.tick),
+    );
     const fresh = field.filter((p) => p.energy >= 16);
-    const press = nearest(fresh.length ? fresh : field, ball);
+    const press = field.length ? nearest(fresh.length ? fresh : field, ball) : null;
     const support =
       team === 'away' && ai.difficulty === 'hard' && fresh.length > 1
         ? nearest(
@@ -108,6 +161,10 @@ export function positionTeams(match, ai) {
         : null;
     const ownGoal = sign === 1 ? 0 : pitch.width;
     const unmarked = rivals.filter((p) => p.role !== 'keeper' && p !== owner);
+    const threat =
+      owner && !attacking && Math.abs(owner.x - ownGoal) < markCarrierMetres ? owner : null;
+    const markers = field.filter((p) => p.role === 'defender' && p !== press);
+    const marker = threat && markers.length ? nearest(markers, threat) : null;
     for (const p of squad) {
       const keeper = p.role === 'keeper';
       const tired = p.energy < 16;
@@ -118,6 +175,7 @@ export function positionTeams(match, ai) {
         sign * (attacking ? advance + push : push - 4);
       let y = p.anchor.y + (ball.y - pitch.height / 2) * 0.19;
       let speed = 4;
+      let pressing = false;
       if (keeper) {
         x = ownGoal + sign * (attacking ? 7 : 3);
         y = pitch.height / 2 + (ball.y - pitch.height / 2) * 0.12;
@@ -133,17 +191,33 @@ export function positionTeams(match, ai) {
       } else if (
         !attacking &&
         (p === press || p === support) &&
-        (!owner || distance(p, ball) < pressure)
+        (!owner || (p === press && pressFromDistance) || distance(p, ball) < pressure)
       ) {
         x = ball.x;
         y = ball.y;
         speed = ai.pressSpeed ?? 8;
+        pressing = true;
+      } else if (threat && p === marker) {
+        // Stand between the carrier and the centre of goal.
+        const gx = ownGoal - threat.x;
+        const gy = pitch.height / 2 - threat.y;
+        const length = Math.hypot(gx, gy) || 1;
+        x = threat.x + (gx / length) * carrierGapMetres;
+        y = threat.y + (gy / length) * carrierGapMetres;
+        speed = ai.pressSpeed ?? 8;
+        pressing = true;
       } else if (!attacking && p.role === 'defender') {
+        // Hold the line instead of following the ball onto the goal line.
+        const lineDepth = Math.min(defensiveLineMetres, Math.abs(ball.x - ownGoal) - lineGapMetres);
+        if (Math.abs(x - ownGoal) < lineDepth) x = ownGoal + sign * lineDepth;
         const mark = nearest(unmarked, { x, y });
         if (distance(mark, { x, y }) < 17) {
           unmarked.splice(unmarked.indexOf(mark), 1);
-          x = mark.x - sign * 3;
-          y = mark.y;
+          const dx = mark.x - sign * markingGapMetres - x;
+          const dy = mark.y - y;
+          const fraction = Math.min(1, markingShiftMetres / Math.hypot(dx, dy));
+          x += dx * fraction;
+          y += dy * fraction;
         }
       }
       // Tired players walk back into shape and recover instead of sprinting.
@@ -151,9 +225,11 @@ export function positionTeams(match, ai) {
         x: Math.max(1, Math.min(pitch.width - 1, x)),
         y: Math.max(2, Math.min(pitch.height - 2, y)),
         speed: tired ? 2 : speed,
+        pressing,
       };
     }
   }
+  if (pressFromDistance) spaceOffBallTargets(players, targets, owner.id);
   return targets;
 }
 
@@ -165,7 +241,9 @@ function decide(match, ai, carrier) {
   const goal = { x: home ? pitch.width : 0, y: pitch.height / 2 };
   const range = distance(carrier, goal);
   const rivals = match.players.filter((p) => p.team !== carrier.team);
-  const pressured = distance(nearest(rivals, carrier), carrier) <= contactMetres;
+  const pressured = rivals.some(
+    (p) => !recoveringFromDribble(p, match.tick) && distance(p, carrier) <= contactMetres,
+  );
   const keeper = carrier.role === 'keeper';
   const [dribble, pass, shoot] = commands;
   const receivers = passTargets(match);

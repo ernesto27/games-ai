@@ -13,7 +13,11 @@ player. Run and Stop apply only to the environment preview. Both player previews
 start at rest and run toward the camera when the controlled marker moves. Arrow keys and WASD move the highlighted
 marker on the map. During rival possession, X or the Switch button selects another
 home outfielder. The ball follows its owner. The match clock and energy meter update live.
-Without input the carrier stands still while rivals close in and teammates push up.
+Without input the carrier stands still while teammates push up. In practice,
+the nearest eligible rival closes down a stationary carrier from any distance.
+Map marker spacing does not block that approach.
+While the carrier is stationary in practice, the AI spaces out the other
+players' destinations before the simulation moves them.
 The scoreboard reveals goals when playback ends.
 
 | File | Responsibility |
@@ -485,6 +489,8 @@ outright and one at or above 0.95 loses outright. Otherwise a margin under
 0.04 produces a loose ball. Lower rolls favour the attacker.
 
 - Dribble faces nearby tacklers starting with the closest.
+  After a successful dribble, beaten defenders cannot move or start another
+  encounter for two seconds of live play. Cinematic playback pauses that timer.
 - Pass defaults to the closest teammate. Opponents within two metres of the
   pass segment can intercept in travel order.
 - Shoot checks the same corridor toward the goal centre, then tests the

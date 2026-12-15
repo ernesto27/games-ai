@@ -3,19 +3,20 @@ import { roster } from './roster.js';
 import { createAI, planPlay, clockScale, positionTeams } from './ai.js';
 import { advanceStop, afterPlay, placeKickoff } from './competition.js';
 import { checkEncounter, commands, contactMetres, finishEncounter } from './encounters.js';
-import { energyLevel, pitch, random } from './match.js';
-import { formations, kickoffSlot } from './formations.js';
+import { energyLevel, pitch, random, recoveringFromDribble, ticksPerSecond } from './match.js';
+import { kickoffNumber, lineUp } from './formations.js';
 
-export const ticksPerSecond = 60;
+export { ticksPerSecond };
 const mapSpeed = 9;
 const touchTicks = ticksPerSecond / 3;
-const openingPlayerId = kickoffSlot;
+const openingPlayerId = kickoffNumber - 1;
 // Map markers are 6 m across, so players moved automatically keep that far apart.
 const spacingMetres = 6;
 // Practice play has no match length, so positioning keeps the balanced tactic throughout.
 // Defenders close in at a jog, well below the 9 m/s map speed.
 /** @type {import('./ai.js').Positioning} */
 const practicePositioning = { difficulty: 'normal', fullTime: Infinity, pressSpeed: 4 };
+const playerPossessionPositioning = { ...practicePositioning, pressStationaryCarrier: true };
 // Practice plays 90 minutes in three real minutes, like an AI match: halftime at 45′
 // and the final whistle at 90′, with no extra time or shootout.
 const practiceFullTime = (90 * 60 * ticksPerSecond) / clockScale;
@@ -27,15 +28,15 @@ const practiceFullTime = (90 * 60 * ticksPerSecond) / clockScale;
 /** @param {typeof import('./match.js').preview} initial @param {number} [seed] @param {import('./ai.js').Difficulty} [difficulty] @param {boolean} [knockout] */
 export function createMatch(initial, seed = 1, difficulty, knockout = false) {
   const controlledId = openingPlayerId;
-  const home = formations[initial.home.formation].map((slot) => ({
-    ...slot,
+  const home = lineUp(initial.home.name, initial.home.formation).map((p) => ({
+    ...p,
     team: /** @type {const} */ ('home'),
   }));
-  const away = formations[initial.away.formation].map((slot, i) => ({
-    ...slot,
+  const away = lineUp(initial.away.name, initial.away.formation).map((p) => ({
+    ...p,
     team: /** @type {const} */ ('away'),
     // Mirror the away side. Leave space around the centre spot for the opening carrier.
-    ...(i === openingPlayerId ? { x: 62, y: 37 } : { x: pitch.width - slot.x }),
+    ...(p.number === kickoffNumber ? { x: 62, y: 37 } : { x: pitch.width - p.x }),
   }));
   const players = [...home, ...away].map(({ number, role, team, x, y }, id) => {
     const profile =
@@ -47,7 +48,7 @@ export function createMatch(initial, seed = 1, difficulty, knockout = false) {
             energy: 100,
             capacity: 100,
           };
-    // The kickoff striker starts on the centre spot, then plays from his own slot.
+    // The kickoff taker starts on the centre spot, then plays from his own position.
     const start = id === controlledId ? { x: pitch.width / 2, y: pitch.height / 2 } : { x, y };
     return {
       ...profile,
@@ -59,6 +60,7 @@ export function createMatch(initial, seed = 1, difficulty, knockout = false) {
       ...start,
       anchor: { x, y },
       moving: false,
+      dribbleRecoveryUntilTick: -1,
     };
   });
   const { x, y } = players[controlledId];
@@ -180,8 +182,12 @@ function updateBall(match, events) {
   ball.y = owner.y;
 }
 
-/** @param {Match['players'][number]} player @param {number} x @param {number} y @param {number} maxStep */
-function approach(player, x, y, maxStep) {
+/** @param {Match['players'][number]} player @param {number} x @param {number} y @param {number} maxStep @param {number} tick */
+function approach(player, x, y, maxStep, tick) {
+  if (recoveringFromDribble(player, tick)) {
+    player.moving = false;
+    return;
+  }
   const dx = x - player.x;
   const dy = y - player.y;
   const distance = Math.hypot(dx, dy);
@@ -207,19 +213,22 @@ function moveOthers(match) {
     shiftFormations(match);
     return;
   }
-  const targets = positionTeams(match, practicePositioning);
+  const targets = positionTeams(match, playerPossessionPositioning);
+  let pressingId;
   for (const player of match.players) {
     if (player.id === match.controlledId) continue;
     const target = targets[player.id];
-    approach(player, target.x, target.y, target.speed / ticksPerSecond);
+    if (owner && !owner.moving && target.pressing) pressingId = player.id;
+    approach(player, target.x, target.y, target.speed / ticksPerSecond, match.tick);
   }
+  return pressingId;
 }
 
 /** Push automatically moving players apart so no two map markers stack. The ball carrier
  * and the controlled player are never pushed, and rivals may still close in on them to
  * challenge. Players standing still are only pushed by being moved around, not moved.
- * @param {Match} match */
-function separate({ players, ball, controlledId, defenderOrder }) {
+ * @param {Match} match @param {number} [pressingId] */
+function separate({ players, ball, controlledId, defenderOrder }, pressingId) {
   const fixed = (/** @type {Match['players'][number]} */ p) =>
     p.id === controlledId || p.id === ball.ownerId || p.id === defenderOrder[0];
   for (let i = 0; i < players.length; i++) {
@@ -229,6 +238,8 @@ function separate({ players, ball, controlledId, defenderOrder }) {
       const pushA = a.moving && !fixed(a);
       const pushB = b.moving && !fixed(b);
       if (!pushA && !pushB) continue;
+      // Map marker spacing must not stop the rival from reaching the carrier.
+      if (a.id === pressingId || b.id === pressingId) continue;
       if (a.team !== b.team && (fixed(a) || fixed(b))) continue;
       const gap = Math.hypot(b.x - a.x, b.y - a.y);
       if (gap >= spacingMetres) continue;
@@ -249,7 +260,7 @@ function separate({ players, ball, controlledId, defenderOrder }) {
 }
 
 /** @param {Match} match */
-function shiftFormations({ players, ball, controlledId }) {
+function shiftFormations({ players, ball, controlledId, tick }) {
   // Shift each line as a unit. Keep the keepers close to the goalmouth.
   const maxStep = 4 / ticksPerSecond;
   for (const player of players) {
@@ -261,7 +272,7 @@ function shiftFormations({ players, ball, controlledId }) {
     const keeper = player.role === 'keeper';
     const x = player.anchor.x + (ball.x - pitch.width / 2) * (keeper ? 0.06 : 0.3);
     const y = player.anchor.y + (ball.y - pitch.height / 2) * (keeper ? 0.1 : 0.18);
-    approach(player, x, y, maxStep);
+    approach(player, x, y, maxStep, tick);
   }
 }
 
@@ -291,7 +302,7 @@ function aiStep(match, ai, events) {
   if (ai.finished || ai.stop) return;
   for (const p of match.players) {
     const target = ai.targets[p.id];
-    approach(p, target.x, target.y, target.speed / ticksPerSecond);
+    approach(p, target.x, target.y, target.speed / ticksPerSecond, tick);
     updateEnergy(p, p.moving && target.speed > 4, tick, events);
   }
   separate(match);
@@ -341,7 +352,9 @@ export function switchDefender(match) {
 /** @param {Match['players'][number]} player @param {Vector} input @param {number} tick
  * @param {MatchEvent[]} events @param {boolean} chargeEnergy */
 function steer(player, input, tick, events, chargeEnergy) {
-  const next = move(player, input, 1 / ticksPerSecond);
+  const next = recoveringFromDribble(player, tick)
+    ? player
+    : move(player, input, 1 / ticksPerSecond);
   const moving = player.x !== next.x || player.y !== next.y;
   if (moving !== player.moving) {
     events.push({ tick, type: moving ? 'started' : 'stopped', playerId: player.id });
@@ -382,7 +395,7 @@ function cpuStep(match, cpu, input, events) {
       continue;
     }
     const target = cpu.targets[player.id];
-    approach(player, target.x, target.y, target.speed / ticksPerSecond);
+    approach(player, target.x, target.y, target.speed / ticksPerSecond, match.tick);
   }
   separate(match);
   updateBall(match, events);
@@ -420,8 +433,8 @@ function step(match, input, events) {
   // A teammate who collects a loose ball takes over, as in Captain Tsubasa.
   const collector = match.ball.ownerId === null ? null : match.players[match.ball.ownerId];
   if (loose && collector?.team === player.team) match.controlledId = collector.id;
-  moveOthers(match);
-  separate(match);
+  const pressingId = moveOthers(match);
+  separate(match, pressingId);
   checkEncounter(match, loose && collector?.role === 'keeper');
 }
 

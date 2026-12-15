@@ -1,7 +1,7 @@
 import { roster } from './roster.js';
 import { distance, giveBall } from './actions.js';
 import { pitch, random } from './match.js';
-import { kickoffSlot } from './formations.js';
+import { kickoffNumber } from './formations.js';
 
 /** @typedef {import('./ai.js').AI} AI */
 /** @typedef {import('./ai.js').Side} Side */
@@ -40,7 +40,8 @@ export function placeKickoff(match, side) {
   if (match.ai) stop(match, match.ai, 'Kickoff', side);
   match.defenderOrder.length = 0;
   match.touchStartTick = null;
-  for (const p of match.players) Object.assign(p, p.anchor, { moving: false });
+  for (const p of match.players)
+    Object.assign(p, p.anchor, { moving: false, dribbleRecoveryUntilTick: -1 });
   if (match.cpu) {
     match.engaged.clear();
     // The user's kickoff pass plays at once. The CPU waits one second on the spot.
@@ -48,9 +49,10 @@ export function placeKickoff(match, side) {
     match.cpu.lastOwner = -1;
     match.kickoffPass = true;
   }
-  // Every formation puts its kickoff striker in the same slot.
-  const home = match.players[kickoffSlot];
-  const away = match.players[kickoffSlot + match.players.length / 2];
+  // IDs follow the starting shirt numbers, so the starting #10s take every kickoff,
+  // even after a substitute has taken over the shirt.
+  const home = match.players[kickoffNumber - 1];
+  const away = match.players[kickoffNumber - 1 + match.players.length / 2];
   const taker = side === 'home' ? home : away;
   if (side === 'away') Object.assign(home, { x: pitch.width - away.x, y: away.y });
   Object.assign(taker, centre);

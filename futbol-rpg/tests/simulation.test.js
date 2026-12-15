@@ -1,6 +1,7 @@
 import { checkEncounter, finishEncounter, commands } from '../src/encounters.js';
 import { expect, test } from 'vitest';
 import { preview } from '../src/match.js';
+import { selectKit } from '../src/kits.js';
 import {
   canCommand,
   createMatch,
@@ -135,6 +136,110 @@ test('rivals close in on a carrier who stands still while his teammates push for
   expect(state.encounter?.defenderIds.length).toBeGreaterThan(0);
   expect({ x: carrier.x, y: carrier.y }).toEqual({ x: 52.5, y: 34 });
   expect(carrier.moving).toBe(false);
+});
+
+test('a stationary River carrier is challenged even from outside pressing range', () => {
+  const kit = selectKit('?kit=river');
+  const initial = {
+    ...preview,
+    player: kit.player,
+    home: { ...preview.home, name: kit.team, formation: kit.formation },
+  };
+  const state = createMatch(initial);
+  const run = createRunner(state);
+  run(1000 / 60, idle);
+  run(500, idle);
+  const salas = state.players[6];
+  checkEncounter(state, true);
+  expect(finishEncounter(state, commands[1], salas.id)).toBe(true);
+  run(1000, idle);
+  const position = { x: salas.x, y: salas.y };
+  run(10000, idle);
+  expect(salas).toMatchObject({ ...position, number: 7, moving: false });
+  expect(state.encounter).toMatchObject({ manual: false, defenderIds: [20] });
+
+  const byGoal = inPlay(createMatch(initial));
+  Object.assign(byGoal.players[byGoal.controlledId], { x: 1, y: 34 });
+  Object.assign(byGoal.ball, { x: 1, y: 34 });
+  createRunner(byGoal)(30000, idle);
+  expect(byGoal.encounter).toMatchObject({ manual: false });
+});
+
+test('off-ball defenders keep their shape while a rival presses a stationary carrier', () => {
+  const kit = selectKit('?kit=river');
+  const state = inPlay(
+    createMatch({
+      ...preview,
+      player: kit.player,
+      home: { ...preview.home, name: kit.team, formation: kit.formation },
+    }),
+  );
+  const carrier = state.players[state.controlledId];
+  const spot = { x: 30, y: 27 };
+  Object.assign(carrier, spot);
+  Object.assign(state.ball, spot);
+  const run = createRunner(state);
+  run(7200, idle);
+  const francescoli = state.players[8];
+  const samuel = state.players[14];
+  expect(state.encounter).toBeNull();
+  expect(carrier).toMatchObject(spot);
+  expect(Math.hypot(francescoli.x - samuel.x, francescoli.y - samuel.y)).toBeGreaterThan(9);
+  run(2800, idle);
+  expect(state.encounter).toMatchObject({ manual: false });
+});
+
+test('off-ball players spread out before the stationary carrier is challenged', () => {
+  const kit = selectKit('?kit=river');
+  const state = inPlay(
+    createMatch({
+      ...preview,
+      player: kit.player,
+      home: { ...preview.home, name: kit.team, formation: kit.formation },
+    }),
+  );
+  const carrier = state.players[state.controlledId];
+  const spot = { x: 1, y: 18 };
+  Object.assign(carrier, spot);
+  Object.assign(state.ball, spot);
+  const run = createRunner(state);
+  run(12000, idle);
+  const francescoli = state.players[8];
+  const nearbyRivals = state.players.filter(
+    (p) => p.team === 'away' && Math.hypot(p.x - francescoli.x, p.y - francescoli.y) < 11,
+  );
+  expect(state.encounter).toBeNull();
+  expect(carrier).toMatchObject(spot);
+  expect(nearbyRivals).toHaveLength(0);
+  run(2000, idle);
+  expect(state.encounter).toMatchObject({ manual: false });
+});
+
+test('only beaten defenders stop for two seconds after a successful dribble', () => {
+  const state = inPlay(createMatch(preview, 1));
+  const defenders = [state.players[20], state.players[12]];
+  Object.assign(defenders[0], { x: 54, y: 34 });
+  Object.assign(defenders[1], { x: 56, y: 34 });
+  const positions = defenders.map(({ x, y }) => ({ x, y }));
+  const other = state.players[14];
+  const otherPosition = { x: other.x, y: other.y };
+  checkEncounter(state, false);
+  expect(finishEncounter(state, commands[0])).toBe(true);
+  expect(state.lastAction).toMatchObject({ outcome: 'Beat tackle', faced: [20, 12] });
+
+  checkEncounter(state, true);
+  expect(state.encounter?.defenderIds).toEqual([]);
+  finishEncounter(state, null);
+  const run = createRunner(state);
+  run(2000, left);
+  expect(state.tick).toBe(120);
+  for (const [index, defender] of defenders.entries()) {
+    expect(defender).toMatchObject({ ...positions[index], moving: false });
+  }
+  expect(other).not.toMatchObject(otherPosition);
+
+  run(1000 / 60, left);
+  expect(defenders.every((defender) => defender.moving)).toBe(true);
 });
 
 test('when a rival wins the ball, the CPU carries it toward the home goal', () => {

@@ -1,5 +1,5 @@
 import { slide } from './techniques.js';
-import { pitch, random } from './match.js';
+import { pitch, random, ticksPerSecond } from './match.js';
 
 /** @typedef {ReturnType<typeof import('./simulation.js').createMatch>} Match */
 /** @typedef {Match['players'][number]} Player */
@@ -22,6 +22,7 @@ export function distance(a, b) {
   return Math.hypot(a.x - b.x, a.y - b.y);
 }
 
+const dribbleRecoverySeconds = 2;
 const throwRangeMetres = 25;
 // Fists reach a shot that hands cannot hold, in rating points added to the keeper's save.
 const punchBonus = 15;
@@ -123,6 +124,10 @@ export function resolveAction(match, action, defenderIds, target, special, save)
       critical ||= duel.critical;
       if (duel.loose) return result('Loose ball', defender);
       if (!duel.won) return result('Tackled', defender);
+    }
+    for (const defender of defenders) {
+      defender.dribbleRecoveryUntilTick = match.tick + dribbleRecoverySeconds * ticksPerSecond;
+      defender.moving = false;
     }
     return result(faced.length ? 'Beat tackle' : 'Kept possession', carrier);
   }

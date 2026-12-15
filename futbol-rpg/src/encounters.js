@@ -1,6 +1,7 @@
 import { placeKickoff } from './competition.js';
 import { specials, canUseTechnique } from './techniques.js';
 import { passTargets, resolveAction } from './actions.js';
+import { recoveringFromDribble } from './match.js';
 /** @typedef {ReturnType<typeof import('./simulation.js').createMatch>} Match */
 /** `shot`: a rival shot waits for the user's keeper to choose Catch or Punch.
  * @typedef {{defenderIds: number[], manual: boolean, shot?: boolean}} Encounter */
@@ -33,7 +34,7 @@ export function checkEncounter(match, manual) {
     const distance = Math.hypot(player.x - carrier.x, player.y - carrier.y);
     // Require separation before the same defender can interrupt play again.
     if (distance > releaseMetres) engaged.delete(player.id);
-    if (distance > contactMetres) continue;
+    if (distance > contactMetres || recoveringFromDribble(player, match.tick)) continue;
     defenderIds.push(player.id);
     if (!engaged.has(player.id)) newContact = true;
     engaged.add(player.id);
