@@ -3,7 +3,7 @@
 /** @typedef {{shoulders:number,torso:number,muscle:number}} Body */
 /** Sheets for one running style. `strideMetres` is the distance one drawn cycle covers;
  * every player who runs with these sheets uses it, so shared drawings keep one pace.
- * @template T @typedef {{front:T, side:T, steps?:{front:T,side:T}, strideMetres?:number}} RunnerSheets */
+ * @template T @typedef {{front:T, side:T, steps?:{front:T,side:T}, strideMetres?:number, frontCycle?:number[]}} RunnerSheets */
 /** @typedef {{runner?:RunnerSheets<string>,body?:Body,name?:string, concept?:{name:string,src:string,teamLabel?:string}, captain?:boolean, river97?:'short'|'long'|'keeper', menu?:{avatar:string,portrait:string}, portrait?:'luna'|'rivera'|{src:string,turn?:string}, strideMetres?:number, animations?:Partial<Record<Motion,Strip>>}} Profile */
 
 // Team code, then shirt number. Omitted actions use the joint-based renderer.
@@ -82,7 +82,20 @@ export const roster = {
         portrait: '/players/river/francescoli/menu.png',
       },
     },
-    10: { portrait: 'luna', body: { shoulders: 0.94, torso: 0.96, muscle: 0.94 } },
+    10: {
+      name: 'Gallardo',
+      animations: {
+        pass: { src: '/players/river/gallardo/pass-ground.webp', frames: 6 },
+        dribble: { src: '/players/river/gallardo/dribble.webp', frames: 6, view: 'side' },
+      },
+      runner: {
+        front: '/players/river/gallardo/run-front.webp',
+        side: '/players/river/gallardo/run-side.webp',
+        strideMetres: 4.4,
+      },
+      portrait: 'luna',
+      body: { shoulders: 0.94, torso: 0.96, muscle: 0.94 },
+    },
     11: {
       name: 'Berti',
       body: { shoulders: 1.01, torso: 1.03, muscle: 1.02 },

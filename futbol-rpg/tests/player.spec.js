@@ -82,7 +82,7 @@ test('inspect every direction at each stride frame', async ({ page }) => {
 
 test('River 97 sheet plays and links to the matching stadium player', async ({ page }) => {
   await page.goto('/sheet.html?kit=river');
-  await expect(page.getByRole('heading', { name: /Luna/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Gallardo/ })).toBeVisible();
   const artwork = await page.getByRole('link', { name: 'Ortega artwork' }).getAttribute('href');
   if (!artwork) throw new Error('Missing River reference');
   expect((await page.request.get(artwork)).ok()).toBe(true);
@@ -97,7 +97,7 @@ test('River 97 sheet plays and links to the matching stadium player', async ({ p
   await expect(page.getByRole('status')).toContainText('Canvas ready');
   await expect(page.locator('#number')).toHaveText('10');
   await expect(page.locator('#home')).toHaveText('RIV');
-  await expect(page.locator('#name')).toHaveText('Luna');
+  await expect(page.locator('#name')).toHaveText('Gallardo');
   // Sample the curls and forehead, above the jersey and moving grass.
   const head = () =>
     page.locator('#game canvas').evaluate((/** @type {HTMLCanvasElement} */ canvas) => {
@@ -261,7 +261,7 @@ test('manual commands can be cancelled by keyboard and touch without losing ener
   const menu = page.getByRole('dialog');
   await page.keyboard.press('c');
   await expect(menu).toHaveAccessibleName('Choose your play');
-  await expect(menu).toContainText('RIV · Luna #10');
+  await expect(menu).toContainText('RIV · Gallardo #10');
   const before = Number(await page.locator('#energy').textContent());
   await page.keyboard.press('a');
   await expect(menu.getByRole('button', { name: /Cancel/ })).toBeFocused();
@@ -316,7 +316,7 @@ test('a completed pass hands movement and commands to the receiver until a new a
   await page.getByRole('button', { name: 'New attack' }).click();
   await expect(page.locator('.owner text')).toHaveText('10');
   await expect(page.locator('#number')).toHaveText('10');
-  await expect(page.locator('#name')).toHaveText('Luna');
+  await expect(page.locator('#name')).toHaveText('Gallardo');
   await expect(page.locator('.owner #controlled')).toHaveCount(1);
   await expect(page.locator('#command')).toBeEnabled();
   await expect(page.locator('#result')).toBeHidden();
@@ -421,7 +421,7 @@ test('aiming a special pass stays paused and Escape returns to the same command'
   await expect(page.locator('#number')).toHaveText('8');
   await page.keyboard.press('Space');
   await expect(page.locator('#outcome')).toHaveText('Pass complete · RIV #10');
-  await expect(page.locator('#name')).toHaveText('Luna');
+  await expect(page.locator('#name')).toHaveText('Gallardo');
   await expect(page.locator('#energy')).toHaveText(String(energy - 12));
   await expect(page.locator('.owner #controlled')).toHaveCount(1);
 });

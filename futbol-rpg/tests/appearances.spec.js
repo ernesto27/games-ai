@@ -124,6 +124,17 @@ test('River #9 has distinct static portraits for targeting and commands', async 
   await expect(page.locator('#attack img')).toHaveJSProperty('naturalWidth', 1254);
 });
 
+test('Gallardo uses his own side sprites when receiving a pass', async ({ page }) => {
+  await observeDraws(page, '/gallardo/');
+  await page.goto('/?scene=player&kit=river');
+  await expect(page.locator('#playback')).toBeVisible();
+  await page.keyboard.press('Space');
+  await expect(page.locator('#playback')).toBeHidden();
+  await passTo(page, 10);
+  await page.keyboard.press('Enter');
+  await expect(page.locator('html')).toHaveAttribute('data-drawn', /run-side\.webp/);
+});
+
 test('Francescoli receives with both running sheets and uses his own shot strip', async ({
   page,
 }) => {

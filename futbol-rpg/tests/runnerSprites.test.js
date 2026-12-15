@@ -37,3 +37,11 @@ test('the two-sheet runner lands on each contact pose before looping', () => {
     expect(runnerCell(touchPhase + 1, 1, profile, true)).toBe(1);
   }
 });
+
+test('front runners alternate their contact poses at low speed', () => {
+  const oppositeTouch = (touchPhase + 0.5) % 1;
+  expect(runnerCell(touchPhase, 0.25, false, true)).toBe(1);
+  expect(runnerCell(oppositeTouch, 0.25, false, true)).toBe(5);
+  expect(runnerCell(touchPhase, 0.25, false)).toBe(3);
+  expect(runnerCell(oppositeTouch, 0.25, false)).toBe(7);
+});
