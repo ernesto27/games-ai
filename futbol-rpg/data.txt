@@ -1,0 +1,9 @@
+- opcion envair centro ,  jugador cabecea
+- cuando el jugador no se mueva,  lo contrarios deberia ir a buscarte
+- los defensdores estan muy atras , cuando estan siendo atacados 
+- improve AI movement,  ahora sigue al jugador con pelota solamente, todos al mismo tiempo
+- los jugadores se chocan en el mapa y no pueden moverse, evitar esto
+
+
+
+uiero crear un skill para la generacion de assets , sprites de jugadores,  quiero que busque en internet images o videos de cada jugar ,  que pregunte nombre jugador y año , club,   que genere imagene optmimas no muy pesasdas ,  basate en la carpet actual de gallardo

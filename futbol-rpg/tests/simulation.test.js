@@ -44,7 +44,8 @@ test('the clock advances in whole ticks and possession follows actual movement',
   const player = state.players[state.controlledId];
   expect(player.x).toBeCloseTo(61.5);
   expect(state.ball).toEqual({ ownerId: player.id, x: player.x, y: player.y });
-  expect(elapsedSeconds(state)).toBe(preview.seconds + 1);
+  // Practice runs the clock 30 times faster: one real second is 30 match seconds.
+  expect(elapsedSeconds(state)).toBe(30);
   expect(player.energy).toBe(76);
   run(2000, idle);
   expect(player.energy).toBe(78);
@@ -326,4 +327,28 @@ test('switching cycles all home outfielders and redirects held input without mov
   run(100, left);
   expect(selected.x).toBeCloseTo(x - 0.9);
   expect(state.ball.ownerId).toBe(20);
+});
+
+test('practice plays 90 minutes in three real minutes with halftime and no extra time', () => {
+  const first = clearRivals(createMatch(preview));
+  const run = createRunner(first);
+  expect(first.half).toBe('1st');
+  first.tick = 5399; // one tick before 45′
+  run(1000 / 60, idle);
+  expect(first).toMatchObject({ tick: 5400, half: '2nd', controlledId: 20 });
+  expect(first.ball).toEqual({ ownerId: 20, x: 52.5, y: 34 });
+  expect(elapsedSeconds(first)).toBe(45 * 60);
+
+  const second = clearRivals(createMatch(preview));
+  const finish = createRunner(second);
+  second.half = '2nd';
+  second.tick = 10799; // one tick before 90′
+  finish(1000 / 60, right);
+  expect(second.half).toBe('FT');
+  expect(elapsedSeconds(second)).toBe(90 * 60);
+  expect(canCommand(second)).toBe(false);
+  const final = snapshot(second);
+  // Nothing moves after the final whistle, and there is no extra time.
+  expect(finish(60000, right)).toEqual([]);
+  expect(second).toEqual(final);
 });

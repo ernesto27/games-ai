@@ -604,7 +604,7 @@ function drawAction(ctx, kits, frame, sky) {
         motion: 'celebrate',
         progress: t,
         reach: ease(t * 3),
-        jump: 65 * Math.sin(Math.PI * clamp(t * 1.6)),
+        jump: kit.animations.celebrate ? 0 : 65 * Math.sin(Math.PI * clamp(t * 1.6)),
       });
       ctx.font = 'italic 800 187px "Barlow Condensed", sans-serif';
       ctx.lineWidth = 15;

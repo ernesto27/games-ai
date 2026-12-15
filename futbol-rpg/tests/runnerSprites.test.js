@@ -45,3 +45,28 @@ test('front runners alternate their contact poses at low speed', () => {
   expect(runnerCell(touchPhase, 0.25, false)).toBe(3);
   expect(runnerCell(oppositeTouch, 0.25, false)).toBe(7);
 });
+
+test('Francescoli lifts the opposite knee before switching feet', () => {
+  const cycle = roster.RIV[9].runner?.frontCycle;
+  expect(cycle).toBeDefined();
+  const cells = Array.from({ length: 12 }, (_, i) => {
+    const phase = (touchPhase + (i + 0.25) / 12) % 1;
+    return runnerCell(phase, 1, false, true, cycle);
+  });
+  expect(cells).toEqual([1, 1, 2, 2, 4, 3, 5, 5, 6, 6, 7, 7]);
+});
+
+test.each([false, true])(
+  'Gallardo holds both supports before swinging the next leg (profile=%s)',
+  (profile) => {
+    const runner = roster.RIV[10].runner;
+    const cycle = profile ? runner?.sideCycle : runner?.frontCycle;
+    expect(cycle).toBeDefined();
+    const cells = Array.from({ length: 12 }, (_, i) => {
+      const phase = (touchPhase + i / 12) % 1;
+      return runnerCell(phase, 1, profile, true, cycle);
+    });
+    expect(cells).toEqual([1, 1, 2, 2, 3, 4, 5, 5, 6, 6, 7, 8]);
+    expect(runnerCell(touchPhase, 0, profile, true, cycle)).toBe(0);
+  },
+);

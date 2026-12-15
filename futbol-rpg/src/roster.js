@@ -3,8 +3,13 @@
 /** @typedef {{shoulders:number,torso:number,muscle:number}} Body */
 /** Sheets for one running style. `strideMetres` is the distance one drawn cycle covers;
  * every player who runs with these sheets uses it, so shared drawings keep one pace.
- * @template T @typedef {{front:T, side:T, steps?:{front:T,side:T}, strideMetres?:number, frontCycle?:number[]}} RunnerSheets */
+ * @template T @typedef {{front:T, side:T, steps?:{front:T,side:T}, strideMetres?:number, frontCycle?:number[], sideCycle?:number[]}} RunnerSheets */
 /** @typedef {{runner?:RunnerSheets<string>,body?:Body,name?:string, concept?:{name:string,src:string,teamLabel?:string}, captain?:boolean, river97?:'short'|'long'|'keeper', menu?:{avatar:string,portrait:string}, portrait?:'luna'|'rivera'|{src:string,turn?:string}, strideMetres?:number, animations?:Partial<Record<Motion,Strip>>}} Profile */
+
+// Francescoli lifts the opposite knee in cell 4, then reaches in cell 3.
+const riverFrontCycle = [1, 1, 2, 2, 4, 3, 5, 5, 6, 6, 7, 7];
+// Hold the two support drawings longer than the swing and reach.
+const eightFrameStride = [1, 1, 2, 2, 3, 4, 5, 5, 6, 6, 7, 8];
 
 // Team code, then shirt number. Omitted actions use the joint-based renderer.
 /** @type {Record<string,Record<number,Profile>>} */
@@ -19,6 +24,35 @@ export const roster = {
       menu: {
         avatar: '/players/river/burgos/avatar.png',
         portrait: '/players/river/burgos/menu.png',
+      },
+    },
+    3: {
+      name: 'Sorín',
+      river97: 'short',
+      runner: {
+        front: '/players/river/sorin/run-front.webp',
+        side: '/players/river/sorin/run-side.webp',
+        frontCycle: eightFrameStride,
+        sideCycle: eightFrameStride,
+        strideMetres: 4.2,
+      },
+      animations: {
+        pass: { src: '/players/river/sorin/pass-ground.webp', frames: 6 },
+        dribble: { src: '/players/river/sorin/dribble.webp', frames: 6, view: 'side' },
+        receive: { src: '/players/river/sorin/receive.webp', frames: 6 },
+        shoot: { src: '/players/river/sorin/shoot.webp', frames: 6 },
+        tackle: { src: '/players/river/sorin/tackle.webp', frames: 6, view: 'side' },
+        block: { src: '/players/river/sorin/block.webp', frames: 6, view: 'side' },
+        celebrate: { src: '/players/river/sorin/celebrate.webp', frames: 6 },
+      },
+      portrait: {
+        src: '/players/river/sorin/head.webp',
+        turn: '/players/river/sorin/turn.webp',
+      },
+      concept: { name: 'Juan Pablo Sorín', src: '/players/river/sorin/portrait.webp' },
+      menu: {
+        avatar: '/players/river/sorin/avatar.webp',
+        portrait: '/players/river/sorin/menu.webp',
       },
     },
     7: {
@@ -56,6 +90,7 @@ export const roster = {
       runner: {
         front: '/players/river/francescoli/run-front.webp',
         side: '/players/river/francescoli/run-side.webp',
+        frontCycle: riverFrontCycle,
         // Long, unhurried strides: 550 ms per cycle at full speed, like Salas.
         strideMetres: 4.4,
       },
@@ -87,14 +122,34 @@ export const roster = {
       animations: {
         pass: { src: '/players/river/gallardo/pass-ground.webp', frames: 6 },
         dribble: { src: '/players/river/gallardo/dribble.webp', frames: 6, view: 'side' },
+        receive: { src: '/players/river/gallardo/receive.webp', frames: 6 },
+        tackle: { src: '/players/river/gallardo/tackle.webp', frames: 6, view: 'side' },
+        block: { src: '/players/river/gallardo/block.webp', frames: 6, view: 'side' },
+        celebrate: { src: '/players/river/gallardo/celebrate.webp', frames: 6 },
+        shoot: {
+          src: '/players/river/gallardo/shoot-v2.webp',
+          frames: 6,
+          // Adjusting step, left plant, swing, contact, follow-through, recovery.
+          frameStarts: [0, 0.19, 0.29, 0.38, 0.44, 0.68],
+        },
       },
       runner: {
-        front: '/players/river/gallardo/run-front.webp',
-        side: '/players/river/gallardo/run-side.webp',
-        strideMetres: 4.4,
+        front: '/players/river/gallardo/run-front-v3.webp',
+        side: '/players/river/gallardo/run-side-v3.webp',
+        frontCycle: eightFrameStride,
+        sideCycle: eightFrameStride,
+        strideMetres: 4.6,
       },
-      portrait: 'luna',
-      body: { shoulders: 0.94, torso: 0.96, muscle: 0.94 },
+      portrait: {
+        src: '/players/river/gallardo/head.png',
+        turn: '/players/river/gallardo/turn.png',
+      },
+      concept: { name: 'Marcelo Gallardo', src: '/players/river/gallardo/portrait.png' },
+      menu: {
+        avatar: '/players/river/gallardo/avatar.png',
+        portrait: '/players/river/gallardo/menu.png',
+      },
+      body: { shoulders: 0.9, torso: 0.94, muscle: 0.9 },
     },
     11: {
       name: 'Berti',

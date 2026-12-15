@@ -124,15 +124,20 @@ test('River #9 has distinct static portraits for targeting and commands', async 
   await expect(page.locator('#attack img')).toHaveJSProperty('naturalWidth', 1254);
 });
 
-test('Gallardo uses his own side sprites when receiving a pass', async ({ page }) => {
+test('Gallardo uses his own avatar, first touch and command portrait', async ({ page }) => {
   await observeDraws(page, '/gallardo/');
   await page.goto('/?scene=player&kit=river');
   await expect(page.locator('#playback')).toBeVisible();
   await page.keyboard.press('Space');
   await expect(page.locator('#playback')).toBeHidden();
   await passTo(page, 10);
+  await expect(page.locator('#pass-info img')).toHaveAttribute('src', /gallardo\/avatar\.png$/);
   await page.keyboard.press('Enter');
-  await expect(page.locator('html')).toHaveAttribute('data-drawn', /run-side\.webp/);
+  await expect(page.locator('html')).toHaveAttribute('data-drawn', /receive\.webp/);
+  await expect(page.locator('#playback')).toBeHidden({ timeout: 10000 });
+  await expect(page.locator('#name')).toHaveText('Gallardo');
+  await page.keyboard.press('c');
+  await expect(page.locator('#attack-art img')).toHaveAttribute('src', /gallardo\/menu\.png$/);
 });
 
 test('Francescoli receives with both running sheets and uses his own shot strip', async ({

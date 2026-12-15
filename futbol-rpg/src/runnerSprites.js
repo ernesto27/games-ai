@@ -44,12 +44,10 @@ const compactStride = [1, 2, 3, 4, 5, 6, 7, 4];
 
 /** Choose the landing, passing or knee-up drawing for each half-stride.
  * @param {number} phase @param {number} swing @param {boolean} profile
- * @param {boolean} [compact] @param {number[]} [frontCycle] */
-export function runnerCell(phase, swing, profile, compact = false, frontCycle) {
+ * @param {boolean} [compact] @param {number[]} [viewCycle] */
+export function runnerCell(phase, swing, profile, compact = false, viewCycle) {
   if (swing < 0.12) return 0;
-  const frames = profile
-    ? (compact ? compactStride : sideStride)
-    : (frontCycle ?? (compact ? compactStride : frontStride));
+  const frames = viewCycle ?? (compact ? compactStride : profile ? sideStride : frontStride);
   // Centre the two sheet samples inside each hold so rounding a distance
   // to either side of the contact phase cannot select the preceding pose.
   const cycle = (phase + 1 - touchPhase + 0.25 / frames.length) % 1;
@@ -66,7 +64,8 @@ export function drawRunner(ctx, images, angle, pose, lift) {
   if (!profile && Math.cos(angle) < 0.9) return false;
 
   const compact = !images.steps;
-  const index = runnerCell(pose.phase, pose.swing, profile, compact, images.frontCycle);
+  const viewCycle = profile ? images.sideCycle : images.frontCycle;
+  const index = runnerCell(pose.phase, pose.swing, profile, compact, viewCycle);
   const [hipX, sole, crown] = compact ? [256, 496, 16] : (profile ? side : front)[index];
   const baseCount = profile ? 6 : 8;
   const steps = images.steps && index >= baseCount ? images.steps : undefined;

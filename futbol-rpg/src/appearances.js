@@ -111,7 +111,7 @@ export async function loadAppearances(designs) {
             };
       let runner;
       if (design.runner) {
-        const { front, side, steps, frontCycle } = design.runner;
+        const { front, side, steps, frontCycle, sideCycle } = design.runner;
         const width = steps ? 1536 : 2048;
         const [frontImage, sideImage, stepFront, stepSide] = await Promise.all([
           image(front),
@@ -120,7 +120,9 @@ export async function loadAppearances(designs) {
           steps && image(steps.side),
         ]);
         for (const [index, atlas] of [frontImage, sideImage, stepFront, stepSide].entries()) {
-          const height = index === 0 && frontCycle ? 1536 : 1024;
+          const cycle = index === 0 ? frontCycle : sideCycle;
+          const rows = steps ? 2 : Math.ceil((Math.max(7, ...(cycle ?? [])) + 1) / 4);
+          const height = 512 * rows;
           if (atlas && (atlas.naturalWidth !== width || atlas.naturalHeight !== height))
             throw new Error(`Expected a ${width} × ${height} runner sheet for ${atlas.src}`);
         }
@@ -128,6 +130,7 @@ export async function loadAppearances(designs) {
           front: frontImage,
           frontCycle,
           side: sideImage,
+          sideCycle,
           steps: stepFront && stepSide ? { front: stepFront, side: stepSide } : undefined,
         };
       }

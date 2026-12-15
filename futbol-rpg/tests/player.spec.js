@@ -83,6 +83,8 @@ test('inspect every direction at each stride frame', async ({ page }) => {
 test('River 97 sheet plays and links to the matching stadium player', async ({ page }) => {
   await page.goto('/sheet.html?kit=river');
   await expect(page.getByRole('heading', { name: /Gallardo/ })).toBeVisible();
+  await expect(page.locator('#illustration')).toHaveAttribute('src', /gallardo\/portrait\.png$/);
+  await page.getByRole('link', { name: 'Inspect motion' }).click();
   const artwork = await page.getByRole('link', { name: 'Ortega artwork' }).getAttribute('href');
   if (!artwork) throw new Error('Missing River reference');
   expect((await page.request.get(artwork)).ok()).toBe(true);

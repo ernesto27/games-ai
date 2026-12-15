@@ -16,6 +16,9 @@ const spacingMetres = 6;
 // Defenders close in at a jog, well below the 9 m/s map speed.
 /** @type {import('./ai.js').Positioning} */
 const practicePositioning = { difficulty: 'normal', fullTime: Infinity, pressSpeed: 4 };
+// Practice plays 90 minutes in three real minutes, like an AI match: halftime at 45′
+// and the final whistle at 90′, with no extra time or shootout.
+const practiceFullTime = (90 * 60 * ticksPerSecond) / clockScale;
 
 /** @typedef {{x:number,y:number}} Vector */
 /** @typedef {ReturnType<typeof createMatch>} Match */
@@ -76,8 +79,7 @@ export function createMatch(initial, seed = 1, difficulty, knockout = false) {
     away: { ...initial.away },
     // Practice play opens with a kickoff, and `placeKickoff` sets this again after each goal.
     kickoffPass: !difficulty,
-    half: difficulty ? '1st' : initial.half,
-    startSeconds: difficulty ? 0 : initial.seconds,
+    half: '1st',
     tick: 0,
     /** @type {number|null} */
     touchStartTick: null,
@@ -145,9 +147,7 @@ export function snapshot(match) {
 
 /** @param {Match} match */
 export function elapsedSeconds(match) {
-  return (
-    match.startSeconds + Math.floor((match.tick * (match.ai ? clockScale : 1)) / ticksPerSecond)
-  );
+  return Math.floor((match.tick * clockScale) / ticksPerSecond);
 }
 
 /** @param {Vector} position @param {Vector} input @param {number} seconds */
@@ -302,7 +302,9 @@ function aiStep(match, ai, events) {
  * @param {Match} match */
 export function canCommand(match) {
   const { ball, players, controlledId } = match;
-  return ball.ownerId === controlledId && players[controlledId].team === 'home';
+  return (
+    match.half !== 'FT' && ball.ownerId === controlledId && players[controlledId].team === 'home'
+  );
 }
 
 /** Hand control back to the home team: the new carrier, or the teammate nearest a loose
@@ -423,12 +425,32 @@ function step(match, input, events) {
   checkEncounter(match, loose && collector?.role === 'keeper');
 }
 
+/** Practice whistles. Returns whether play stopped on this tick.
+ * @param {Match} match */
+function whistle(match) {
+  if (match.tick >= practiceFullTime) {
+    match.half = 'FT';
+    match.encounter = null;
+    for (const p of match.players) p.moving = false;
+    return true;
+  }
+  if (match.half === '1st' && match.tick >= practiceFullTime / 2) {
+    match.half = '2nd';
+    // An unconfirmed command is dropped; nothing has been spent yet.
+    match.encounter = null;
+    // The visitors kick off the second half. The CPU waits one second first.
+    placeKickoff(match, 'away');
+    return true;
+  }
+  return false;
+}
+
 /** @param {Match} match */
 export function createRunner(match) {
   let pending = 0;
   /** @param {number} deltaMs @param {(tick:number)=>Vector} [readInput] */
   return (deltaMs, readInput) => {
-    if (match.encounter || match.ai?.finished) return [];
+    if (match.encounter || match.ai?.finished || match.half === 'FT') return [];
     pending += deltaMs * ticksPerSecond;
     const count = Math.floor((pending + 1e-8) / 1000);
     pending -= count * 1000;
@@ -441,6 +463,10 @@ export function createRunner(match) {
         continue;
       }
       const restart = step(match, readInput?.(match.tick) ?? { x: 0, y: 0 }, events);
+      if (whistle(match)) {
+        pending = 0;
+        break;
+      }
       if (match.encounter || restart === 'kickoff') {
         pending = 0;
         break;

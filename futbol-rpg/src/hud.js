@@ -121,7 +121,11 @@ export function drawFormation(match) {
 export function liveHud(match) {
   let player = match.players[match.controlledId];
   const time = element('clock');
-  let seconds = elapsedSeconds(match);
+  const half = element('half');
+  // Start from the match, not the static preview's 2nd-half 78:24 header.
+  let seconds = -1;
+  /** @type {string | null} */
+  let period = null;
   let energy = player.energy;
   const banner = element('result');
   const outcome = element('outcome');
@@ -164,6 +168,15 @@ export function liveHud(match) {
           action.outcome !== 'Goal' &&
           action.outcome !== 'Pass complete' &&
           match.ball.ownerId === match.controlledId;
+      }
+    }
+    if (period !== match.half) {
+      period = match.half;
+      half.textContent = period;
+      if (period === 'FT') {
+        banner.hidden = false;
+        restart.hidden = true;
+        outcome.textContent = `Full time · ${match.home.name} ${match.home.score} – ${match.away.score} ${match.away.name}`;
       }
     }
     const now = elapsedSeconds(match);

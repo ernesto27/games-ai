@@ -26,7 +26,19 @@ test('equal numbers on opposing teams have independent portraits and uniforms', 
     },
   });
   expect(players[19].captain).toBe(false);
-  expect(players[9]).toMatchObject({ team: 'RIV', portrait: 'luna', player: { number: 10 } });
+  expect(players[9]).toMatchObject({
+    team: 'RIV',
+    player: { number: 10, name: 'Gallardo' },
+    portrait: {
+      src: '/players/river/gallardo/head.png',
+      turn: '/players/river/gallardo/turn.png',
+    },
+    animations: {
+      receive: { src: '/players/river/gallardo/receive.webp', frames: 6 },
+      tackle: { src: '/players/river/gallardo/tackle.webp', frames: 6, view: 'side' },
+      block: { src: '/players/river/gallardo/block.webp', frames: 6, view: 'side' },
+    },
+  });
   expect(players[20]).toMatchObject({
     team: 'BOC',
     player: { number: 10, name: 'Riquelme' },
@@ -58,6 +70,19 @@ test('equal numbers on opposing teams have independent portraits and uniforms', 
     sash: '#f7c21b',
     band: true,
   });
+  expect(players[2]).toMatchObject({
+    team: 'RIV',
+    player: { number: 3, name: 'Sorín' },
+    runner: {
+      front: '/players/river/sorin/run-front.webp',
+      side: '/players/river/sorin/run-side.webp',
+    },
+    animations: {
+      receive: { src: '/players/river/sorin/receive.webp', frames: 6 },
+      tackle: { src: '/players/river/sorin/tackle.webp', frames: 6, view: 'side' },
+    },
+  });
+  expect(players[13].player).toEqual({ number: 3, name: 'Bermúdez' });
   expect(players[13].captain).toBe(true);
   expect(players[6]).toMatchObject({
     player: { number: 7, name: 'Salas' },
@@ -88,9 +113,15 @@ test('equal numbers on opposing teams have independent portraits and uniforms', 
   );
 });
 
-test('River and Boca use their own shared sprites, with exceptions for Salas and Burgos', () => {
+test('team sprites respect individual River overrides', () => {
   const river = createMatch(initial);
   const francescoli = appearance(kit, river, river.players[8]);
+  const gallardo = appearance(kit, river, river.players[9]);
+  const sorin = appearance(kit, river, river.players[2]);
+  const riverOverrides = new Map([
+    [3, sorin],
+    [10, gallardo],
+  ]);
   const riquelme = appearance(kit, river, river.players[20]);
   const burgos = appearance(kit, river, river.players[0]);
   const salas = appearance(kit, river, river.players[6]);
@@ -109,8 +140,9 @@ test('River and Boca use their own shared sprites, with exceptions for Salas and
     for (const player of match.players) {
       const design = appearance(uniform, match, player);
       if (design.team === 'RIV' && (player.number === 1 || player.number === 7)) continue;
+      const riverSprites = riverOverrides.get(player.number) ?? francescoli;
       const shared =
-        design.team === 'BOC' ? riquelme : design.team === 'RIV' ? francescoli : undefined;
+        design.team === 'BOC' ? riquelme : design.team === 'RIV' ? riverSprites : undefined;
       expect(design.runner).toEqual(shared?.runner);
       expect(design.animations).toEqual(shared?.animations ?? {});
       expect(design.player).toEqual({ number: player.number, name: player.name });
