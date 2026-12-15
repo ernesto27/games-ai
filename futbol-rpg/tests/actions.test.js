@@ -335,3 +335,13 @@ test('a punch clears a rival shot loose to the edge of the area, away from the s
   expect(match.encounter).toBeNull();
   expect(answerShot(match, 'Punch')).toBe(false);
 });
+
+test('a manual command with no rival in range cannot dribble', () => {
+  const match = createMatch(preview);
+  checkEncounter(match, true);
+  expect(match.encounter).toEqual({ manual: true, defenderIds: [] });
+  const before = snapshot(match);
+  expect(finishEncounter(match, dribble)).toBe(false);
+  // No energy spent and no dice rolled.
+  expect(match).toEqual(before);
+});

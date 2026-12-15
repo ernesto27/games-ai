@@ -3,6 +3,7 @@ import { preview } from './match.js';
 const bay = {
   player: preview.player,
   team: preview.home.name,
+  formation: preview.home.formation,
   shirt: '#fff4da',
   sash: '#12637a',
   shorts: '#12637a',
@@ -16,6 +17,8 @@ const bay = {
 const river = {
   player: { ...preview.player, name: 'Luna', number: 10 },
   team: 'RIV',
+  // River lines up two banks of four behind Luna and Francescoli.
+  formation: /** @type {import('./formations.js').Formation} */ ('4-4-2'),
   shirt: '#fffdf8',
   sash: '#e41b38',
   shorts: '#292934',

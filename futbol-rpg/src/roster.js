@@ -1,7 +1,9 @@
 /** @typedef {'idle'|'run'|'dribble'|'pass'|'shoot'|'receive'|'tackle'|'block'|'save'|'celebrate'} Motion */
 /** @typedef {{src:string, frames:number, frameStarts?:number[], view?:'side'}} Strip */
 /** @typedef {{shoulders:number,torso:number,muscle:number}} Body */
-/** @template T @typedef {{front:T, side:T, steps?:{front:T,side:T}}} RunnerSheets */
+/** Sheets for one running style. `strideMetres` is the distance one drawn cycle covers;
+ * every player who runs with these sheets uses it, so shared drawings keep one pace.
+ * @template T @typedef {{front:T, side:T, steps?:{front:T,side:T}, strideMetres?:number}} RunnerSheets */
 /** @typedef {{runner?:RunnerSheets<string>,body?:Body,name?:string, concept?:{name:string,src:string,teamLabel?:string}, captain?:boolean, river97?:'short'|'long'|'keeper', menu?:{avatar:string,portrait:string}, portrait?:'luna'|'rivera'|{src:string,turn?:string}, strideMetres?:number, animations?:Partial<Record<Motion,Strip>>}} Profile */
 
 // Team code, then shirt number. Omitted actions use the joint-based renderer.
@@ -54,6 +56,8 @@ export const roster = {
       runner: {
         front: '/players/river/francescoli/run-front.webp',
         side: '/players/river/francescoli/run-side.webp',
+        // Long, unhurried strides: 550 ms per cycle at full speed, like Salas.
+        strideMetres: 4.4,
       },
       animations: {
         pass: { src: '/players/river/francescoli/pass-ground.webp', frames: 6 },
@@ -69,7 +73,6 @@ export const roster = {
       concept: { name: 'Enzo Francescoli', src: '/players/river/francescoli/portrait.png' },
       captain: true,
       river97: 'long',
-      strideMetres: 3.55,
       portrait: {
         src: '/players/river/francescoli/head.png',
         turn: '/players/river/francescoli/turn.png',

@@ -33,7 +33,11 @@ if (kit.river) {
   element('swap').setAttribute('href', '/?scene=player');
   element('swap').textContent = 'Rivera';
 }
-const initial = { ...preview, player: kit.player, home: { ...preview.home, name: kit.team } };
+const initial = {
+  ...preview,
+  player: kit.player,
+  home: { ...preview.home, name: kit.team, formation: kit.formation },
+};
 const level = new URLSearchParams(location.search).get('difficulty');
 const difficulty = level === 'easy' || level === 'hard' ? level : 'normal';
 const knockout = new URLSearchParams(location.search).get('format') === 'knockout';

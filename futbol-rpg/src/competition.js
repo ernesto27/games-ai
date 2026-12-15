@@ -1,6 +1,7 @@
 import { roster } from './roster.js';
 import { distance, giveBall } from './actions.js';
 import { pitch, random } from './match.js';
+import { kickoffSlot } from './formations.js';
 
 /** @typedef {import('./ai.js').AI} AI */
 /** @typedef {import('./ai.js').Side} Side */
@@ -47,10 +48,9 @@ export function placeKickoff(match, side) {
     match.cpu.lastOwner = -1;
     match.kickoffPass = true;
   }
-  // Both elevens use the same centre-forward slot in the formation.
-  const home = match.players.find((p) => p.anchor.x === centre.x);
-  if (!home) throw new Error('Missing centre forward');
-  const away = match.players[home.id + match.players.length / 2];
+  // Every formation puts its kickoff striker in the same slot.
+  const home = match.players[kickoffSlot];
+  const away = match.players[kickoffSlot + match.players.length / 2];
   const taker = side === 'home' ? home : away;
   if (side === 'away') Object.assign(home, { x: pitch.width - away.x, y: away.y });
   Object.assign(taker, centre);

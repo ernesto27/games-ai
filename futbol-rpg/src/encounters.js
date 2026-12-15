@@ -59,6 +59,8 @@ export function finishEncounter(match, choice, targetId, save) {
       match.ball.ownerId !== player.id
     )
       return false;
+    // Dribbling beats an opponent, so it needs one within contact range.
+    if (choice.name === 'Dribble' && !match.encounter.defenderIds.length) return false;
     let target = player;
     const special = 'title' in choice ? choice : undefined;
     if (choice.name === 'Pass') {

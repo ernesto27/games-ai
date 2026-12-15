@@ -4,11 +4,12 @@ import { createAI, planPlay, clockScale, positionTeams } from './ai.js';
 import { advanceStop, afterPlay, placeKickoff } from './competition.js';
 import { checkEncounter, commands, contactMetres, finishEncounter } from './encounters.js';
 import { energyLevel, pitch, random } from './match.js';
+import { formations, kickoffSlot } from './formations.js';
 
 export const ticksPerSecond = 60;
 const mapSpeed = 9;
 const touchTicks = ticksPerSecond / 3;
-const openingPlayerId = 9;
+const openingPlayerId = kickoffSlot;
 // Map markers are 6 m across, so players moved automatically keep that far apart.
 const spacingMetres = 6;
 // Practice play has no match length, so positioning keeps the balanced tactic throughout.
@@ -20,31 +21,20 @@ const practicePositioning = { difficulty: 'normal', fullTime: Infinity, pressSpe
 /** @typedef {ReturnType<typeof createMatch>} Match */
 /** @typedef {{tick:number,type:'started'|'stopped'|'exhausted'|'recovered'|'possession',playerId:number}} MatchEvent */
 
-// Starting 4-3-3 formation in metres on a 105 × 68 pitch.
-const formation = [
-  [5, 34],
-  [21, 9],
-  [19, 25],
-  [19, 43],
-  [21, 59],
-  [35, 16],
-  [37, 34],
-  [35, 52],
-  [48, 8],
-  [52.5, 34],
-  [48, 60],
-];
-const opposition = formation.map(([x, y]) => [pitch.width - x, y]);
-// Leave space around the centre spot for the opening carrier.
-opposition[openingPlayerId] = [62, 37];
-
 /** @param {typeof import('./match.js').preview} initial @param {number} [seed] @param {import('./ai.js').Difficulty} [difficulty] @param {boolean} [knockout] */
 export function createMatch(initial, seed = 1, difficulty, knockout = false) {
   const controlledId = openingPlayerId;
-  const players = [...formation, ...opposition].map(([x, y], id) => {
-    const number = (id % formation.length) + 1;
-    const role =
-      number === 1 ? 'keeper' : number <= 5 ? 'defender' : number <= 8 ? 'midfielder' : 'forward';
+  const home = formations[initial.home.formation].map((slot) => ({
+    ...slot,
+    team: /** @type {const} */ ('home'),
+  }));
+  const away = formations[initial.away.formation].map((slot, i) => ({
+    ...slot,
+    team: /** @type {const} */ ('away'),
+    // Mirror the away side. Leave space around the centre spot for the opening carrier.
+    ...(i === openingPlayerId ? { x: 62, y: 37 } : { x: pitch.width - slot.x }),
+  }));
+  const players = [...home, ...away].map(({ number, role, team, x, y }, id) => {
     const profile =
       id === controlledId
         ? initial.player
@@ -54,7 +44,8 @@ export function createMatch(initial, seed = 1, difficulty, knockout = false) {
             energy: 100,
             capacity: 100,
           };
-    const team = id < formation.length ? 'home' : 'away';
+    // The kickoff striker starts on the centre spot, then plays from his own slot.
+    const start = id === controlledId ? { x: pitch.width / 2, y: pitch.height / 2 } : { x, y };
     return {
       ...profile,
       name: roster[initial[team].name]?.[profile.number]?.name ?? profile.name,
@@ -62,8 +53,7 @@ export function createMatch(initial, seed = 1, difficulty, knockout = false) {
       skills: { ...initial.ratings[role] },
       id,
       team,
-      x,
-      y,
+      ...start,
       anchor: { x, y },
       moving: false,
     };

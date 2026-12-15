@@ -1,3 +1,5 @@
+/** @typedef {import('./formations.js').Formation} Formation */
+
 export const preview = {
   // Ratings on a 0–100 scale for the four roles in the preview formation.
   ratings: {
@@ -17,8 +19,8 @@ export const preview = {
   player: { number: 17, name: 'Rivera', energy: 78, capacity: 100 },
   half: '2nd',
   seconds: 78 * 60 + 24,
-  home: { name: 'BAY', score: 0 },
-  away: { name: 'BOC', score: 0 },
+  home: { name: 'BAY', score: 0, formation: /** @type {Formation} */ ('4-3-3') },
+  away: { name: 'BOC', score: 0, formation: /** @type {Formation} */ ('4-3-3') },
 };
 
 /** @param {number} seconds */

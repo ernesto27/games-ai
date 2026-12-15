@@ -9,6 +9,10 @@ for timestamped examples from the reference match.
 
 - Define one observable result and how to verify it. For a bug, reproduce it and add
   a failing regression test where practical.
+- Always show a code preview before changing any file: a diff of each file that will
+  change, an explanation of how the current code works and what the change does, and
+  what the player will notice. Wait for explicit approval ("do it") before applying.
+  Running the tests after a change also waits until the user asks.
 - Trace the behavior from its caller to the module that owns it. Check existing tests
   and the working tree. Preserve unrelated changes, including untracked artwork.
 - Follow the approval checkpoints in the plan. Keep the game runnable between tasks.

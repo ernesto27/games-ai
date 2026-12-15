@@ -4,7 +4,7 @@ import { roster } from './roster.js';
 /** @typedef {ReturnType<typeof import('./kits.js').selectKit>} Kit */
 /** @typedef {ReturnType<typeof import('./simulation.js').createMatch>} Match */
 /** @typedef {Omit<import('./roster.js').Strip,'src'> & {image:HTMLImageElement}} AnimationStrip */
-/** @typedef {Omit<Kit,'player'> & {runner?:import('./roster.js').RunnerSheets<HTMLImageElement>,body:import('./roster.js').Body,player:{number:number,name:string},captain:boolean,river97?:import('./roster.js').Profile['river97'],portrait:'luna'|'rivera'|{front:HTMLImageElement,turn?:HTMLImageElement}, animations:Partial<Record<Motion,AnimationStrip>>}} Appearance */
+/** @typedef {Omit<Kit,'player'|'formation'> & {runner?:import('./roster.js').RunnerSheets<HTMLImageElement>,body:import('./roster.js').Body,player:{number:number,name:string},captain:boolean,river97?:import('./roster.js').Profile['river97'],portrait:'luna'|'rivera'|{front:HTMLImageElement,turn?:HTMLImageElement}, animations:Partial<Record<Motion,AnimationStrip>>}} Appearance */
 
 /** @param {Kit} kit @param {Match} match @param {Match['players'][number]} player */
 export function appearance(kit, match, player) {
@@ -29,6 +29,7 @@ export function appearance(kit, match, player) {
         shadow: '#0b1645',
         strideMetres: 3.6,
       };
+  const runner = profile?.runner ?? sharedSprites?.runner;
   const animations = { ...sharedSprites?.animations, ...profile?.animations };
   const tackle =
     profile?.animations?.tackle ??
@@ -41,13 +42,14 @@ export function appearance(kit, match, player) {
       ? { shirt: '#972982', fold: '#591349', shorts: '#842273', shadow: '#430e40' }
       : {}),
     team,
-    runner: profile?.runner ?? sharedSprites?.runner,
+    runner,
     body: profile?.body ?? { shoulders: 1, torso: 1, muscle: 1 },
     player: { number: player.number, name: player.name },
     river97: profile?.river97,
     captain: profile?.captain ?? false,
     portrait: profile?.portrait ?? (uniform.river ? 'luna' : 'rivera'),
-    strideMetres: profile?.strideMetres ?? uniform.strideMetres,
+    // Drawn running sheets set their own pace; the joint-based body uses the player's stride.
+    strideMetres: runner?.strideMetres ?? profile?.strideMetres ?? uniform.strideMetres,
     animations,
   };
 }

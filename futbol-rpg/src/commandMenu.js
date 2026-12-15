@@ -161,13 +161,14 @@ export function commandMenu(scene, match, playAction, playShot) {
         ? `${team(challenger).name} ${opponents.join(' + ')} ${opponents.length === 1 ? 'closes' : 'close'} in!`
         : 'Choose your play';
     buttons.forEach((button, i) => {
-      button.hidden = Boolean(shooter);
+      // With no rival in range there is nobody to dribble past.
+      button.hidden = Boolean(shooter) || (plays[i].name === 'Dribble' && !defenderIds.length);
       button.disabled = plays[i].cost > player.energy;
     });
     for (const button of saveButtons) button.hidden = !shooter;
     element('command-tip').textContent = shooter
       ? 'Left/Right Catch · Up Punch'
-      : buttons.every((b) => b.disabled)
+      : buttons.every((b) => b.disabled || b.hidden)
         ? 'Low energy · Rest to recover'
         : '↑↓ Select · Enter OK';
     dialog.showModal();
@@ -224,7 +225,7 @@ export function commandMenu(scene, match, playAction, playShot) {
         if (!event.repeat && direction !== 'down') answer(direction === 'up' ? 'Punch' : 'Catch');
         return;
       }
-      const enabled = buttons.filter((button) => !button.disabled);
+      const enabled = buttons.filter((button) => !button.disabled && !button.hidden);
       if (event.repeat || !enabled.length) return;
       const offset = direction === 'left' || direction === 'up' ? -1 : 1;
       const current = enabled.findIndex((button) => button === document.activeElement);
