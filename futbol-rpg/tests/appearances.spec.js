@@ -397,7 +397,8 @@ test('Salas uses his shooting strip when taking a shot', async ({ page }) => {
   await page.getByRole('button', { name: /Shoot/ }).click();
   await expect(page.locator('#playback')).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-drawn', /shoot-v2\.png/);
-  await expect(page.locator('#playback')).toBeHidden();
+  // A goal adds a 3 s celebration, so allow more than the default wait.
+  await expect(page.locator('#playback')).toBeHidden({ timeout: 10000 });
   await expect(page.locator('#outcome')).toContainText(/Blocked|Saved|Punched|Wide|Goal/);
 });
 

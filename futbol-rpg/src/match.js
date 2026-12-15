@@ -20,7 +20,7 @@ export const preview = {
   half: '2nd',
   seconds: 78 * 60 + 24,
   home: { name: 'BAY', score: 0, formation: /** @type {Formation} */ ('4-3-3') },
-  away: { name: 'BOC', score: 0, formation: /** @type {Formation} */ ('4-3-3') },
+  away: { name: 'BOC', score: 0, formation: /** @type {Formation} */ ('4-3-1-2') },
 };
 
 /** @param {number} seconds */

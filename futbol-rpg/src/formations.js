@@ -1,6 +1,6 @@
 /** @typedef {'keeper'|'defender'|'midfielder'|'forward'} Role */
 /** @typedef {{role: Role, x: number, y: number}} Position */
-/** @typedef {'4-3-3'|'4-4-2'} Formation */
+/** @typedef {'4-3-3'|'4-4-2'|'4-3-1-2'} Formation */
 /** Position name → shirt number. @typedef {Record<string, number>} Lineup */
 
 // The #10 takes every kickoff. Player IDs follow shirt numbers (number − 1 at home,
@@ -36,6 +36,20 @@ export const formations = {
     LS: { role: 'forward', x: 50, y: 29 },
     RS: { role: 'forward', x: 50, y: 39 },
   },
+  // Three in midfield behind a playmaker and two strikers, as Bianchi's Boca played.
+  '4-3-1-2': {
+    GK: { role: 'keeper', x: 5, y: 34 },
+    LB: { role: 'defender', x: 21, y: 9 },
+    LCB: { role: 'defender', x: 19, y: 25 },
+    RCB: { role: 'defender', x: 19, y: 43 },
+    RB: { role: 'defender', x: 21, y: 59 },
+    LCM: { role: 'midfielder', x: 34, y: 18 },
+    DM: { role: 'midfielder', x: 31, y: 34 },
+    RCM: { role: 'midfielder', x: 34, y: 50 },
+    AM: { role: 'midfielder', x: 44, y: 34 },
+    LS: { role: 'forward', x: 51, y: 28 },
+    RS: { role: 'forward', x: 51, y: 40 },
+  },
 };
 
 // Who plays where when a team has no lineup of its own for a shape.
@@ -43,15 +57,33 @@ export const formations = {
 export const defaultLineups = {
   '4-3-3': { GK: 1, LB: 2, LCB: 3, RCB: 4, RB: 5, LCM: 6, CM: 7, RCM: 8, LW: 9, ST: 10, RW: 11 },
   '4-4-2': { GK: 1, LB: 2, LCB: 3, RCB: 4, RB: 5, LM: 6, LCM: 7, RCM: 8, RM: 11, LS: 10, RS: 9 },
+  '4-3-1-2': { GK: 1, LB: 2, LCB: 3, RCB: 4, RB: 5, LCM: 6, DM: 7, RCM: 8, AM: 10, LS: 11, RS: 9 },
 };
 
 // Team lineups by team code, then shape.
 /** @type {Record<string, Partial<Record<Formation, Lineup>>>} */
 export const lineups = {
-  // River 1997: Sorín at left back, Berti wide left, Gallardo in midfield,
-  // Salas and Francescoli up front.
+  // River 1997: Hernán Díaz, Celso Ayala, Berizzo and Sorín at the back; Astrada holding
+  // between Monserrat and Berti; Gallardo feeding Salas and Francescoli.
   RIV: {
-    '4-4-2': { GK: 1, LB: 3, LCB: 2, RCB: 5, RB: 4, LM: 11, LCM: 10, RCM: 8, RM: 6, LS: 7, RS: 9 },
+    '4-4-2': { GK: 1, LB: 3, LCB: 6, RCB: 2, RB: 4, LM: 11, LCM: 10, RCM: 5, RM: 8, LS: 7, RS: 9 },
+  },
+  // Boca, 2000 Libertadores final. The visiting side mirrors only across the halfway
+  // line, so its "L" positions sit on its right: Ibarra at LB is Boca's right back.
+  BOC: {
+    '4-3-1-2': {
+      GK: 1,
+      LB: 2,
+      LCB: 3,
+      RCB: 4,
+      RB: 5,
+      LCM: 6,
+      DM: 7,
+      RCM: 8,
+      AM: 10,
+      LS: 11,
+      RS: 9,
+    },
   },
 };
 

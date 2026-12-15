@@ -1,6 +1,6 @@
 import { ballOut, foul } from '../src/competition.js';
 import { expect, test } from 'vitest';
-import { preview } from '../src/match.js';
+import { preview } from './fixture.js';
 import { createMatch, createRunner, elapsedSeconds, snapshot } from '../src/simulation.js';
 
 test('kickoff holds the clock and halftime hands the restart to the visitors', () => {
@@ -80,12 +80,12 @@ test('a foul inside the area awards a penalty, a goal restarts once for the conc
 });
 
 test('a draw stands in regulation and the same seeded knockout plays both extra periods', () => {
-  const draw = createMatch(preview, 2, 'normal');
+  const draw = createMatch(preview, 33, 'normal');
   createRunner(draw)(300000);
   expect(draw.tick).toBe(10800);
   expect(draw.ai?.winner).toBeNull();
   expect(draw.ai?.home.substitutions).toHaveLength(1);
-  const m = createMatch(preview, 2, 'normal', true);
+  const m = createMatch(preview, 33, 'normal', true);
   const ai = m.ai;
   if (!ai) throw new Error('Missing AI');
   const replay = snapshot(m);
@@ -95,10 +95,10 @@ test('a draw stands in regulation and the same seeded knockout plays both extra 
   expect(m).toEqual(replay);
   expect(m.half).toBe('FT');
   expect(elapsedSeconds(m)).toBe(7200);
-  expect([m.home.score, m.away.score]).toEqual([4, 4]);
-  expect(ai.home.kicks.filter(Boolean)).toHaveLength(5);
-  expect(ai.away.kicks.filter(Boolean)).toHaveLength(3);
-  expect(ai.winner).toBe('home');
+  expect([m.home.score, m.away.score]).toEqual([3, 3]);
+  expect(ai.home.kicks.filter(Boolean)).toHaveLength(4);
+  expect(ai.away.kicks.filter(Boolean)).toHaveLength(5);
+  expect(ai.winner).toBe('away');
   expect(ai.home.substitutions).toHaveLength(2);
   expect(ai.home.possessionTicks + ai.away.possessionTicks).toBeLessThanOrEqual(m.tick);
   expect(ai.log.some((line) => line.includes('Throw-in'))).toBe(true);
@@ -148,11 +148,11 @@ test('shootout stops when unreachable and sudden death waits for both kicks', ()
 });
 
 test('open play can earn a penalty or corners without injecting a restart', () => {
-  const penalty = createMatch(preview, 81, 'easy');
+  const penalty = createMatch(preview, 76, 'easy');
   createRunner(penalty)(300000);
   expect(penalty.ai?.away.penalties).toBe(1);
-  expect(penalty.ai?.log).toContain('84′ BOC penalty goal · 2 – 6');
-  const corners = createMatch(preview, 38, 'easy');
+  expect(penalty.ai?.log).toContain('40′ TST penalty goal · 3 – 2');
+  const corners = createMatch(preview, 9, 'easy');
   createRunner(corners)(300000);
   expect(corners.ai?.home.corners).toBe(1);
 });

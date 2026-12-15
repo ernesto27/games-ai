@@ -102,9 +102,10 @@ test('equal numbers on opposing teams have independent portraits and uniforms', 
     river97: 'short',
   });
   expect(players[17]).toMatchObject({ team: 'BOC', player: { number: 7 }, portrait: 'rivera' });
+  // River outfielders without their own sheets run with Francescoli's, at its stride.
   expect(players[5]).toMatchObject({
     portrait: 'luna',
-    strideMetres: kit.strideMetres,
+    strideMetres: 4.4,
   });
   expect(players[7].shirt).toBe(kit.shirt);
   expect(players[7].portrait).toBe('rivera');

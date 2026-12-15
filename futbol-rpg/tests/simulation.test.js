@@ -1,6 +1,6 @@
 import { checkEncounter, finishEncounter, commands } from '../src/encounters.js';
 import { expect, test } from 'vitest';
-import { preview } from '../src/match.js';
+import { preview } from './fixture.js';
 import { selectKit } from '../src/kits.js';
 import {
   canCommand,
@@ -150,8 +150,11 @@ test('a stationary River carrier is challenged even from outside pressing range'
   run(1000 / 60, idle);
   run(500, idle);
   const salas = state.players[6];
-  checkEncounter(state, true);
-  expect(finishEncounter(state, commands[1], salas.id)).toBe(true);
+  // The kickoff pass may already have found Salas; otherwise pass to him.
+  if (state.controlledId !== salas.id) {
+    checkEncounter(state, true);
+    expect(finishEncounter(state, commands[1], salas.id)).toBe(true);
+  }
   run(1000, idle);
   const position = { x: salas.x, y: salas.y };
   run(10000, idle);
@@ -257,7 +260,7 @@ test('when a rival wins the ball, the CPU carries it toward the home goal', () =
 });
 
 test('control returns to the home player who wins the ball, or the one nearest it', () => {
-  const tackled = createMatch(preview, 11);
+  const tackled = createMatch(preview, 2);
   tackled.ball = { ownerId: 20, x: tackled.players[20].x, y: tackled.players[20].y };
   createRunner(tackled)(5000, idle);
   expect(tackled.lastAction).toMatchObject({ action: 'Dribble', outcome: 'Tackled' });
@@ -273,11 +276,11 @@ test('control returns to the home player who wins the ball, or the one nearest i
   const run = createRunner(loose);
   for (let i = 0; i < 300 && loose.lastAction?.outcome !== 'Loose ball'; i++) run(17, idle);
   expect(loose.lastAction?.outcome).toBe('Loose ball');
-  expect(loose.defenderOrder).toHaveLength(0);
-  const { ball } = loose;
-  const gap = (/** @type {{x:number,y:number}} */ p) => Math.hypot(p.x - ball.x, p.y - ball.y);
-  const home = loose.players.filter((p) => p.team === 'home');
-  expect(loose.players[loose.controlledId]).toBe(home.reduce((a, b) => (gap(a) <= gap(b) ? a : b)));
+  // The nearest player collects the rebound at once. A River player takes the controls.
+  expect(loose.ball.ownerId).not.toBeNull();
+  const owner = loose.players[loose.ball.ownerId ?? 0];
+  expect(loose.controlledId).toBe(owner.id);
+  if (owner.team === 'home') expect(loose.defenderOrder).toHaveLength(0);
 });
 
 test('a loose ball beside a rival is chased down and starts CPU possession', () => {

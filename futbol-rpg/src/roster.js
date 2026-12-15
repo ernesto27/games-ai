@@ -4,7 +4,7 @@
 /** Sheets for one running style. `strideMetres` is the distance one drawn cycle covers;
  * every player who runs with these sheets uses it, so shared drawings keep one pace.
  * @template T @typedef {{front:T, side:T, steps?:{front:T,side:T}, strideMetres?:number, frontCycle?:number[], sideCycle?:number[]}} RunnerSheets */
-/** @typedef {{runner?:RunnerSheets<string>,body?:Body,name?:string, concept?:{name:string,src:string,teamLabel?:string}, captain?:boolean, river97?:'short'|'long'|'keeper', menu?:{avatar:string,portrait:string}, portrait?:'luna'|'rivera'|{src:string,turn?:string}, strideMetres?:number, animations?:Partial<Record<Motion,Strip>>}} Profile */
+/** @typedef {{runner?:RunnerSheets<string>,body?:Body,concept?:{name:string,src:string,teamLabel?:string}, captain?:boolean, river97?:'short'|'long'|'keeper', menu?:{avatar:string,portrait:string}, portrait?:'luna'|'rivera'|{src:string,turn?:string}, strideMetres?:number, animations?:Partial<Record<Motion,Strip>>}} Profile */
 
 // Francescoli lifts the opposite knee in cell 4, then reaches in cell 3.
 const riverFrontCycle = [1, 1, 2, 2, 4, 3, 5, 5, 6, 6, 7, 7];
@@ -16,7 +16,6 @@ const eightFrameStride = [1, 1, 2, 2, 3, 4, 5, 5, 6, 6, 7, 8];
 export const roster = {
   RIV: {
     1: {
-      name: 'Burgos',
       body: { shoulders: 1.13, torso: 1.06, muscle: 1.12 },
       river97: 'keeper',
       portrait: { src: '/players/river/burgos/head.png', turn: '/players/river/burgos/turn.png' },
@@ -27,7 +26,6 @@ export const roster = {
       },
     },
     3: {
-      name: 'Sorín',
       river97: 'short',
       runner: {
         front: '/players/river/sorin/run-front.webp',
@@ -56,7 +54,6 @@ export const roster = {
       },
     },
     7: {
-      name: 'Salas',
       animations: {
         pass: { src: '/players/river/salas/pass-ground.png', frames: 6 },
         shoot: {
@@ -86,7 +83,6 @@ export const roster = {
     },
     8: { portrait: 'rivera', strideMetres: 3.45 },
     9: {
-      name: 'Francescoli',
       runner: {
         front: '/players/river/francescoli/run-front.webp',
         side: '/players/river/francescoli/run-side.webp',
@@ -118,7 +114,6 @@ export const roster = {
       },
     },
     10: {
-      name: 'Gallardo',
       animations: {
         pass: { src: '/players/river/gallardo/pass-ground.webp', frames: 6 },
         dribble: { src: '/players/river/gallardo/dribble.webp', frames: 6, view: 'side' },
@@ -152,7 +147,6 @@ export const roster = {
       body: { shoulders: 0.9, torso: 0.94, muscle: 0.9 },
     },
     11: {
-      name: 'Berti',
       body: { shoulders: 1.01, torso: 1.03, muscle: 1.02 },
       river97: 'short',
       portrait: { src: '/players/river/berti/head.png', turn: '/players/river/berti/turn.png' },
@@ -164,20 +158,12 @@ export const roster = {
     },
   },
   BAY: { 17: { portrait: 'rivera' } },
-  // Boca Juniors' 2000 Copa Libertadores final XI, placed in the game's 4-3-3 slots:
-  // 1 keeper, 2–5 defenders, 6–8 midfielders, 9–11 forwards.
+  // Boca Juniors' 2000 Copa Libertadores final XI. Names and ratings live in
+  // data/players.json and positions in formations.js; this file holds artwork only.
   BOC: {
-    1: { name: 'Córdoba', portrait: 'luna' },
-    2: { name: 'Ibarra' },
-    3: { name: 'Bermúdez', captain: true },
-    4: { name: 'Samuel' },
-    5: { name: 'Arruabarrena' },
-    6: { name: 'Battaglia' },
-    7: { name: 'Traverso' },
-    8: { name: 'Basualdo' },
-    9: { name: 'Palermo' },
+    1: { portrait: 'luna' },
+    3: { captain: true },
     10: {
-      name: 'Riquelme',
       runner: {
         front: '/players/boca/riquelme/run-front.webp',
         side: '/players/boca/riquelme/run-side.webp',
@@ -204,6 +190,5 @@ export const roster = {
       },
       strideMetres: 3.3,
     },
-    11: { name: 'Barros Schelotto' },
   },
 };

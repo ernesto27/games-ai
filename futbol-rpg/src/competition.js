@@ -1,4 +1,4 @@
-import { roster } from './roster.js';
+import { playerName, skillsFor } from './players.js';
 import { distance, giveBall } from './actions.js';
 import { pitch, random } from './match.js';
 import { kickoffNumber } from './formations.js';
@@ -119,7 +119,9 @@ function substitute(match, ai, side) {
   ai[side].substitutions.push(change);
   record(match, ai, match[side].name + ' · ' + change);
   p.number = number;
-  p.name = roster[match[side].name]?.[number]?.name ?? String(number);
+  p.name = playerName(match[side].name, number) ?? String(number);
+  // The substitute brings his own ratings, never the outgoing player's overrides.
+  p.skills = skillsFor(match.ratings, p.role, match[side].name, number);
   p.energy = p.capacity;
 }
 

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { preview } from '../src/match.js';
+import { preview } from './fixture.js';
 import { createMatch, createRunner, newAttack, snapshot } from '../src/simulation.js';
 import { checkEncounter, commands, finishEncounter } from '../src/encounters.js';
 import { sequence } from '../src/director.js';

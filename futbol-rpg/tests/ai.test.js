@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { positionTeams } from '../src/ai.js';
-import { preview } from '../src/match.js';
+import { preview } from './fixture.js';
 import { createMatch, createRunner, elapsedSeconds, snapshot } from '../src/simulation.js';
 
 test('two teams finish without input and do not run past full time', () => {

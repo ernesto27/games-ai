@@ -1,5 +1,5 @@
 import { distance } from './actions.js';
-import { roster } from './roster.js';
+import { playerName, skillsFor } from './players.js';
 import { createAI, planPlay, clockScale, positionTeams } from './ai.js';
 import { advanceStop, afterPlay, placeKickoff } from './competition.js';
 import { checkEncounter, commands, contactMetres, finishEncounter } from './encounters.js';
@@ -52,9 +52,9 @@ export function createMatch(initial, seed = 1, difficulty, knockout = false) {
     const start = id === controlledId ? { x: pitch.width / 2, y: pitch.height / 2 } : { x, y };
     return {
       ...profile,
-      name: roster[initial[team].name]?.[profile.number]?.name ?? profile.name,
+      name: playerName(initial[team].name, profile.number) ?? profile.name,
       role,
-      skills: { ...initial.ratings[role] },
+      skills: skillsFor(initial.ratings, role, initial[team].name, profile.number),
       id,
       team,
       ...start,
@@ -68,6 +68,8 @@ export function createMatch(initial, seed = 1, difficulty, knockout = false) {
   const ball = { x, y, ownerId: controlledId };
   return {
     players,
+    // Role defaults, kept so a substitute can be rated when he comes on.
+    ratings: initial.ratings,
     controlledId,
     /** @type {number[]} Home outfield IDs in selection order, selected player first. */
     defenderOrder: [],

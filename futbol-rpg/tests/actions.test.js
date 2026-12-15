@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { preview } from '../src/match.js';
+import { preview } from './fixture.js';
 import { answerShot, createMatch, createRunner, newAttack, snapshot } from '../src/simulation.js';
 import { checkEncounter, commands, finishEncounter } from '../src/encounters.js';
 
@@ -77,8 +77,9 @@ test.each([
   [1, 'Saved', [17, 11], 11, false],
   [1600, 'Blocked', [17], 17, false],
   [8, 'Goal', [17, 11], 20, true],
-  [1100, 'Loose ball', [17, 11], null, false],
-  [1300, 'Loose ball', [17], null, false],
+  // A rebound goes at once to the nearest player other than the one who deflected it.
+  [1100, 'Loose ball', [17, 11], 13, false],
+  [1300, 'Loose ball', [17], 20, false],
 ])(
   'a midfield shot resolves the block before the keeper, seed %i',
   (seed, outcome, faced, ownerId, critical) => {
@@ -113,15 +114,26 @@ test('a critical shot can beat a superior keeper and replay identically', () => 
   expect(match.ball.ownerId).toBe(9);
 });
 
-test('a loose ball stays in play and can be collected on a later tick', () => {
+test('a loose ball is collected at once by the nearest other player', () => {
   const match = createMatch(preview, 1400);
   Object.assign(match.players[20], { x: 54, y: 34 });
   checkEncounter(match, false);
   finishEncounter(match, dribble);
-  expect(match.ball).toEqual({ ownerId: null, x: 54, y: 32 });
-  const events = createRunner(match)(250, () => ({ x: 1, y: -1 }));
-  expect(events).toContainEqual(expect.objectContaining({ type: 'possession', playerId: 9 }));
-  expect(match.ball.ownerId).toBe(9);
+  expect(match.lastAction?.outcome).toBe('Loose ball');
+  // It spills to (54, 32). Riquelme knocked it loose, so the carrier 2.5 m away takes it.
+  expect(match.ball).toEqual({ ownerId: 9, x: 52.5, y: 34 });
+  expect(match.controlledId).toBe(9);
+});
+
+test("a teammate who collects the rebound of the user's play takes over the controls", () => {
+  const match = createMatch(preview, 1400);
+  Object.assign(match.players[20], { x: 54, y: 34 });
+  Object.assign(match.players[10], { x: 54.2, y: 32.1 });
+  checkEncounter(match, false);
+  finishEncounter(match, dribble);
+  expect(match.lastAction?.outcome).toBe('Loose ball');
+  expect(match.ball.ownerId).toBe(10);
+  expect(match.controlledId).toBe(10);
 });
 
 test('shot balance across 2000 reproducible trials separates distance and goalkeeper skill', () => {
@@ -172,7 +184,8 @@ test('a contested pass can spill without being awarded to the receiver', () => {
   checkEncounter(match, true);
   finishEncounter(match, pass, 6);
   expect(match.lastAction?.outcome).toBe('Loose ball');
-  expect(match.ball.ownerId).toBeNull();
+  // The interceptor knocked it loose, so the nearest other player, the passer, collects it.
+  expect(match.ball.ownerId).toBe(9);
   expect(match.players[9].energy).toBe(74);
 });
 
@@ -321,7 +334,7 @@ test('a kickoff is skipped once the ball has left the centre spot', () => {
   expect(match.controlledId).toBe(9);
 });
 
-test('a punch clears a rival shot loose to the edge of the area, away from the shooter', () => {
+test('a punch clears a rival shot to the nearest player at the edge of the area', () => {
   const match = createMatch(preview, 5);
   Object.assign(match.players[20], { x: 12, y: 40 });
   match.ball = { ownerId: 20, x: 12, y: 40 };
@@ -330,7 +343,14 @@ test('a punch clears a rival shot loose to the edge of the area, away from the s
   expect(answerShot(match, 'Punch')).toBe(true);
   expect(match.lastAction).toMatchObject({ outcome: 'Punched', playerId: 0, save: 'Punch' });
   const keeper = match.players[0];
-  expect(match.ball).toEqual({ ownerId: null, x: keeper.x + 13, y: keeper.y - 10 });
+  // The nearest player to where the punch lands collects it at once.
+  const landing = { x: keeper.x + 13, y: keeper.y - 10 };
+  const gap = (/** @type {{x:number,y:number}} */ p) =>
+    Math.hypot(p.x - landing.x, p.y - landing.y);
+  const nearest = match.players
+    .filter((p) => p !== keeper)
+    .reduce((a, b) => (gap(a) <= gap(b) ? a : b));
+  expect(match.ball.ownerId).toBe(nearest.id);
   expect(match.players[match.controlledId].team).toBe('home');
   expect(match.encounter).toBeNull();
   expect(answerShot(match, 'Punch')).toBe(false);

@@ -1,5 +1,8 @@
 import { distance } from './actions.js';
 
+// A goal celebration lingers so the moment can sink in. Space still skips it.
+export const celebrateMs = 3000;
+
 /** @typedef {'closeup'|'counter'|'faceoff'|'duel'|'carry'|'strike'|'flight'|'receive'|'goalmouth'|'celebrate'} SceneName */
 /** @typedef {{scene:SceneName, durationMs:number, playerId:number, number:number}} Clip */
 /** @typedef {ReturnType<typeof import('./simulation.js').createMatch>} Match */
@@ -54,7 +57,7 @@ export function sequence(result, players) {
       keeper ? 1250 : outcome === 'Pass complete' ? 560 : 920,
       keeper ? faced[faced.length - 1] : playerId,
     );
-    if (outcome === 'Goal') add('celebrate', 1150);
+    if (outcome === 'Goal') add('celebrate', celebrateMs);
   }
   return {
     actorId: result.actorId,

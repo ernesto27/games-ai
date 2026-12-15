@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { defaultLineups, formations, kickoffNumber, lineups } from '../src/formations.js';
 import { selectKit } from '../src/kits.js';
-import { preview } from '../src/match.js';
+import { preview } from './fixture.js';
 import { createMatch, createRunner, elapsedSeconds } from '../src/simulation.js';
 import { placeKickoff } from '../src/competition.js';
 

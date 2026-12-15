@@ -1,0 +1,250 @@
+{
+  "RIV": {
+    "1": {
+      "name": "Burgos",
+      "skills": {
+        "dribble": 30,
+        "pass": 62,
+        "shoot": 25,
+        "tackle": 45,
+        "intercept": 55,
+        "block": 60,
+        "save": 84
+      }
+    },
+    "2": {
+      "name": "Celso Ayala",
+      "skills": {
+        "dribble": 48,
+        "pass": 62,
+        "shoot": 58,
+        "tackle": 82,
+        "intercept": 76,
+        "block": 84
+      }
+    },
+    "3": {
+      "name": "Sorín",
+      "skills": {
+        "dribble": 74,
+        "pass": 74,
+        "shoot": 62,
+        "tackle": 76,
+        "intercept": 74,
+        "block": 70
+      }
+    },
+    "4": {
+      "name": "Hernán Díaz",
+      "skills": {
+        "dribble": 66,
+        "pass": 74,
+        "shoot": 50,
+        "tackle": 78,
+        "intercept": 74,
+        "block": 72
+      }
+    },
+    "5": {
+      "name": "Astrada",
+      "skills": {
+        "dribble": 62,
+        "pass": 78,
+        "shoot": 52,
+        "tackle": 86,
+        "intercept": 84,
+        "block": 74
+      }
+    },
+    "6": {
+      "name": "Berizzo",
+      "skills": {
+        "dribble": 52,
+        "pass": 72,
+        "shoot": 50,
+        "tackle": 82,
+        "intercept": 80,
+        "block": 80
+      }
+    },
+    "7": {
+      "name": "Salas",
+      "skills": {
+        "dribble": 84,
+        "pass": 72,
+        "shoot": 90,
+        "tackle": 55,
+        "intercept": 55,
+        "block": 45
+      }
+    },
+    "8": {
+      "name": "Monserrat",
+      "skills": {
+        "dribble": 76,
+        "pass": 78,
+        "shoot": 70,
+        "tackle": 62,
+        "intercept": 68,
+        "block": 52
+      }
+    },
+    "9": {
+      "name": "Francescoli",
+      "skills": {
+        "dribble": 88,
+        "pass": 86,
+        "shoot": 86,
+        "tackle": 48,
+        "intercept": 55,
+        "block": 42
+      }
+    },
+    "10": {
+      "name": "Gallardo",
+      "skills": {
+        "dribble": 86,
+        "pass": 88,
+        "shoot": 74,
+        "tackle": 55,
+        "intercept": 66,
+        "block": 45
+      }
+    },
+    "11": {
+      "name": "Berti",
+      "skills": {
+        "dribble": 80,
+        "pass": 84,
+        "shoot": 76,
+        "tackle": 56,
+        "intercept": 66,
+        "block": 48
+      }
+    }
+  },
+  "BOC": {
+    "1": {
+      "name": "Córdoba",
+      "skills": {
+        "dribble": 30,
+        "pass": 60,
+        "shoot": 25,
+        "tackle": 45,
+        "intercept": 55,
+        "block": 60,
+        "save": 88
+      }
+    },
+    "2": {
+      "name": "Ibarra",
+      "skills": {
+        "dribble": 68,
+        "pass": 72,
+        "shoot": 52,
+        "tackle": 76,
+        "intercept": 74,
+        "block": 70
+      }
+    },
+    "3": {
+      "name": "Bermúdez",
+      "skills": {
+        "dribble": 50,
+        "pass": 66,
+        "shoot": 58,
+        "tackle": 86,
+        "intercept": 80,
+        "block": 86
+      }
+    },
+    "4": {
+      "name": "Samuel",
+      "skills": {
+        "dribble": 52,
+        "pass": 64,
+        "shoot": 56,
+        "tackle": 86,
+        "intercept": 82,
+        "block": 84
+      }
+    },
+    "5": {
+      "name": "Arruabarrena",
+      "skills": {
+        "dribble": 66,
+        "pass": 72,
+        "shoot": 66,
+        "tackle": 74,
+        "intercept": 72,
+        "block": 68
+      }
+    },
+    "6": {
+      "name": "Battaglia",
+      "skills": {
+        "dribble": 64,
+        "pass": 76,
+        "shoot": 56,
+        "tackle": 80,
+        "intercept": 80,
+        "block": 66
+      }
+    },
+    "7": {
+      "name": "Traverso",
+      "skills": {
+        "dribble": 56,
+        "pass": 70,
+        "shoot": 50,
+        "tackle": 80,
+        "intercept": 78,
+        "block": 76
+      }
+    },
+    "8": {
+      "name": "Basualdo",
+      "skills": {
+        "dribble": 66,
+        "pass": 78,
+        "shoot": 58,
+        "tackle": 76,
+        "intercept": 76,
+        "block": 62
+      }
+    },
+    "9": {
+      "name": "Palermo",
+      "skills": {
+        "dribble": 68,
+        "pass": 62,
+        "shoot": 90,
+        "tackle": 50,
+        "intercept": 50,
+        "block": 48
+      }
+    },
+    "10": {
+      "name": "Riquelme",
+      "skills": {
+        "dribble": 90,
+        "pass": 92,
+        "shoot": 80,
+        "tackle": 45,
+        "intercept": 62,
+        "block": 40
+      }
+    },
+    "11": {
+      "name": "Barros Schelotto",
+      "skills": {
+        "dribble": 84,
+        "pass": 78,
+        "shoot": 82,
+        "tackle": 50,
+        "intercept": 56,
+        "block": 42
+      }
+    }
+  }
+}

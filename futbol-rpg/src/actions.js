@@ -58,6 +58,25 @@ export function giveBall(match, player) {
   if (player.id !== match.controlledId) match.engaged.clear();
 }
 
+/** Hand a rebound to the nearest player, so the ball is never left without an owner.
+ * The player who lost it is left out. Ties use the seeded generator.
+ * @param {Match} match @param {{x:number,y:number}} spot @param {Player} fumbler */
+function recover(match, spot, fumbler) {
+  let best = Infinity;
+  let ties = 0;
+  let taker = fumbler;
+  for (const p of match.players) {
+    if (p === fumbler) continue;
+    const gap = distance(p, spot);
+    if (gap > best) continue;
+    if (gap < best) ties = 0;
+    best = gap;
+    if (++ties === 1 || random(match) < 1 / ties) taker = p;
+  }
+  giveBall(match, taker);
+  match.engaged.clear();
+}
+
 /** A single seeded roll per opponent. A near tie spills the ball.
  * @param {Match} match @param {number} attack @param {number} defence */
 function contest(match, attack, defence) {
@@ -92,13 +111,8 @@ export function resolveAction(match, action, defenderIds, target, special, save)
   /** @param {Outcome} outcome @param {Player} player @returns {ActionResult} */
   function result(outcome, player) {
     if (outcome === 'Loose ball') {
-      // Leave the rebound outside the one-metre pickup radius, even at the touchline.
-      match.ball = {
-        ownerId: null,
-        x: player.x,
-        y: player.y + (player.y < pitch.height / 2 ? 2 : -2),
-      };
-      match.engaged.clear();
+      // The ball spills 2 m away and the nearest other player collects it at once.
+      recover(match, { x: player.x, y: player.y + (player.y < pitch.height / 2 ? 2 : -2) }, player);
     } else giveBall(match, player);
     return { action, actorId: carrier.id, outcome, playerId: player.id, faced, critical, ...moves };
   }
@@ -162,12 +176,11 @@ export function resolveAction(match, action, defenderIds, target, special, save)
     // The fists clear the ball to the edge of the area, away from the shooter's side.
     const out = keeper.team === 'home' ? 1 : -1;
     const side = carrier.y < keeper.y ? 1 : -1;
-    match.ball = {
-      ownerId: null,
+    const landing = {
       x: keeper.x + punchClearanceMetres * out,
       y: Math.max(2, Math.min(pitch.height - 2, keeper.y + 10 * side)),
     };
-    match.engaged.clear();
+    recover(match, landing, keeper);
     return {
       action,
       actorId: carrier.id,

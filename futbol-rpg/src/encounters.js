@@ -89,6 +89,12 @@ export function finishEncounter(match, choice, targetId, save) {
       match.touchStartTick = match.tick;
       target.moving = false;
     }
+    // A teammate who collects the rebound of the user's play takes over the controls.
+    const collector = match.players[match.ball.ownerId ?? player.id];
+    if (!match.ai && collector.team === player.team && collector.id !== match.controlledId) {
+      match.controlledId = collector.id;
+      match.touchStartTick = null;
+    }
   }
   match.encounter = null;
   return true;

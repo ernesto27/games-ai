@@ -5,6 +5,10 @@ import { drawPlayer } from './player.js';
 import { gait, touchPhase } from './gait.js';
 import { topSpeed } from './scroll.js';
 import { dribble, radius } from './dribble.js';
+import { celebrateMs } from './director.js';
+
+// How long the drawn celebration strip and its confetti take to play once.
+const celebrationStripMs = 1150;
 
 /** @typedef {CanvasRenderingContext2D} Context */
 /** @typedef {import('./appearances.js').Appearance} Kit */
@@ -599,12 +603,16 @@ function drawAction(ctx, kits, frame, sky) {
     case 'goalmouth':
       goalmouth(ctx, participant, frame);
       break;
-    case 'celebrate':
+    case 'celebrate': {
+      // The clip lingers, but the drawn strip and the confetti keep their original
+      // 1.15 s pace: the strip plays once, then holds its final pose.
+      const pace = celebrateMs / celebrationStripMs;
       actor(ctx, kit, 800, 544, 0, 0.1, 0.92, {
         motion: 'celebrate',
-        progress: t,
-        reach: ease(t * 3),
-        jump: kit.animations.celebrate ? 0 : 65 * Math.sin(Math.PI * clamp(t * 1.6)),
+        progress: clamp(t * pace),
+        reach: ease(t * 3 * pace),
+        // Players without a drawn celebration jump again and again instead of once, slowly.
+        jump: kit.animations.celebrate ? 0 : 65 * Math.abs(Math.sin(Math.PI * t * pace * 1.6)),
       });
       ctx.font = 'italic 800 187px "Barlow Condensed", sans-serif';
       ctx.lineWidth = 15;
@@ -612,11 +620,14 @@ function drawAction(ctx, kits, frame, sky) {
       ctx.strokeText('GOAL!', 130, 350);
       ctx.fillStyle = gold;
       ctx.fillText('GOAL!', 130, 350);
+      // Confetti falls at the same speed as before, however long the clip lasts.
+      const s = t * pace;
       for (let i = 0; i < 85; i++) {
         ctx.fillStyle = ['#ffce47', '#ff4865', '#91f5ef', '#ffffff'][i % 4];
-        ctx.fillRect((i * 283 + 65 * Math.sin(i + t * 7)) % 1280, (i * 89 + t * 605) % 640, 10, 16);
+        ctx.fillRect((i * 283 + 65 * Math.sin(i + s * 7)) % 1280, (i * 89 + s * 605) % 640, 10, 16);
       }
       break;
+    }
   }
   ctx.fillStyle = ink;
   const wipe = clamp((t - 0.92) / 0.08);

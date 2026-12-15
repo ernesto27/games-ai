@@ -176,7 +176,7 @@ test('map redraw projects corners and centre onto the pitch without duplicate ma
   await expect(page.locator('#players circle')).toHaveCount(22);
 });
 
-test('a loose ball result follows the recovery without another command', async ({ page }) => {
+test('a loose ball is recovered at once by the nearest player', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('status')).toContainText('Canvas ready');
   const labels = await page.evaluate(async () => {
@@ -200,6 +200,6 @@ test('a loose ball result follows the recovery without another command', async (
     render();
     return [loose, label?.textContent];
   });
-  expect(labels).toEqual(['Loose ball · BOC #10', 'Recovered · BAY #17']);
+  expect(labels).toEqual(['Recovered · BAY #17', 'Recovered · BAY #17']);
   await expect(page.locator('#new-attack')).toBeHidden();
 });
