@@ -73,6 +73,10 @@ function streaks(ctx, t, color) {
  * @param {{motion:import("./roster.js").Motion,progress:number,throwProgress?:number,kick?:number, slide?:number, tilt?:number, jump?:number, reach?:number, gloves?:boolean}} movement */
 function actor(ctx, kit, x, y, direction, phase, scale, movement) {
   const { kick, slide = 0, tilt = 0, jump = 0, reach = 0, gloves = false } = movement;
+  const drawnTackle =
+    movement.motion === 'tackle' &&
+    kit.animations.tackle?.view === 'side' &&
+    Math.abs(Math.cos(direction)) < 0.1;
   const pose = gait(phase % 1, gloves ? 0 : topSpeed, 0);
   if (kick !== undefined) {
     // Rotate the thigh and shin in sequence, keeping the support boot planted.
@@ -82,7 +86,7 @@ function actor(ctx, kit, x, y, direction, phase, scale, movement) {
     leg.knee = { y: pose.hip - 112 * Math.cos(thigh), z: 112 * Math.sin(thigh) };
     leg.ankle = { y: leg.knee.y - 112 * Math.cos(shin), z: leg.knee.z + 112 * Math.sin(shin) };
   }
-  if (slide > 0) {
+  if (slide > 0 && !drawnTackle) {
     // Extend the lead boot along the turf and tuck the trailing leg as the hip drops.
     for (const leg of pose.legs) {
       const lead = leg.side === 1;
@@ -103,9 +107,11 @@ function actor(ctx, kit, x, y, direction, phase, scale, movement) {
   ctx.beginPath();
   ctx.ellipse(0, 0, 108, 13, 0, 0, Math.PI * 2);
   ctx.fill();
-  ctx.translate(0, -pose.hip - jump);
-  ctx.rotate(tilt);
-  ctx.translate(0, pose.hip);
+  if (!drawnTackle) {
+    ctx.translate(0, -pose.hip - jump);
+    ctx.rotate(tilt);
+    ctx.translate(0, pose.hip);
+  }
   drawPlayer(ctx, direction, pose, reach && !gloves ? 'Calling' : 'Focused', kit, undefined, {
     reach,
     gloves,
@@ -218,11 +224,13 @@ function carry(ctx, kit, seconds, scale, angle) {
  * @param {HTMLImageElement} sky */
 function duel(ctx, kit, rival, frame, sky) {
   const t = frame.progress;
+  const drawnTackle = rival.animations.tackle?.view === 'side';
   // Look past the challenger as the carrier sells a move to the left.
   if (t < 0.3) {
     const approach = t / 0.3;
     ctx.save();
-    actor(ctx, rival, 1370 - 435 * ease(approach), 815, Math.PI + 0.48, approach, 1.42, {
+    const facing = drawnTackle && rival.runner ? -side : Math.PI + 0.48;
+    actor(ctx, rival, 1370 - 435 * ease(approach), 815, facing, approach, 1.42, {
       motion: 'run',
       progress: approach,
     });
@@ -296,7 +304,7 @@ function duel(ctx, kit, rival, frame, sky) {
   }
   actor(ctx, rival, opponentX, 509, -side, u + exit, 0.84, {
     motion: 'tackle',
-    progress: t,
+    progress: drawnTackle ? (t - 0.3) / 0.7 : t,
     tilt: slide * 0.97,
     slide,
     jump: -slide * 143,

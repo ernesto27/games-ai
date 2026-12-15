@@ -29,6 +29,12 @@ export function appearance(kit, match, player) {
         shadow: '#0b1645',
         strideMetres: 3.6,
       };
+  const animations = { ...sharedSprites?.animations, ...profile?.animations };
+  const tackle =
+    profile?.animations?.tackle ??
+    (team === 'RIV' && player.number !== 7 ? roster.RIV?.[9]?.animations?.tackle : undefined);
+  if (tackle) animations.tackle = tackle;
+  else delete animations.tackle;
   return {
     ...uniform,
     ...(profile?.river97 === 'keeper'
@@ -42,7 +48,7 @@ export function appearance(kit, match, player) {
     captain: profile?.captain ?? false,
     portrait: profile?.portrait ?? (uniform.river ? 'luna' : 'rivera'),
     strideMetres: profile?.strideMetres ?? uniform.strideMetres,
-    animations: { ...sharedSprites?.animations, ...profile?.animations },
+    animations,
   };
 }
 

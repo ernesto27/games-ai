@@ -58,6 +58,7 @@ export const roster = {
       animations: {
         pass: { src: '/players/river/francescoli/pass-ground.webp', frames: 6 },
         dribble: { src: '/players/river/francescoli/dribble.webp', frames: 6, view: 'side' },
+        tackle: { src: '/players/river/francescoli/tackle-v2.webp', frames: 10, view: 'side' },
         shoot: {
           src: '/players/river/francescoli/shoot.webp',
           frames: 6,
