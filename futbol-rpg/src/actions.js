@@ -27,6 +27,8 @@ const throwRangeMetres = 25;
 // Fists reach a shot that hands cannot hold, in rating points added to the keeper's save.
 const punchBonus = 15;
 const punchClearanceMetres = 13;
+// Every dive tires the keeper a little, whether he stops the shot or not.
+const saveCost = 6;
 
 /** @param {Player} carrier @param {Player} target */
 export function passDelivery(carrier, target) {
@@ -171,8 +173,15 @@ export function resolveAction(match, action, defenderIds, target, special, save)
     keeper.skills.save + (punch ? punchBonus : 0),
   );
   critical ||= attempt.critical;
-  if (attempt.loose) return result('Loose ball', keeper);
+  const dive = () => {
+    keeper.energy = Math.max(0, keeper.energy - saveCost);
+  };
+  if (attempt.loose) {
+    dive();
+    return result('Loose ball', keeper);
+  }
   if (!attempt.won && punch) {
+    dive();
     // The fists clear the ball to the edge of the area, away from the shooter's side.
     const out = keeper.team === 'home' ? 1 : -1;
     const side = carrier.y < keeper.y ? 1 : -1;
@@ -191,7 +200,13 @@ export function resolveAction(match, action, defenderIds, target, special, save)
       ...moves,
     };
   }
-  if (!attempt.won) return result(match.ai && random(match) < 0.3 ? 'Wide' : 'Saved', keeper);
+  if (!attempt.won) {
+    const outcome = match.ai && random(match) < 0.3 ? 'Wide' : 'Saved';
+    // A shot that goes wide needs no dive.
+    if (outcome === 'Saved') dive();
+    return result(outcome, keeper);
+  }
+  dive();
   const team = carrier.team === 'home' ? match.home : match.away;
   team.score++;
   return {

@@ -1,4 +1,4 @@
-/** @typedef {'idle'|'run'|'dribble'|'pass'|'shoot'|'receive'|'tackle'|'block'|'save'|'celebrate'} Motion */
+/** @typedef {'idle'|'run'|'dribble'|'pass'|'shoot'|'receive'|'tackle'|'block'|'save'|'punch'|'celebrate'} Motion */
 /** @typedef {{src:string, frames:number, frameStarts?:number[], view?:'side'}} Strip */
 /** @typedef {{shoulders:number,torso:number,muscle:number}} Body */
 /** Sheets for one running style. `strideMetres` is the distance one drawn cycle covers;
@@ -16,6 +16,11 @@ const eightFrameStride = [1, 1, 2, 2, 3, 4, 5, 5, 6, 6, 7, 8];
 export const roster = {
   RIV: {
     1: {
+      animations: {
+        // A diving catch, and the rising fist of a punch.
+        save: { src: '/players/river/burgos/save.webp', frames: 6, view: 'side' },
+        punch: { src: '/players/river/burgos/save-v2.webp', frames: 6, view: 'side' },
+      },
       body: { shoulders: 1.13, torso: 1.06, muscle: 1.12 },
       river97: 'keeper',
       portrait: { src: '/players/river/burgos/head.png', turn: '/players/river/burgos/turn.png' },

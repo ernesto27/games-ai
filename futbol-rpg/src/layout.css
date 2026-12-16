@@ -847,3 +847,16 @@ button:disabled {
     bottom: 2%;
   }
 }
+
+/* A paused game keeps the scene as it is; the clock blinks and the button turns gold. */
+[data-pause][aria-pressed='true'] {
+  color: #f8b800;
+}
+.paused #clock {
+  animation: paused-blink 1s steps(2, jump-none) infinite;
+}
+@keyframes paused-blink {
+  50% {
+    visibility: hidden;
+  }
+}

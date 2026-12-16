@@ -1,4 +1,5 @@
 import { element } from './hud.js';
+import { createPause } from './pause.js';
 import { clock } from './match.js';
 import { createRunner, elapsedSeconds } from './simulation.js';
 
@@ -55,10 +56,12 @@ export function watchMatch(match, ai, renderMap) {
         `${match[side].name} · ${passes} passes · ${shots} shots`;
     }
   }
+  const pause = createPause(() => {});
   /** @param {number} now */
   const advance = (now) => {
     // Limit catch-up work when a background tab becomes visible again.
-    run(Math.max(0, Math.min(now - previous, 250)) * Number(rate.value));
+    // A paused match keeps its clock; resuming must not catch up on the paused time.
+    if (!pause.isPaused()) run(Math.max(0, Math.min(now - previous, 250)) * Number(rate.value));
     previous = now;
     render();
     if (!ai.finished) frame = requestAnimationFrame(advance);

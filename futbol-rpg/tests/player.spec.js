@@ -511,3 +511,29 @@ test('a direction held through a dribble keeps the carrier running afterwards', 
   await expect.poll(x).toBeGreaterThan(after + 1);
   await page.keyboard.up('ArrowRight');
 });
+
+test('the pause button freezes the match until it is pressed again', async ({ page }) => {
+  await page.goto('/?scene=player&kit=river');
+  await expect(page.getByRole('status')).toContainText('Canvas ready');
+  await expect(page.locator('#playback')).toBeVisible();
+  await page.keyboard.press('Space');
+  await expect(page.locator('#playback')).toBeHidden();
+  await page.getByRole('button', { name: 'Pause · P' }).click();
+  // No overlay appears: the button turns into Resume and the game freezes in place.
+  const resume = page.getByRole('button', { name: 'Resume · P' });
+  await expect(resume).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.locator('#command')).toBeDisabled();
+  const clock = (await page.locator('#clock').textContent()) ?? '';
+  await page.waitForTimeout(2000);
+  await expect(page.locator('#clock')).toHaveText(clock);
+  // Game keys do nothing while paused.
+  await page.keyboard.press('c');
+  await expect(page.locator('#encounter')).toBeHidden();
+  await page.keyboard.press('p');
+  await expect(page.getByRole('button', { name: 'Pause · P' })).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  );
+  await expect(page.locator('#clock')).not.toHaveText(clock, { timeout: 5000 });
+});

@@ -77,6 +77,9 @@ function streaks(ctx, t, color) {
  * @param {{motion:import("./roster.js").Motion,progress:number,throwProgress?:number,kick?:number, slide?:number, tilt?:number, jump?:number, reach?:number, gloves?:boolean}} movement */
 function actor(ctx, kit, x, y, direction, phase, scale, movement) {
   const { kick, slide = 0, tilt = 0, jump = 0, reach = 0, gloves = false } = movement;
+  const drawnSave =
+    (movement.motion === 'save' || movement.motion === 'punch') &&
+    kit.animations[movement.motion]?.view === 'side';
   const drawnTackle =
     movement.motion === 'tackle' &&
     kit.animations.tackle?.view === 'side' &&
@@ -107,11 +110,13 @@ function actor(ctx, kit, x, y, direction, phase, scale, movement) {
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(scale, scale);
-  ctx.fillStyle = '#09173059';
-  ctx.beginPath();
-  ctx.ellipse(0, 0, 108, 13, 0, 0, Math.PI * 2);
-  ctx.fill();
-  if (!drawnTackle) {
+  if (!drawnSave) {
+    ctx.fillStyle = '#09173059';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 108, 13, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  if (!drawnTackle && !drawnSave) {
     ctx.translate(0, -pose.hip - jump);
     ctx.rotate(tilt);
     ctx.translate(0, pose.hip);
@@ -418,32 +423,71 @@ function receive(ctx, kit, frame) {
   football(ctx, x, y, 1, 10 * u - 3 * after);
 }
 
-/** @param {Context} ctx @param {Kit} keeper @param {Frame} frame */
-function goalmouth(ctx, keeper, frame) {
+/** @param {Context} ctx @param {Kit} keeper @param {Frame} frame @param {HTMLImageElement} sky */
+function goalmouth(ctx, keeper, frame, sky) {
   const t = frame.progress;
+  const drawnSave = keeper.animations.save?.view === 'side';
   const goal = frame.outcome === 'Goal';
   const saved = frame.outcome === 'Saved';
   const punch = frame.save === 'Punch';
-  const flight = clamp(t / 0.6);
-  const after = clamp((t - 0.6) / 0.4);
+  // The leap has already played, so this shot shows only how the save ends.
+  const flight = 1;
+  const after = t;
   const ripple = goal ? Math.sin(after * Math.PI) * 48 : 0;
-  ctx.fillStyle = '#14244a55';
-  ctx.fillRect(100, 76, 1080, 428);
-  ctx.lineWidth = 2;
-  ctx.strokeStyle = '#ffffff92';
-  ctx.beginPath();
-  for (let x = 100; x <= 1180; x += 30) {
-    ctx.moveTo(x, 76);
-    ctx.quadraticCurveTo(x + ripple, 200, x, 504);
+  ctx.save();
+  if (drawnSave) {
+    ctx.drawImage(sky, 0, 0, 1280, 592);
+    // The roof and back share the rear edge of the net.
+    const roof = new Path2D('M-90 22 L1210 245 L1045 335 L120 190 Z');
+    const back = new Path2D('M120 190 L1045 335 V570 L120 640 Z');
+    ctx.fillStyle = '#17436b55';
+    ctx.fill(roof);
+    ctx.fillStyle = '#14244a66';
+    ctx.fill(back);
+    ctx.strokeStyle = '#ffffff92';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let i = 0; i <= 24; i++) {
+      const u = i / 24;
+      const backX = 120 + 925 * u;
+      ctx.moveTo(-90 + 1300 * u, 22 + 223 * u);
+      ctx.lineTo(backX, 190 + 145 * u);
+      ctx.lineTo(backX, 640 - 70 * u);
+    }
+    for (let i = 1; i <= 6; i++) {
+      const u = i / 6;
+      ctx.moveTo(-90 + 210 * u, 22 + 168 * u);
+      ctx.lineTo(1210 - 165 * u, 245 + 90 * u);
+    }
+    for (let i = 1; i <= 12; i++) {
+      const u = i / 12;
+      ctx.moveTo(120, 190 + 450 * u);
+      ctx.lineTo(1045, 335 + 235 * u);
+    }
+    ctx.stroke();
+    ctx.strokeStyle = '#fffced';
+    ctx.lineWidth = 15;
+    ctx.stroke(new Path2D('M-90 22 L1210 245 V592'));
+  } else {
+    ctx.fillStyle = '#14244a55';
+    ctx.fillRect(100, 76, 1080, 428);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#ffffff92';
+    ctx.beginPath();
+    for (let x = 100; x <= 1180; x += 30) {
+      ctx.moveTo(x, 76);
+      ctx.quadraticCurveTo(x + ripple, 200, x, 504);
+    }
+    for (let y = 76; y <= 504; y += 24) {
+      ctx.moveTo(100, y);
+      ctx.quadraticCurveTo(860, y + 16 + ripple, 1180, y);
+    }
+    ctx.stroke();
+    ctx.strokeStyle = '#fffced';
+    ctx.lineWidth = 15;
+    ctx.stroke(new Path2D('M100 507 V76 H1180 V507'));
   }
-  for (let y = 76; y <= 504; y += 24) {
-    ctx.moveTo(100, y);
-    ctx.quadraticCurveTo(860, y + 16 + ripple, 1180, y);
-  }
-  ctx.stroke();
-  ctx.strokeStyle = '#fffced';
-  ctx.lineWidth = 15;
-  ctx.stroke(new Path2D('M100 507 V76 H1180 V507'));
+  ctx.restore();
   // A punch rises almost straight up to the high ball; a catch dives sideways.
   /** @param {number} dive @param {number} after */
   const pose = (dive, after) => {
@@ -455,25 +499,34 @@ function goalmouth(ctx, keeper, frame) {
     const handY = 504 - (238 + jump) * 0.84 - 216 * Math.cos(tilt);
     return { tilt, jump, x, handX, handY };
   };
-  const { tilt, jump, x, handX, handY } = pose(ease((t - 0.11) / 0.49), after);
-  actor(ctx, keeper, x, 504, 0, 0, 0.84, {
-    motion: 'save',
-    progress: t,
-    reach: ease((t - 0.11) / 0.49),
-    gloves: true,
-    tilt,
-    jump,
-  });
+  const { tilt, jump, x, handX, handY } = pose(1, after);
+  actor(
+    ctx,
+    keeper,
+    drawnSave ? 760 : x,
+    drawnSave ? 700 : 504,
+    drawnSave ? side : 0,
+    0,
+    drawnSave ? 1.35 : 0.84,
+    {
+      motion: 'save',
+      progress: 1,
+      reach: 1,
+      gloves: true,
+      tilt,
+      jump,
+    },
+  );
   // A punched ball meets the fists at full stretch. A catch stays in the hands.
   const fists = pose(1, 0);
-  const targetX = goal ? 1126 : punch ? fists.handX : 1038;
-  const targetY = goal ? 133 : punch ? fists.handY : 158;
+  const targetX = goal ? 1126 : drawnSave ? 439 : punch ? fists.handX : 1038;
+  const targetY = goal ? (drawnSave ? 318 : 133) : drawnSave ? 219 : punch ? fists.handY : 158;
   let bx = 325 + (targetX - 325) * flight;
   let by = 478 + (targetY - 478) * flight - 74 * Math.sin(Math.PI * flight);
   if (after > 0) {
     if (saved) {
-      bx = handX;
-      by = handY;
+      bx = drawnSave ? targetX + 30 * after : handX;
+      by = drawnSave ? targetY + 268 * after : handY;
     } else if (frame.outcome === 'Punched') {
       // Cleared back over the shooter's head and out of the frame.
       bx -= 620 * after;
@@ -511,6 +564,115 @@ export function drawScene(ctx, kits, frame, backdrop) {
   ctx.fillRect(0, 0, 1280, 22);
   ctx.fillRect(0, 570, 1280, 22);
   ctx.restore();
+}
+
+/** The keeper reads the shot: his face fills the frame over horizontal speed lines.
+ * @param {Context} ctx @param {Kit} keeper @param {number} t */
+function keeperCloseup(ctx, keeper, t) {
+  ctx.fillStyle = '#8fcbef';
+  ctx.fillRect(0, 0, 1280, 592);
+  for (let i = 0; i < 46; i++) {
+    const length = 240 + ((i * 73) % 320);
+    const x = ((i * 211 - t * 2600) % 1800) + 1800 - 260;
+    ctx.fillStyle = i % 3 ? '#ffffffb0' : '#3f8fcfa0';
+    ctx.fillRect(1280 - (x % 1800), (i * 53) % 592, length, 3 + (i % 4));
+  }
+  ctx.save();
+  ctx.translate(700, 320);
+  const zoom = (typeof keeper.portrait === 'string' ? 5 : 4.3) * (1 + 0.1 * ease(t));
+  ctx.scale(zoom, zoom);
+  portrait(ctx, 0.25, 'Calling', keeper.portrait);
+  ctx.restore();
+}
+
+/** Low-angle leap against the sky: the post and net lean in from the left while the keeper
+ * rises toward the ball dropping in from the top right. Lines burst from the contact.
+ * @param {Context} ctx @param {Kit} keeper @param {Frame} frame @param {HTMLImageElement} sky */
+function leap(ctx, keeper, frame, sky) {
+  const t = frame.progress;
+  const punch = frame.save === 'Punch' || frame.outcome === 'Punched';
+  ctx.drawImage(sky, 0, 0, 1280, 592);
+  ctx.save();
+  ctx.strokeStyle = '#ffffff70';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (let i = 0; i <= 12; i++) {
+    const u = i / 12;
+    ctx.moveTo(300 + 120 * u, 600 - 600 * u);
+    ctx.lineTo(0, 640 - 700 * u);
+  }
+  for (let j = 1; j <= 7; j++) {
+    ctx.moveTo(300 - 45 * j, 600);
+    ctx.lineTo(420 - 62 * j, 0);
+  }
+  ctx.stroke();
+  ctx.strokeStyle = '#fffced';
+  ctx.lineWidth = 22;
+  ctx.beginPath();
+  ctx.moveTo(300, 610);
+  ctx.lineTo(425, -10);
+  ctx.stroke();
+  ctx.restore();
+
+  // The keeper's feet stay below the frame; his body climbs toward the contact point.
+  const contactAt = 0.7;
+  const rise = ease(t / contactAt);
+  const motion = punch && keeper.animations.punch ? 'punch' : 'save';
+  const drawn = keeper.animations[motion]?.view === 'side';
+  const x = 840 - 240 * rise;
+  const y = 980 - 260 * rise;
+  actor(ctx, keeper, x, y, drawn ? side : 0, 0, drawn ? 1.15 : 1.05, {
+    motion,
+    // From the take-off cells to the stretch, holding the stretch after contact.
+    progress: (2 + 2.99 * clamp(t / contactAt)) / 6,
+    reach: rise,
+    gloves: true,
+    tilt: drawn ? 0 : -0.45 * rise,
+    jump: drawn ? 0 : 140 * rise,
+  });
+
+  const contact = { x: 585, y: 170 };
+  const flight = clamp(t / contactAt);
+  const after = clamp((t - contactAt) / (1 - contactAt));
+  let bx = 1240 + (contact.x - 1240) * flight;
+  let by = -30 + (contact.y + 30) * flight;
+  if (after > 0) {
+    if (frame.outcome === 'Goal') {
+      // Just past the fingertips, on toward the goal.
+      bx -= 520 * after;
+      by -= 40 * after;
+    } else if (frame.outcome === 'Punched') {
+      bx -= 760 * after;
+      by -= 360 * after;
+    } else if (frame.outcome === 'Loose ball') {
+      bx += 120 * after;
+      by += 420 * after * after;
+    }
+    if (frame.outcome !== 'Goal') impact(ctx, contact.x, contact.y, after * 1.6);
+  }
+  football(ctx, bx, by, 1.4 - 0.4 * flight, 14 * t);
+}
+
+/** A punched ball climbs away into the sky, shrinking, then bounces on the grass.
+ * @param {Context} ctx @param {number} t @param {HTMLImageElement} sky */
+function clearance(ctx, t, sky) {
+  const away = clamp(t / 0.6);
+  if (t < 0.6) {
+    ctx.drawImage(sky, 0, 0, 1280, 592);
+    football(ctx, 560 + 420 * away, 380 - 300 * away, 1.6 - 1.3 * away, 20 * away);
+    return;
+  }
+  const u = (t - 0.6) / 0.4;
+  const turf = ctx.createLinearGradient(0, 60, 0, 592);
+  turf.addColorStop(0, '#2f7a34');
+  turf.addColorStop(1, '#58a447');
+  ctx.fillStyle = turf;
+  ctx.fillRect(0, 0, 1280, 592);
+  ctx.fillStyle = '#ffffff14';
+  for (let y = 80; y < 592; y += 90) ctx.fillRect(0, y, 1280, 40);
+  // Two shrinking bounces as the ball comes down.
+  const bounce = Math.abs(Math.cos(u * Math.PI * 1.5)) * (1 - 0.6 * u);
+  football(ctx, 420 + 360 * u, 470 - 260 * bounce, 0.9, 12 * u);
 }
 
 /** @param {Context} ctx @param {Kit[]} kits @param {Frame} frame @param {HTMLImageElement} sky */
@@ -608,7 +770,16 @@ function drawAction(ctx, kits, frame, sky) {
       receive(ctx, participant, frame);
       break;
     case 'goalmouth':
-      goalmouth(ctx, participant, frame);
+      goalmouth(ctx, participant, frame, sky);
+      break;
+    case 'keeperCloseup':
+      keeperCloseup(ctx, participant, t);
+      break;
+    case 'leap':
+      leap(ctx, participant, frame, sky);
+      break;
+    case 'clearance':
+      clearance(ctx, t, sky);
       break;
     case 'celebrate': {
       // The clip lingers, but the drawn strip and the confetti keep their original

@@ -5,6 +5,7 @@ import { preview } from '../src/match.js';
 import { createMatch } from '../src/simulation.js';
 import { checkEncounter, commands, finishEncounter } from '../src/encounters.js';
 import { sequence } from '../src/director.js';
+import { roster } from '../src/roster.js';
 
 const kit = selectKit('?kit=river');
 const initial = { ...preview, player: kit.player, home: { ...preview.home, name: kit.team } };
@@ -107,7 +108,11 @@ test('River and Boca share their field sprites across every outfielder', () => {
           ? shared[design.team]
           : undefined;
       expect(design.runner).toEqual(teamSprites?.runner);
-      expect(design.animations).toEqual(teamSprites?.animations ?? {});
+      // Keepers keep only their own strips, such as Burgos's catch and punch.
+      const own = roster[design.team]?.[player.number]?.animations;
+      expect(design.animations).toEqual(
+        teamSprites?.animations ?? (player.role === 'keeper' && own ? own : {}),
+      );
       if (teamSprites) expect(design.strideMetres).toBe(teamSprites.strideMetres);
       expect(design.player).toEqual({ number: player.number, name: player.name });
     }

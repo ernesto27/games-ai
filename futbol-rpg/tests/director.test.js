@@ -18,6 +18,8 @@ test.each(['normal', 'fast', 'skip', 'slow'])(
       'closeup',
       'strike',
       'flight',
+      'keeperCloseup',
+      'leap',
       'goalmouth',
       'celebrate',
     ]);
@@ -188,8 +190,24 @@ test('a rival shot flies in before the save menu, then only the save plays', () 
     },
     players,
   );
+  // As in the reference: the keeper's face, the leap, then the punched ball flying away.
   expect(save.clips.map((c) => [c.scene, c.durationMs, c.playerId])).toEqual([
-    ['goalmouth', 1250, 0],
+    ['keeperCloseup', 800, 0],
+    ['leap', 900, 0],
+    ['clearance', 1000, 0],
   ]);
-  expect(playback(save).frame).toMatchObject({ scene: 'goalmouth', save: 'Punch' });
+  expect(playback(save).frame).toMatchObject({ scene: 'keeperCloseup', save: 'Punch' });
+  const caught = sequence(
+    {
+      action: 'Shoot',
+      actorId: 20,
+      outcome: 'Saved',
+      playerId: 0,
+      faced: [0],
+      critical: false,
+      save: 'Catch',
+    },
+    players,
+  );
+  expect(caught.clips.map((c) => c.scene)).toEqual(['keeperCloseup', 'leap', 'goalmouth']);
 });

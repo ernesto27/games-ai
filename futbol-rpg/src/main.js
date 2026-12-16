@@ -1,4 +1,5 @@
 import { watchMatch } from './spectator.js';
+import { createPause } from './pause.js';
 import { createCinema } from './cinema.js';
 import { commandMenu } from './commandMenu.js';
 import { createMatch, createRunner } from './simulation.js';
@@ -93,6 +94,21 @@ class Pitch extends Phaser.Scene {
       if (!(control instanceof HTMLButtonElement)) throw new Error('Missing Run button');
 
       if (mode === 'player') {
+        // Pausing the scene freezes the match, the cinematic, the stadium and the runner.
+        const pauseListeners = new AbortController();
+        createPause((paused) => {
+          if (paused) {
+            this.scene.pause();
+            // Without an overlay the buttons stay in reach, so lock the plays.
+            for (const id of ['command', 'switch-player'])
+              /** @type {HTMLButtonElement} */ (element(id)).disabled = true;
+          } else {
+            this.scene.resume();
+            // The command menu re-enables Command on the next frame.
+            /** @type {HTMLButtonElement} */ (element('switch-player')).disabled = false;
+          }
+        }, pauseListeners.signal);
+        this.events.once('shutdown', () => pauseListeners.abort());
         const { readInput } = keyboard(this);
         const cinema = createCinema(this, this.kits);
         const run = createRunner(match);

@@ -253,7 +253,8 @@ test('a caught CPU shot pauses on the save tick until the keeper picks a teammat
   expect(finishEncounter(match, pass, 2)).toBe(true);
   expect(match.lastAction).toMatchObject({ delivery: 'Throw', outcome: 'Pass complete' });
   expect(match.controlledId).toBe(2);
-  expect(match.players[0].energy).toBe(96);
+  // 6 for the save, then 4 for the throw.
+  expect(match.players[0].energy).toBe(90);
 });
 
 test.each([25, 25.01])('keeper chooses delivery using unrounded distance at %i m', (metres) => {
@@ -367,4 +368,32 @@ test('a manual command with no rival in range cannot dribble', () => {
   expect(finishEncounter(match, dribble)).toBe(false);
   // No energy spent and no dice rolled.
   expect(match).toEqual(before);
+});
+
+test.each(/** @type {const} */ (['Catch', 'Punch']))(
+  "the user's keeper spends energy on every %s",
+  (save) => {
+    const match = createMatch(preview, 5);
+    Object.assign(match.players[20], { x: 12, y: 40 });
+    match.ball = { ownerId: 20, x: 12, y: 40 };
+    createRunner(match)(2000);
+    expect(match.encounter).toMatchObject({ shot: true });
+    const keeper = match.players[0];
+    const before = keeper.energy;
+    expect(answerShot(match, save)).toBe(true);
+    expect(keeper.energy).toBe(before - 6);
+  },
+);
+
+test('a rival keeper tires on a save and never drops below zero', () => {
+  const match = createMatch(preview, 1);
+  checkEncounter(match, true);
+  finishEncounter(match, shoot);
+  expect(match.lastAction).toMatchObject({ outcome: 'Saved', playerId: 11 });
+  expect(match.players[11].energy).toBe(94);
+  const tired = createMatch(preview, 1);
+  tired.players[11].energy = 3;
+  checkEncounter(tired, true);
+  finishEncounter(tired, shoot);
+  expect(tired.players[11].energy).toBe(0);
 });

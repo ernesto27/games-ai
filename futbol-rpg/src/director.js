@@ -3,7 +3,7 @@ import { distance } from './actions.js';
 // A goal celebration lingers so the moment can sink in. Space still skips it.
 export const celebrateMs = 3000;
 
-/** @typedef {'closeup'|'counter'|'faceoff'|'duel'|'carry'|'strike'|'flight'|'receive'|'goalmouth'|'celebrate'} SceneName */
+/** @typedef {'closeup'|'counter'|'faceoff'|'duel'|'carry'|'strike'|'flight'|'receive'|'goalmouth'|'keeperCloseup'|'leap'|'clearance'|'celebrate'} SceneName */
 /** @typedef {{scene:SceneName, durationMs:number, playerId:number, number:number}} Clip */
 /** @typedef {ReturnType<typeof import('./simulation.js').createMatch>} Match */
 
@@ -52,11 +52,14 @@ export function sequence(result, players) {
   }
   if (action !== 'Dribble') {
     const keeper = action === 'Shoot' && players[faced[faced.length - 1]]?.role === 'keeper';
-    add(
-      keeper ? 'goalmouth' : 'receive',
-      keeper ? 1250 : outcome === 'Pass complete' ? 560 : 920,
-      keeper ? faced[faced.length - 1] : playerId,
-    );
+    if (keeper) {
+      const keeperId = faced[faced.length - 1];
+      // As in the CT2 reference: the keeper's face, the leap against the sky, then the outcome.
+      add('keeperCloseup', 800, keeperId);
+      add('leap', 900, keeperId);
+      if (outcome === 'Punched') add('clearance', 1000, keeperId);
+      else add('goalmouth', outcome === 'Goal' ? 900 : 700, keeperId);
+    } else add('receive', outcome === 'Pass complete' ? 560 : 920, playerId);
     if (outcome === 'Goal') add('celebrate', celebrateMs);
   }
   return {

@@ -17,7 +17,8 @@ test('only the regular shot is offered and the keeper saves without a special', 
   expect(match.lastAction?.technique).toBeUndefined();
   expect(match.lastAction?.counter).toBeUndefined();
   expect(match.players[9].energy).toBe(66);
-  expect(match.players[11].energy).toBe(100);
+  // The keeper pays 6 for the dive, never a special counter.
+  expect(match.players[11].energy).toBe(94);
 });
 
 test('keepers and exhausted players cannot spend energy on outfield techniques', () => {
