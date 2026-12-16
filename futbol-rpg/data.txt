@@ -1,10 +1,10 @@
 [] opcion envair centro ,  jugador cabecea
-[] - jugador se pisan uno encima de otro en mapa
+[x] - jugador se pisan uno encima de otro en mapa
 [] - arquedo animacion atajar pelota o gol
 [x] cuando el jugador no se mueva,  lo contrarios deberia ir a buscarte
 [x] los defensdores estan muy atras , cuando estan siendo atacados 
 [x] - festejos deberian durar mas tiempo
-[] - cuanod el jugador no tiene energia para accion, se queda estancado, deberia al menos pode dar un pase
+[x] - cuanod el jugador no tiene energia para accion, se queda estancado, deberia al menos pode dar un pase
 [x] - la pelota nunca puede estar sin alguin teniendola ,  si el arqueda da rebota que la tome el que este mas cera
 [] improve AI movement,  ahora sigue al jugador con pelota solamente, todos al mismo tiempo
 [x] los jugadores se chocan en el mapa y no pueden moverse, evitar esto
