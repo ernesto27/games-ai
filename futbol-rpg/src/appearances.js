@@ -1,6 +1,8 @@
 import { roster } from './roster.js';
 
-export const runCadence = 0.9;
+// Leg cadence for drawn running sheets: lower is slower. Only the animation changes;
+// map speed and match timing are untouched.
+export const runCadence = 0.8;
 
 /** @typedef {import('./roster.js').Motion} Motion */
 /** @typedef {ReturnType<typeof import('./kits.js').selectKit>} Kit */
@@ -13,11 +15,10 @@ export function appearance(kit, match, player) {
   const home = player.team === 'home';
   const team = home ? match.home.name : match.away.name;
   const profile = roster[team]?.[player.number];
-  const usesRiverSprites = team === 'RIV' && player.number !== 1 && player.number !== 7;
-  const sharedSpriteNumber = team === 'BOC' ? 10 : usesRiverSprites ? 9 : undefined;
-  const sharedSprites =
-    sharedSpriteNumber === undefined ? undefined : roster[team]?.[sharedSpriteNumber];
   const keeper = player.role === 'keeper';
+  const sharedSprites =
+    team === 'BOC' ? roster.BOC?.[9] : team === 'RIV' ? roster.RIV?.[10] : undefined;
+  const motionProfile = keeper ? profile : (sharedSprites ?? profile);
   const uniform = home
     ? kit
     : {
@@ -31,14 +32,9 @@ export function appearance(kit, match, player) {
         shadow: '#0b1645',
         strideMetres: 3.6,
       };
-  const runner = profile?.runner ?? sharedSprites?.runner;
-  const strideMetres = runner?.strideMetres ?? profile?.strideMetres ?? uniform.strideMetres;
-  const animations = { ...sharedSprites?.animations, ...profile?.animations };
-  const tackle =
-    profile?.animations?.tackle ??
-    (team === 'RIV' && player.number !== 7 ? roster.RIV?.[9]?.animations?.tackle : undefined);
-  if (tackle) animations.tackle = tackle;
-  else delete animations.tackle;
+  const runner = motionProfile?.runner;
+  const strideMetres = runner?.strideMetres ?? motionProfile?.strideMetres ?? uniform.strideMetres;
+  const animations = { ...motionProfile?.animations };
   return {
     ...uniform,
     ...(profile?.river97 === 'keeper'

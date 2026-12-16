@@ -176,16 +176,16 @@ function flight(ctx, { sky, cloud }, t, metres) {
 
 /** @param {Context} ctx @param {Kit} kit @param {number} t */
 function receive(ctx, kit, t) {
-  // Turn into the live camera as the leading boot comes forward.
-  const turn = ease((t - 0.44) / 0.56);
-  // Keep the 560 ms approach on the two drawn views, ending one stride at contact.
-  const angle = kit.runner ? (turn < 0.5 ? -Math.PI / 2 : 0) : -1.15 * (1 - turn);
+  // Face the live camera throughout, where play resumes, as the ball reaches his feet.
+  // The stride still ends at contact, so the first live step continues it.
   const phase = (touchPhase + 2 - (1 - t) * (kit.runner ? 1 : 1.35)) % 1;
   const pose = gait(phase, topSpeed, 0);
   ctx.save();
-  ctx.translate(1070 - 430 * t, 505 + 29 * turn);
-  ctx.scale(0.83 + 0.25 * turn, 0.83 + 0.25 * turn);
-  drawPlayer(ctx, angle, pose, 'Focused', kit, undefined, { motion: 'receive', progress: t });
+  ctx.translate(640, 534);
+  ctx.scale(1.08, 1.08);
+  // The drawn receive strip turns in from the side, which reads as running sideways on
+  // the spot here. Use the front running sheet so the receiver meets the ball as in play.
+  drawPlayer(ctx, 0, pose, 'Focused', kit, undefined, { motion: 'run', progress: t });
   ctx.restore();
   const lift = (1 - t) * 215 + 32 * Math.sin(Math.PI * t);
   drawBall(

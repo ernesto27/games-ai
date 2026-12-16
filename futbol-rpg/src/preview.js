@@ -1,7 +1,7 @@
 import { dribble } from './dribble.js';
 import { advance, advanceRun, topSpeed } from './scroll.js';
 import { createEnvironment } from './environment.js';
-import { gait } from './gait.js';
+import { gait, touchPhase } from './gait.js';
 import { drawPlayer } from './player.js';
 import { element } from './hud.js';
 
@@ -24,18 +24,27 @@ function createPlayer(scene, kits, match) {
   const standingGroundY = 550;
   let seconds = 0;
   let idleSeconds = 0;
-  /** @param {number} delta @param {number} speed @param {number} metres */
-  function draw(delta, speed, metres) {
+  let strideOffset = 0;
+  /** @param {number} delta @param {number} speed @param {number} metres
+   * @param {boolean} [resetStride] */
+  function draw(delta, speed, metres, resetStride = false) {
     const kit = kits[match.controlledId];
     seconds = speed > 0 ? seconds + delta : 0;
     // Keep breathing continuous through acceleration. The gait fades it out at full speed.
     idleSeconds = speed >= topSpeed ? 0 : idleSeconds + delta;
     ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
     const breathe = typeof kit.portrait !== 'string';
-    const pose = gait((metres / kit.strideMetres) % 1, speed, breathe ? idleSeconds : 0);
+    const travelledStrides = metres / kit.strideMetres;
+    if (resetStride) {
+      strideOffset = kit.runner ? (touchPhase + 1 - (travelledStrides % 1)) % 1 : 0;
+    }
+    const phase = (travelledStrides + strideOffset) % 1;
+    const pose = gait(phase, speed, breathe ? idleSeconds : 0);
+    const usesSharedRunner = kit.runner && (kit.team === 'RIV' || kit.team === 'BOC');
+    const scale = usesSharedRunner ? 1.11 + 0.04 * pose.swing : playerScale;
     ctx.save();
     ctx.translate(ctx.canvas.width / 2, standingGroundY - 16 * pose.swing);
-    ctx.scale(playerScale, playerScale);
+    ctx.scale(scale, scale);
     drawPlayer(
       ctx,
       0,
@@ -76,22 +85,24 @@ export function startPreview(scene, control, kits, match, cinema) {
       if (player && runnerId !== match.controlledId) {
         runnerId = match.controlledId;
         progress = 0;
-        player.draw(0, 0, metres);
+        player.draw(0, 0, metres, true);
       }
       return;
     }
     const seconds = deltaMs / 1000;
     if (player) {
-      if (runnerId !== match.controlledId) {
+      const changedRunner = runnerId !== match.controlledId;
+      if (changedRunner) {
         runnerId = match.controlledId;
         progress = match.touchStartTick === null ? 0 : 1;
       }
       const runningWithInput = match.players[runnerId].moving && match.touchStartTick === null;
+      const startsFromRest = progress === 0 && runningWithInput;
       const step = advanceRun(progress, runningWithInput, seconds);
       progress = step.progress;
       metres += step.metres;
       if (step.metres > 0) scroll(metres);
-      player.draw(seconds, step.speed, metres);
+      player.draw(seconds, step.speed, metres, startsFromRest || changedRunner);
     } else if (running || stadiumSpeed > 0) {
       const step = advance(stadiumSpeed, running, seconds);
       stadiumSpeed = step.speed;

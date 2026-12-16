@@ -191,6 +191,38 @@ export const roster = {
   BOC: {
     1: { portrait: 'luna' },
     3: { captain: true },
+    9: {
+      runner: {
+        front: '/players/boca/palermo/run-front.webp',
+        side: '/players/boca/palermo/run-side.webp',
+        frontCycle: eightFrameStride,
+        sideCycle: eightFrameStride,
+        // Match River's shared sheets so both teams run at the same cadence.
+        strideMetres: 4.6,
+      },
+      animations: {
+        pass: { src: '/players/boca/palermo/pass-ground.webp', frames: 6 },
+        dribble: { src: '/players/boca/palermo/dribble.webp', frames: 6, view: 'side' },
+        receive: { src: '/players/boca/palermo/receive.webp', frames: 6 },
+        shoot: { src: '/players/boca/palermo/shoot.webp', frames: 6 },
+        tackle: { src: '/players/boca/palermo/tackle.webp', frames: 6, view: 'side' },
+        block: { src: '/players/boca/palermo/block.webp', frames: 6, view: 'side' },
+        celebrate: { src: '/players/boca/palermo/celebrate.webp', frames: 6 },
+      },
+      portrait: {
+        src: '/players/boca/palermo/head.webp',
+        turn: '/players/boca/palermo/turn.webp',
+      },
+      concept: {
+        name: 'Martín Palermo',
+        teamLabel: 'Boca Juniors 1997',
+        src: '/players/boca/palermo/portrait.webp',
+      },
+      menu: {
+        avatar: '/players/boca/palermo/avatar.webp',
+        portrait: '/players/boca/palermo/menu.webp',
+      },
+    },
     10: {
       runner: {
         front: '/players/boca/riquelme/run-front.webp',

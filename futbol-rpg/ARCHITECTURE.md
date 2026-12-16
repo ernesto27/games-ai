@@ -102,6 +102,8 @@ the clock, possession and energy continue to update.
 
 The preview derives stride phase from distance modulo each player's stride length.
 The appearance layer runs sprite-sheet strides at 90% of their authored cadence.
+Sprite runners restart their stride at boot contact when leaving rest.
+The renderer shifts their weight over the planted foot using the same phase as the ball.
 Rivera uses 3.6 metres. Luna uses 3.15 metres and dips his shoulders with each step.
 Open `/?scene=player&kit=river` or `/sheet.html?kit=river` for Luna's River Plate
 1997 home kit. The River sheet links to the [still artwork](generated_images/ortega-river-concept.png).
@@ -139,18 +141,17 @@ gives outfield players the royal blue shirt with `band: true`. The shirt rendere
 gold back number above the band. Each kit's `fold` sets its cel-shading tone. The
 keeper keeps the amber shirt with a diagonal sash.
 
-BOC #10 has a [Riquelme portrait](public/players/boca/riquelme/portrait.png) for the
-sheet and paused encounters. His [front](public/players/boca/riquelme/run-front.webp)
-and [side](public/players/boca/riquelme/run-side.webp) runner sheets cover standing,
-running and receiving. His strips show a [pass](public/players/boca/riquelme/pass-ground.webp),
-[dribble duel](public/players/boca/riquelme/dribble.webp), and [shot](public/players/boca/riquelme/shoot.webp).
-`appearance` shares these sheets across Boca's roster. Names, portraits and roles
-still come from each player, while the shared drawings show Riquelme's kit and #10.
-Keeper throws and saves use their own render paths.
-The [front](public/players/boca/riquelme/head.png) and [turned](public/players/boca/riquelme/turn.png)
-head sprites cover portraits and joint-based actions such as a slide tackle.
-Use `/sheet.html?kit=river&player=BOC-10&motion=1` to inspect the poses. In River practice,
-give any Boca player the ball from Debug to see the shared running artwork.
+[appearances.js](src/appearances.js) selects the full-body runner sheets and action strips
+from RIV #10 (Gallardo) for River outfielders and BOC #9 (Palermo) for Boca outfielders.
+The drawings include each source player's face, kit and number. Portraits, labels and
+match attributes come from the selected player. Keeper artwork and animations come
+from the keeper's profile. Undrawn angles still use the joint-based renderer.
+
+Open `/sheet.html?kit=river&player=BOC-10&motion=1` to see Riquelme's character use
+Palermo's Boca 1997 motion art. The [Riquelme portrait](public/players/boca/riquelme/portrait.png)
+appears on his sheet and in encounters. The [Palermo portrait](public/players/boca/palermo/portrait.webp)
+appears on the BOC #9 sheet. In River practice, choose any Boca outfielder under Debug → Give ball to
+to see the shared running artwork.
 
 The sheet reads each optional `concept` from [roster.js](src/roster.js).
 Use **Inspect motion** on a portrait to open the animated sheet, for example
@@ -170,78 +171,30 @@ command menu uses his [chest portrait](public/players/river/berti/menu.png).
 
 River #7 has a [Salas illustration](public/players/river/salas/portrait.png) at
 `/sheet.html?kit=river&player=RIV-7`, a [pass avatar](public/players/river/salas/avatar.png)
-and a [command portrait](public/players/river/salas/menu.png). Salas has a 4.4 m base stride
-and completes a visual cycle in about 611 ms at full speed.
-His `runner` entry points to [front](public/players/river/salas/run-front.png)
-and [side](public/players/river/salas/run-side.png) sheets with the head drawn into every pose.
-Each PNG is 1536 × 1024. The front uses four columns and two rows, the profile three columns
-and two rows. The [front](public/players/river/salas/head.png) and
-[turned](public/players/river/salas/turn.png) head images remain available for the joint-based views.
-[runnerSprites.js](src/runnerSprites.js) stores horizontal and vertical anchors in cell pixels.
-Each stride has 12 evenly spaced frames. The renderer alternates the original poses with
-[front](public/players/river/salas/step-front.png) and [side](public/players/river/salas/step-side.png)
-intermediate drawings, three columns by two rows per sheet. Each drawing spans two of
-the 24 sheet samples. The original landing frames still line up with the ball at samples
-10 and 22 (zero-based). Crown and ground anchors keep the player the same height
-across drawings. The profile reuses one
-landing pose and mirrors the sheet for leftward runs. Idle breathing moves the upper body
-while the head and shoes stay in place. The ball and ground shadow remain separate.
-Full action strips take priority. On an ordinary pass, [passArt.js](src/passArt.js)
-uses one stride from the side view to the front view so the receiving player stays
-in the same artwork through first touch. When Salas passes, `drawPlayer` uses his
-[six-frame pass strip](public/players/river/salas/pass-ground.png) for the plant,
-weight shift, swing, contact, follow-through and recovery step. The support boot
-is aligned across the plant and contact drawings. `passArt.js` starts the ball
-moving as the contact drawing appears. The match resolves possession before the clip plays.
-Salas also has an [eight-frame shooting strip](public/players/river/salas/shoot-v2.png).
-The strip's `frameStarts` gives each drawing its own hold time in the strike clip.
-`cinematicArt.js` holds the support boot in place between the plant and contact,
-then starts the ball moving as the fourth drawing appears.
-Uncovered angles and actions use the joint-based body.
-Test the artwork with the frame slider and Stop on the motion sheet. The opening pass
-in River practice gives Salas the ball. Press Space during the pass to skip to his first touch.
+and a [command portrait](public/players/river/salas/menu.png). His [front](public/players/river/salas/head.png)
+and [turned](public/players/river/salas/turn.png) heads are used for the joint-based views.
+The opening pass in River practice gives Salas the ball and displays Gallardo's receiving
+and running sprites. Press Space during the pass to skip to first touch.
 
 The `river97` setting selects the reference shirt and sleeve length independently
 of the captain's armband. It has no effect on match speed. River #9 has a
 [Francescoli concept](public/players/river/francescoli/portrait.png) at
 `/sheet.html?kit=river&player=RIV-9`. His [avatar](public/players/river/francescoli/avatar.png)
 and [command portrait](public/players/river/francescoli/menu.png) appear when choosing a play.
-In practice, #9 uses [front](public/players/river/francescoli/run-front.webp) and
-[side](public/players/river/francescoli/run-side.webp) runner sheets for standing,
-running and first touch. Each is a 2048 × 1024 atlas with eight 512 × 512 cells.
-His full-body action strips show a [pass](public/players/river/francescoli/pass-ground.webp),
-a [dribble duel](public/players/river/francescoli/dribble.webp), and a
-[shot](public/players/river/francescoli/shoot.webp). The side-view dribble plays
-during the duel; the live view and the run after the duel use the front running sheet.
-`appearance` shares these running and action sheets with River players except
-Salas and Burgos. The shared drawings show Francescoli's face, number and River kit.
-Names, portraits, and match state still come from each player's own profile.
 The [front](public/players/river/francescoli/head.png) and
 [turned](public/players/river/francescoli/turn.png) heads cover portraits and other views.
 For custom portraits, `preview.js` passes elapsed time to `gait.js` for breathing.
 Head height follows the running stride independently of breathing.
-The stadium draws the player and ball 8% larger, with a slight vertical adjustment at speed to keep the ball shadow in view. The knees bend with the hips while both boots stay planted.
+In live play, the stadium scales the shared River and Boca runners and the ball
+from 1.11 at rest to 1.15 at full stride. The vertical adjustment keeps the
+ball shadow in view. The knees bend with the hips while both boots stay planted.
 The pose fades into the running stride without changing match speed or possession.
 The captain wears an armband and the reference shirt design. The stadium link starts a new
 practice session with the team's opening player. The AI spectator map uses markers.
 
-To supply artwork, put transparent PNGs under `public/players/` and edit the
-matching entry in [roster.js](src/roster.js). For example, replace the RIV #8
-entry with this configuration once the files exist.
-
-```js
-8: {
-  name: 'Vega',
-  portrait: { src: '/players/riv/8/head.png' },
-  strideMetres: 3.45,
-  animations: {
-    run: { src: '/players/riv/8/run.png', frames: 8 },
-    receive: { src: '/players/riv/8/receive.png', frames: 6 },
-  },
-},
-```
-
-Use the same fields under BOC for an opponent. Each field is optional.
+Put transparent PNG or WebP artwork under `public/players/` and configure it in
+[roster.js](src/roster.js). Set the shared outfield `runner` and `animations`
+on RIV #10 and BOC #9. Set `portrait`, `menu` and `concept` on the individual player's entry.
 The built-in heads are `'luna'` and `'rivera'`. A supplied head uses a centered image for every expression, including the
 opening close-up. Add an optional `turn` URL beside `src` for side views.
 Unconfigured actions keep the animated body with its team uniform and number.

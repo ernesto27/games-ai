@@ -81,6 +81,11 @@ export function drawRunner(ctx, images, angle, pose, lift) {
   ctx.save();
   ctx.translate(0, -lift * (profile ? 0.3 : 0.12));
   ctx.scale(profile && Math.sin(angle) < 0 ? -scale : scale, scale);
+  // The boots anchor the drawing while the upper body shifts over the planted foot.
+  const stepAngle = (pose.phase - touchPhase) * 2 * Math.PI;
+  const lean = (profile ? -0.018 : -0.018 * Math.sin(stepAngle)) * pose.swing;
+  const load = (1 + Math.cos(2 * (stepAngle - Math.PI / 10))) / 2;
+  ctx.transform(1, 0, lean, 1 - 0.018 * load * pose.swing, 0, 0);
   ctx.translate(-hipX, -sole);
   if (index === 0 && pose.breath !== 0) {
     // Shift the shoulder line between fixed chin and waist anchors, so the

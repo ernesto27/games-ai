@@ -5,7 +5,7 @@ test('inspect both teams, retry a missing strip and scrub a rival animation', as
   await page.route('**/src/roster.js*', (route) =>
     route.fulfill({
       contentType: 'application/javascript',
-      body: `export const roster={BOC:{10:{name:'Visitor',animations:{tackle:{src:'/strip.svg',frames:2}}}}}`,
+      body: `export const roster={BOC:{9:{animations:{tackle:{src:'/strip.svg',frames:2}}}}}`,
     }),
   );
   await page.route('**/strip.svg', (route) => route.abort(), { times: 1 });
@@ -21,7 +21,7 @@ test('inspect both teams, retry a missing strip and scrub a rival animation', as
     }),
   );
   await page.getByRole('button', { name: 'Retry' }).click();
-  await expect(page.locator('#title')).toContainText('Visitor / BOC');
+  await expect(page.locator('#title')).toContainText('Riquelme / BOC');
   await page.locator('#sequence').selectOption('tackle');
   const pixel = () =>
     page
@@ -33,22 +33,21 @@ test('inspect both teams, retry a missing strip and scrub a rival animation', as
   await page.locator('#frame').fill('23');
   expect(await pixel()).toEqual([0, 0, 255, 255]);
   await player.selectOption('RIV-10');
-  await expect(page.locator('#title')).toContainText('Luna');
+  await expect(page.locator('#title')).toContainText('Gallardo');
   await expect(page.locator('option[value=tackle]')).toHaveCount(0);
 });
 
-test('stadium draws the passer, receiver, rival tackle and save from their own files', async ({
-  page,
-}) => {
+test('stadium draws shared outfield strips and the keeper save', async ({ page }) => {
   await page.route('**/src/roster.js*', (route) =>
     route.fulfill({
       contentType: 'application/javascript',
       body: `
  const strip=name=>({src:'/fixtures/'+name+'.svg',frames:1});
  export const roster={
- RIV:{10:{name:'Captain',portrait:{src:'/fixtures/face.svg'},animations:{pass:strip('kick')}},
- 8:{animations:{receive:strip('contact'),idle:strip('rest')}}},
- BOC:{10:{animations:{tackle:strip('slide')}},1:{animations:{save:strip('catch')}}}
+ RIV:{10:{portrait:{src:'/fixtures/face.svg'},animations:{
+  pass:strip('kick'),receive:strip('contact'),idle:strip('rest')
+ }}},
+ BOC:{9:{animations:{tackle:strip('slide')}},1:{animations:{save:strip('catch')}}}
  };`,
     }),
   );
@@ -62,18 +61,17 @@ test('stadium draws the passer, receiver, rival tackle and save from their own f
   const open = async () => {
     await page.goto('/?scene=player&kit=river');
     await expect(page.getByRole('status')).toContainText('Canvas ready');
-    await expect(page.locator('#name')).toHaveText('Captain');
+    await expect(page.locator('#name')).toHaveText('Gallardo');
   };
   await open();
   await page.keyboard.press('c');
   await page.getByRole('button', { name: /Pass / }).click();
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
-  await expect(page.locator('html')).toHaveAttribute(
-    'data-drawn',
-    'face.svg,kick.svg,contact.svg,rest.svg',
-    { timeout: 10000 },
-  );
+  for (const file of ['face.svg', 'kick.svg', 'contact.svg', 'rest.svg'])
+    await expect(page.locator('html')).toHaveAttribute('data-drawn', new RegExp(file), {
+      timeout: 10000,
+    });
   await open();
   await page.keyboard.down('ArrowRight');
   await expect(page.getByRole('dialog')).toBeVisible();
@@ -86,9 +84,7 @@ test('stadium draws the passer, receiver, rival tackle and save from their own f
   await expect(page.locator('html')).toHaveAttribute('data-drawn', /catch.svg/);
 });
 
-test('River number 9 shows the full-size Francescoli concept only on his sheet', async ({
-  page,
-}) => {
+test('River and Boca number 9 show their own full-size concepts', async ({ page }) => {
   await page.goto('/sheet.html?kit=river&player=RIV-9');
   await expect(page.getByRole('heading', { name: /Enzo Francescoli/ })).toBeVisible();
   const art = page.getByRole('img', { name: /Francescoli/ });
@@ -99,7 +95,14 @@ test('River number 9 shows the full-size Francescoli concept only on his sheet',
   const bounds = await art.boundingBox();
   expect(bounds && bounds.x + bounds.width).toBeLessThanOrEqual(390);
   await page.locator('#player').selectOption('BOC-9');
-  await expect(page.locator('#play')).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: /Martín Palermo.*Boca Juniors 1997/ }),
+  ).toBeVisible();
+  await expect(page.locator('#illustration')).toHaveAttribute(
+    'src',
+    '/players/boca/palermo/portrait.webp',
+  );
+  await expect(page.locator('#play')).toBeHidden();
   await expect(art).toHaveCount(0);
 });
 
@@ -133,17 +136,18 @@ test('Gallardo uses his own avatar, first touch and command portrait', async ({ 
   await passTo(page, 10);
   await expect(page.locator('#pass-info img')).toHaveAttribute('src', /gallardo\/avatar\.png$/);
   await page.keyboard.press('Enter');
-  await expect(page.locator('html')).toHaveAttribute('data-drawn', /receive\.webp/);
   await expect(page.locator('#playback')).toBeHidden({ timeout: 10000 });
+  // A completed pass meets the ball on the front running sheet, not the side-on receive strip.
+  const drawn = await page.locator('html').getAttribute('data-drawn');
+  expect(drawn).toMatch(/run-front-v3\.webp/);
+  expect(drawn).not.toMatch(/receive\.webp/);
   await expect(page.locator('#name')).toHaveText('Gallardo');
   await page.keyboard.press('c');
   await expect(page.locator('#attack-art img')).toHaveAttribute('src', /gallardo\/menu\.png$/);
 });
 
-test('Francescoli receives with both running sheets and uses his own shot strip', async ({
-  page,
-}) => {
-  await observeDraws(page, '/francescoli/');
+test('Francescoli receives and shoots with the shared River sprites', async ({ page }) => {
+  await observeDraws(page, '/gallardo/');
   await page.goto('/?scene=player&kit=river');
   await skipKickoff(page, 'RIV');
   await passTo(page, 9);
@@ -151,24 +155,25 @@ test('Francescoli receives with both running sheets and uses his own shot strip'
   await expect(page.locator('#playback')).toBeVisible();
   await expect(page.locator('#playback')).toBeHidden({ timeout: 10000 });
   await expect(page.locator('#name')).toHaveText('Francescoli');
-  await expect(page.locator('html')).toHaveAttribute(
-    'data-drawn',
-    /run-side\.webp,run-front\.webp/,
-  );
+  for (const view of ['front', 'side'])
+    await expect(page.locator('html')).toHaveAttribute(
+      'data-drawn',
+      new RegExp(`run-${view}-v3\\.webp`),
+    );
   await page.keyboard.press('c');
   await page.getByRole('button', { name: /Shoot/ }).click();
-  await expect(page.locator('html')).toHaveAttribute('data-drawn', /shoot\.webp/);
+  await expect(page.locator('html')).toHaveAttribute('data-drawn', /shoot-v2\.webp/);
 });
 
 for (const number of [7, 9])
   test(`River #${number} stays animated over the ball after the receiving touch`, async ({
     page,
   }) => {
-    await observeDraws(page, '/salas/');
+    await observeDraws(page, '/gallardo/');
     await page.goto('/?scene=player&kit=river');
     await skipKickoff(page, 'RIV');
     if (number === 7) {
-      await expect(page.locator('html')).toHaveAttribute('data-drawn', /run-front\.png/);
+      await expect(page.locator('html')).toHaveAttribute('data-drawn', /run-front-v3\.webp/);
     } else {
       await passTo(page, number);
       await page.keyboard.press('Enter');
@@ -280,8 +285,8 @@ test('Riquelme appears on the rival sheet and only in encounters with BOC #10', 
   await expect(page.locator('#rival-name')).toBeEmpty();
 });
 
-test('Riquelme has his own motion sheet and runs with Boca possession', async ({ page }) => {
-  await observeDraws(page, '/boca/riquelme/');
+test('Riquelme uses the shared Boca sprites in the motion sheet and stadium', async ({ page }) => {
+  await observeDraws(page, '/boca/palermo/');
   await page.goto('/sheet.html?kit=river&player=BOC-10&motion=1');
   await expect(page.locator('#play')).toBeVisible();
   for (const [action, file] of [
@@ -367,43 +372,45 @@ test('River #11 shows Berti on his sheet, pass selector and command menu', async
   );
 });
 
-test('Salas runs in from the side on the opening pass before facing the camera', async ({
-  page,
-}) => {
-  await observeDraws(page, '/salas/');
+test('the receiver faces the camera on the opening pass', async ({ page }) => {
+  // Gallardo kicks off to Salas, who runs on the shared River sheets. He meets the ball
+  // facing the camera, without the side view or the side-on receive strip.
+  await observeDraws(page, '/gallardo/');
   await page.goto('/?scene=player&kit=river');
   await expect(page.locator('#playback')).toBeVisible();
   await expect(page.locator('#playback')).toBeHidden({ timeout: 10000 });
-  await expect(page.locator('html')).toHaveAttribute('data-drawn', /(?:run|step)-side\.png/);
+  const drawn = await page.locator('html').getAttribute('data-drawn');
+  expect(drawn).toMatch(/run-front-v3\.webp/);
+  expect(drawn).not.toMatch(/run-side-v3\.webp|receive\.webp/);
 });
 
-test('Salas uses his dedicated kick artwork when passing to a teammate', async ({ page }) => {
-  await observeDraws(page, '/salas/');
+test('Salas uses the shared River pass strip', async ({ page }) => {
+  await observeDraws(page, '/gallardo/');
   await page.goto('/?scene=player&kit=river');
   await skipKickoff(page, 'RIV');
   await passTo(page, 9);
   await page.keyboard.press('Enter');
   await expect(page.locator('#playback')).toBeVisible();
-  await expect(page.locator('html')).toHaveAttribute('data-drawn', /pass-ground\.png/);
+  await expect(page.locator('html')).toHaveAttribute('data-drawn', /pass-ground\.webp/);
   await expect(page.locator('#playback')).toBeHidden();
   await expect(page.locator('#name')).toHaveText('Francescoli');
 });
 
-test('Salas uses his shooting strip when taking a shot', async ({ page }) => {
-  await observeDraws(page, '/salas/');
+test('Salas uses the shared River shot strip', async ({ page }) => {
+  await observeDraws(page, '/gallardo/');
   await page.goto('/?scene=player&kit=river');
   await skipKickoff(page, 'RIV');
   await page.keyboard.press('c');
   await page.getByRole('button', { name: /Shoot/ }).click();
   await expect(page.locator('#playback')).toBeVisible();
-  await expect(page.locator('html')).toHaveAttribute('data-drawn', /shoot-v2\.png/);
+  await expect(page.locator('html')).toHaveAttribute('data-drawn', /shoot-v2\.webp/);
   // A goal adds a 3 s celebration, so allow more than the default wait.
   await expect(page.locator('#playback')).toBeHidden({ timeout: 10000 });
   await expect(page.locator('#outcome')).toContainText(/Blocked|Saved|Punched|Wide|Goal/);
 });
 
 test('Salas keeps his full sprites after beating a tackle', async ({ page }) => {
-  await observeDraws(page, '/salas/');
+  await observeDraws(page, ['/gallardo/', '/salas/']);
   await page.goto('/?scene=player&kit=river');
   await skipKickoff(page, 'RIV');
   await page.keyboard.down('ArrowRight');
@@ -415,42 +422,42 @@ test('Salas keeps his full sprites after beating a tackle', async ({ page }) => 
   await expect(page.locator('#playback')).toBeHidden({ timeout: 10000 });
   await expect(page.locator('#outcome')).toContainText('Beat tackle');
   await expect(page.locator('#name')).toHaveText('Salas');
-  // The face-off uses his front portrait. The turned head is only drawn on the old body.
+  await expect(page.locator('html')).toHaveAttribute('data-drawn', /run-front-v3\.webp/);
   await expect(page.locator('html')).not.toHaveAttribute('data-drawn', /turn\.png/);
 });
 
 test('Salas retries a missing sheet and draws both full sprites before the rear-view fallback', async ({
   page,
 }) => {
-  await page.route('**/salas/run-front.png', (route) => route.abort(), { times: 1 });
-  await observeDraws(page, '/salas/');
+  await page.route('**/gallardo/run-front-v3.webp', (route) => route.abort(), { times: 1 });
+  await observeDraws(page, ['/gallardo/', '/salas/']);
   await page.goto('/sheet.html?kit=river&player=RIV-7&motion=1');
-  await expect(page.getByRole('alert')).toContainText('run-front.png');
+  await expect(page.getByRole('alert')).toContainText('run-front-v3.webp');
   await expect(page.locator('#play')).toBeHidden();
   await page.getByRole('button', { name: 'Retry' }).click();
   await expect(page.locator('#play')).toBeVisible();
   // The first two standing views must draw without a separate head overlay.
   await expect(page.locator('html')).toHaveAttribute(
     'data-drawn',
-    /^run-front\.png,run-side\.png,head\.png/,
+    /^run-front-v3\.webp,run-side-v3\.webp,head\.png/,
   );
-  // Both key drawings and intermediate drawings are sampled on the sheet.
-  for (const frame of ['0', '2', '4']) await page.locator('#frame').fill(frame);
-  for (const file of ['step-front.png', 'step-side.png'])
-    await expect(page.locator('html')).toHaveAttribute('data-drawn', new RegExp(file));
 });
 
-/** @param {import('@playwright/test').Page} page @param {string} folder */
+/** @param {import('@playwright/test').Page} page @param {string | string[]} folder */
 function observeDraws(page, folder) {
   // Observe actual canvas draws, since every file is preloaded before kickoff.
   return page.addInitScript((folder) => {
+    const folders = Array.isArray(folder) ? folder : [folder];
     const drawn = new Set();
     const ctx = globalThis.CanvasRenderingContext2D.prototype;
     ctx.drawImage = new Proxy(ctx.drawImage, {
       apply(original, self, args) {
         const result = Reflect.apply(original, self, args);
         const image = args[0];
-        if (image instanceof globalThis.HTMLImageElement && image.src.includes(folder)) {
+        if (
+          image instanceof globalThis.HTMLImageElement &&
+          folders.some((path) => image.src.includes(path))
+        ) {
           drawn.add(image.src.split('/').pop());
           globalThis.document.documentElement.dataset.drawn = [...drawn].join(',');
         }

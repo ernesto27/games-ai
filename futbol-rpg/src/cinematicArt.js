@@ -396,11 +396,18 @@ function receive(ctx, kit, frame) {
   const high = block ? 175 : 0;
   const contact = 475 - high;
   const approach = complete ? u : ease(u);
-  actor(ctx, kit, 1075 - 245 * approach - after * 108, 510, -side, complete ? t : t * 1.7, 0.9, {
-    motion: block ? 'block' : 'receive',
-    progress: t,
-    jump: block ? 72 * Math.sin(Math.PI * clamp((t - 0.26) / 0.7)) : 0,
-  });
+  if (block) {
+    // A field block keeps its side-on leap across the shot.
+    actor(ctx, kit, 1075 - 245 * approach - after * 108, 510, -side, t * 1.7, 0.9, {
+      motion: 'block',
+      progress: t,
+      jump: 72 * Math.sin(Math.PI * clamp((t - 0.26) / 0.7)),
+    });
+  } else {
+    // Whoever meets a pass, teammate or rival, faces the camera where the ball arrives,
+    // on the front running sheet, as in a completed pass.
+    actor(ctx, kit, 790, 510, 0, complete ? t : t * 1.7, 0.9, { motion: 'run', progress: t });
+  }
   if (!complete) impact(ctx, 740, contact, after * 2);
   const x = 40 + 700 * u - after * (spill ? 440 : 108);
   const y =
