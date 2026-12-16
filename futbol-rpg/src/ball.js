@@ -86,14 +86,18 @@ function pattern(ctx, roll, angle) {
 /** @param {Context} ctx @param {ReturnType<typeof import('./dribble.js').dribble>} ball
  * @param {number} angle @param {number} x @param {number} ground @param {number} scale */
 export function drawBall(ctx, ball, angle, x, ground, scale) {
+  // The ball never sinks into the ground: one that drops below it, like a goal falling
+  // into the net, rests on the turf. A negative lift would also give the shadow a negative
+  // radius, which the canvas rejects by throwing.
+  const lift = Math.max(0, ball.lift);
   ctx.save();
   ctx.translate(x, ground);
   const size = radius * scale;
-  ctx.fillStyle = `rgba(11,33,41,${0.6 - ball.lift * 0.02})`;
+  ctx.fillStyle = `rgba(11,33,41,${0.6 - lift * 0.02})`;
   ctx.beginPath();
-  ctx.ellipse(4, 0, size * 0.98, 6 + ball.lift * 0.1, 0, 0, tau);
+  ctx.ellipse(4, 0, size * 0.98, 6 + lift * 0.1, 0, 0, tau);
   ctx.fill();
-  ctx.translate(0, -size - ball.lift);
+  ctx.translate(0, -size - lift);
   ctx.scale(size, size);
   ctx.beginPath();
   ctx.arc(0, 0, 1, 0, tau);
