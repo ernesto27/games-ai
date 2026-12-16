@@ -128,6 +128,7 @@ export async function loadAppearances(designs) {
         }
         runner = {
           front: frontImage,
+          frontIdleCell: design.runner.frontIdleCell,
           frontCycle,
           side: sideImage,
           sideCycle,

@@ -13,12 +13,11 @@ function createPlayer(scene, kits, match) {
   tools.hidden = false;
   const texture = scene.textures.createCanvas('player', 580, 592);
   if (!texture) throw new Error('Could not create player texture');
-  // Draw the runner larger than his texture, like a closer camera. His head keeps its place
-  // near the top while his boots and the ball run off the bottom edge.
-  const drawScale = 1.18;
+  // Keep the runner and the ball in frame together.
+  const drawScale = 1.07;
   const pinned = 0.12;
   const sprite = scene.add
-    .image(scene.scale.width / 2, scene.scale.height * pinned, 'player')
+    .image(scene.scale.width / 2, scene.scale.height * pinned - 20, 'player')
     .setOrigin(0.5, pinned)
     .setScale(drawScale);
   scene.events.once('shutdown', () => {
@@ -48,7 +47,7 @@ function createPlayer(scene, kits, match) {
     const phase = (travelledStrides + strideOffset) % 1;
     const pose = gait(phase, speed, breathe ? idleSeconds : 0);
     const usesSharedRunner = kit.runner && (kit.team === 'RIV' || kit.team === 'BOC');
-    const scale = usesSharedRunner ? 1.11 + 0.04 * pose.swing : playerScale;
+    const scale = (usesSharedRunner ? 1.11 + 0.04 * pose.swing : playerScale) * 0.84;
     ctx.save();
     ctx.translate(ctx.canvas.width / 2, standingGroundY - 16 * pose.swing);
     ctx.scale(scale, scale);

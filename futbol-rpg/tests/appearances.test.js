@@ -89,7 +89,7 @@ test('River and Boca share their field sprites across every outfielder', () => {
   const river = createMatch(initial);
   const gallardo = appearance(kit, river, river.players[9]);
   const palermo = appearance(kit, river, river.players[19]);
-  expect(gallardo.runner?.front).toBe('/players/river/gallardo/run-front-v3.webp');
+  expect(gallardo.runner?.front).toBe('/players/river/francescoli/run-front-v2.webp');
   expect(gallardo.animations.shoot?.src).toBe('/players/river/gallardo/shoot-v2.webp');
   expect(palermo.runner?.front).toBe('/players/boca/palermo/run-front.webp');
   expect(palermo.animations.shoot?.src).toBe('/players/boca/palermo/shoot.webp');

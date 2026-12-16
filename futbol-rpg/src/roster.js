@@ -3,7 +3,7 @@
 /** @typedef {{shoulders:number,torso:number,muscle:number}} Body */
 /** Sheets for one running style. `strideMetres` is the distance one drawn cycle covers;
  * every player who runs with these sheets uses it, so shared drawings keep one pace.
- * @template T @typedef {{front:T, side:T, steps?:{front:T,side:T}, strideMetres?:number, frontCycle?:number[], sideCycle?:number[]}} RunnerSheets */
+ * @template T @typedef {{front:T, side:T, steps?:{front:T,side:T}, strideMetres?:number, frontCycle?:number[], sideCycle?:number[], frontIdleCell?:number}} RunnerSheets */
 /** @typedef {{runner?:RunnerSheets<string>,body?:Body,concept?:{name:string,src:string,teamLabel?:string}, captain?:boolean, river97?:'short'|'long'|'keeper', menu?:{avatar:string,portrait:string}, portrait?:'luna'|'rivera'|{src:string,turn?:string}, strideMetres?:number, animations?:Partial<Record<Motion,Strip>>}} Profile */
 
 // Francescoli lifts the opposite knee in cell 4, then reaches in cell 3.
@@ -162,7 +162,8 @@ export const roster = {
         },
       },
       runner: {
-        front: '/players/river/gallardo/run-front-v3.webp',
+        front: '/players/river/francescoli/run-front-v2.webp',
+        frontIdleCell: 2,
         side: '/players/river/gallardo/run-side-v3.webp',
         frontCycle: eightFrameStride,
         sideCycle: eightFrameStride,

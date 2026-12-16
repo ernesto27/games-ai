@@ -143,6 +143,8 @@ keeper keeps the amber shirt with a diagonal sash.
 
 [appearances.js](src/appearances.js) selects the full-body runner sheets and action strips
 from RIV #10 (Gallardo) for River outfielders and BOC #9 (Palermo) for Boca outfielders.
+The shared River front runner sheet depicts Francescoli; the side runner and action strips
+depict Gallardo.
 The drawings include each source player's face, kit and number. Portraits, labels and
 match attributes come from the selected player. Keeper artwork and animations come
 from the keeper's profile. Undrawn angles still use the joint-based renderer.

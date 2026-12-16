@@ -70,7 +70,8 @@ export function drawRunner(ctx, images, angle, pose, lift) {
 
   const compact = !images.steps;
   const viewCycle = profile ? images.sideCycle : images.frontCycle;
-  const index = runnerCell(pose.phase, pose.swing, profile, compact, viewCycle);
+  const cycleCell = runnerCell(pose.phase, pose.swing, profile, compact, viewCycle);
+  const index = !profile && cycleCell === 0 ? (images.frontIdleCell ?? 0) : cycleCell;
   const [hipX, sole, crown] = compact ? [256, 496, 16] : (profile ? side : front)[index];
   const baseCount = profile ? 6 : 8;
   const steps = images.steps && index >= baseCount ? images.steps : undefined;

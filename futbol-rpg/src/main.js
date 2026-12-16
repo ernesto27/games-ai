@@ -45,8 +45,10 @@ const knockout = new URLSearchParams(location.search).get('format') === 'knockou
 const match = createMatch(initial, 1, mode === 'ai' ? difficulty : undefined, knockout);
 if (match.ai) match.ai.techniques = new URLSearchParams(location.search).get('specials') === 'on';
 const openingPlayer = match.players[match.controlledId];
-if (mode === 'player')
+if (mode === 'player') {
+  document.body.classList.add('player-scene');
   element('game').setAttribute('aria-label', openingPlayer.name + ' on the stadium pitch');
+}
 renderHud({ ...initial, player: openingPlayer });
 const renderMap = drawFormation(match);
 
