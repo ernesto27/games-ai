@@ -17,6 +17,15 @@ export const commands = [
 
 export const contactMetres = 4;
 const releaseMetres = 5;
+// A carrier without the energy for a pass may still make one, so he is never stuck on the
+// ball. It spends what energy he has left and loses this many rating points.
+export const tiredPassPenalty = 20;
+
+/** Whether the player can afford a command. The plain Pass is always available: short of
+ * energy it becomes a tired pass. @param {{energy:number}} player @param {Command} command */
+export function affordable(player, command) {
+  return player.energy >= command.cost || (command.name === 'Pass' && !('title' in command));
+}
 
 /** @param {Match} match @param {boolean} manual */
 export function checkEncounter(match, manual) {
@@ -56,7 +65,7 @@ export function finishEncounter(match, choice, targetId, save) {
     const player = match.players[match.controlledId];
     if (
       !commands.includes(choice) ||
-      player.energy < choice.cost ||
+      !affordable(player, choice) ||
       match.ball.ownerId !== player.id
     )
       return false;
@@ -79,8 +88,9 @@ export function finishEncounter(match, choice, targetId, save) {
       target,
       special,
       save,
+      player.energy < choice.cost ? tiredPassPenalty : 0,
     );
-    player.energy -= choice.cost;
+    player.energy = Math.max(0, player.energy - choice.cost);
     if (match.cpu && match.lastAction.outcome === 'Goal') {
       placeKickoff(match, player.team === 'home' ? 'away' : 'home');
     }

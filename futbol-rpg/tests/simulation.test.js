@@ -1,4 +1,4 @@
-import { checkEncounter, finishEncounter, commands } from '../src/encounters.js';
+import { checkEncounter, contactMetres, finishEncounter, commands } from '../src/encounters.js';
 import { expect, test } from 'vitest';
 import { preview } from './fixture.js';
 import { selectKit } from '../src/kits.js';
@@ -167,6 +167,33 @@ test('a stationary River carrier is challenged even from outside pressing range'
   Object.assign(byGoal.ball, { x: 1, y: 34 });
   createRunner(byGoal)(30000, idle);
   expect(byGoal.encounter).toMatchObject({ manual: false });
+});
+
+test('after a cancelled encounter the rival waits beside a stationary carrier, not on him', () => {
+  const state = inPlay(createMatch(preview));
+  const carrier = state.players[state.controlledId];
+  const run = createRunner(state);
+  run(10000, idle);
+  expect(state.encounter).toMatchObject({ manual: false });
+  finishEncounter(state, null);
+  run(8000, idle);
+  const nearest = Math.min(
+    ...state.players
+      .filter((p) => p.team === 'away')
+      .map((p) => Math.hypot(p.x - carrier.x, p.y - carrier.y)),
+  );
+  // 3 m apart: both map markers stay readable and the rival is still in contact range.
+  expect(nearest).toBeCloseTo(3);
+  expect(nearest).toBeLessThanOrEqual(contactMetres);
+});
+
+test('a carrier out of energy can still pass his way out of a challenge', () => {
+  const state = inPlay(createMatch(preview));
+  state.players[state.controlledId].energy = 0;
+  createRunner(state)(10000, idle);
+  expect(state.encounter?.defenderIds.length).toBeGreaterThan(0);
+  expect(finishEncounter(state, commands[1])).toBe(true);
+  expect(state.lastAction?.action).toBe('Pass');
 });
 
 test('off-ball defenders keep their shape while a rival presses a stationary carrier', () => {

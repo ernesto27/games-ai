@@ -94,18 +94,40 @@ test('defenders hold the box edge and one marks a carrier approaching goal', () 
   /** @param {typeof carrier} p */
   const gap = (p) => Math.hypot(targets[p.id].x - carrier.x, targets[p.id].y - carrier.y);
   const defenders = match.players.filter((p) => p.team === 'home' && p.role === 'defender');
-  // One defender stands 3 m goal-side of the carrier.
-  const markers = defenders.filter((p) => Math.abs(gap(p) - 3) < 0.01);
+  // One defender stands 3 m goal-side of the carrier, on the line to the centre of goal.
+  const toGoal = { x: 0 - carrier.x, y: 34 - carrier.y };
+  const toGoalMetres = Math.hypot(toGoal.x, toGoal.y);
+  const goalSide = {
+    x: carrier.x + (toGoal.x / toGoalMetres) * 3,
+    y: carrier.y + (toGoal.y / toGoalMetres) * 3,
+  };
+  const markers = defenders.filter(
+    (p) => Math.hypot(targets[p.id].x - goalSide.x, targets[p.id].y - goalSide.y) < 0.01,
+  );
   expect(markers).toHaveLength(1);
   expect(targets[markers[0].id].x).toBeLessThan(carrier.x);
   // The rest hold the edge of the box instead of dropping onto the goal line.
   for (const p of defenders) {
     if (!targets[p.id].pressing) expect(targets[p.id].x).toBeGreaterThanOrEqual(16);
   }
-  // The steered player is left out, so a teammate presses the carrier instead.
+  // The steered player is left out, so a teammate presses the carrier instead. He stops
+  // 3 m short, inside contact range, rather than on the carrier's spot.
   expect(targets[6].pressing).toBe(false);
   const pressers = match.players.filter(
-    (p) => p.team === 'home' && targets[p.id].pressing && gap(p) < 0.01,
+    (p) => p.team === 'home' && targets[p.id].pressing && !markers.includes(p),
   );
   expect(pressers).toHaveLength(1);
+  expect(gap(pressers[0])).toBeCloseTo(3);
+});
+
+test('an AI carrier out of energy still passes instead of holding the ball', () => {
+  const match = createMatch(preview, 1, 'normal');
+  const run = createRunner(match);
+  while (match.ball.ownerId === null || match.ai?.stop) run(1000 / 60);
+  const carrier = match.players[match.ball.ownerId];
+  carrier.energy = 0;
+  // Running keeps him at zero, so he never recovers the 4 energy a full pass costs.
+  for (let frame = 0; frame < 4 * 60 && match.lastAction?.actorId !== carrier.id; frame++)
+    run(1000 / 60);
+  expect(match.lastAction).toMatchObject({ action: 'Pass', actorId: carrier.id });
 });

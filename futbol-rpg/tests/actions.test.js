@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { preview } from './fixture.js';
 import { answerShot, createMatch, createRunner, newAttack, snapshot } from '../src/simulation.js';
-import { checkEncounter, commands, finishEncounter } from '../src/encounters.js';
+import { checkEncounter, commands, finishEncounter, tiredPassPenalty } from '../src/encounters.js';
 
 test('a clear pass transfers movement and charges only the passer once', () => {
   const match = createMatch(preview);
@@ -24,6 +24,44 @@ test('a clear pass transfers movement and charges only the passer once', () => {
 });
 
 const [dribble, pass, shoot] = commands;
+
+test('an exhausted carrier can still make a tired pass, but nothing else', () => {
+  const match = createMatch(preview);
+  const carrier = match.players[match.controlledId];
+  carrier.energy = 1.5;
+  checkEncounter(match, true);
+  const laserThread = commands.find((c) => 'title' in c && c.name === 'Pass');
+  expect(finishEncounter(match, shoot)).toBe(false);
+  expect(finishEncounter(match, laserThread ?? null)).toBe(false);
+  expect(finishEncounter(match, pass, 6)).toBe(true);
+  expect(match.lastAction).toMatchObject({ action: 'Pass', actorId: carrier.id });
+  // The pass spends what is left and never drives energy below zero.
+  expect(carrier.energy).toBe(0);
+});
+
+test('a tired pass is intercepted more often than a pass with energy to spare', () => {
+  /** @param {number} energy */
+  const intercepted = (energy) => {
+    let count = 0;
+    for (let seed = 1; seed <= 400; seed++) {
+      const match = createMatch(preview, seed);
+      const carrier = match.players[match.controlledId];
+      const target = match.players[6];
+      // Stand a rival as good at intercepting as the carrier is at passing in the lane.
+      const rival = match.players[20];
+      Object.assign(rival, { x: (carrier.x + target.x) / 2, y: (carrier.y + target.y) / 2 });
+      rival.skills = { ...rival.skills, intercept: carrier.skills.pass };
+      carrier.energy = energy;
+      checkEncounter(match, true);
+      finishEncounter(match, pass, target.id);
+      if (match.lastAction?.outcome === 'Intercepted') count++;
+    }
+    return count / 400;
+  };
+  // Each rating point moves the duel by 1%, so the penalty shows up as about that many
+  // percentage points.
+  expect(intercepted(0) - intercepted(100)).toBeGreaterThan((tiredPassPenalty / 100) * 0.6);
+});
 
 test('invalid receivers, stale ownership and cancellation leave energy and seed untouched', () => {
   const match = createMatch(preview);

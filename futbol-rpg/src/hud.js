@@ -32,7 +32,83 @@ export function renderHud({ player, half, seconds, home, away }) {
 }
 
 /** @typedef {ReturnType<typeof import('./simulation.js').createMatch>} Match */
+/** @typedef {{x:number,y:number}} Spot */
 const svg = 'http://www.w3.org/2000/svg';
+// Markers have a 3 m radius, so centres this far apart only touch.
+const markerGapMetres = 6;
+const spreadPasses = 12;
+// How far a marker's offset from its player may change per redraw: 9 m takes about
+// 0.15 s at 60 frames per second.
+const offsetStepMetres = 1;
+
+/** Where to draw each map marker: its real position, nudged apart wherever two circles
+ * would overlap. Rivals in contact stand 4 m apart or less, closer than the markers are
+ * wide, so the map spreads them instead of the match. Pinned markers (the ball carrier and
+ * the selected player) keep their real spot unless they overlap each other or a marker
+ * pressed into a corner has nowhere else to go.
+ * @param {Spot[]} positions @param {Set<number>} pinned @returns {Spot[]} */
+export function spreadMarkers(positions, pinned) {
+  const spots = positions.map(({ x, y }) => ({ x, y }));
+  /** Move a spot along a unit direction, staying on the pitch, and return how far it got
+   * along that direction. Clamping inside the loop lets the next pass slide markers along
+   * the touchline. @param {Spot} spot @param {number} ux @param {number} uy @param {number} metres */
+  const shift = (spot, ux, uy, metres) => {
+    const { x, y } = spot;
+    spot.x = Math.max(0, Math.min(pitch.width, x + ux * metres));
+    spot.y = Math.max(0, Math.min(pitch.height, y + uy * metres));
+    return (spot.x - x) * ux + (spot.y - y) * uy;
+  };
+  for (let pass = 0; pass < spreadPasses; pass++) {
+    let overlapped = false;
+    for (let i = 0; i < spots.length; i++) {
+      for (let j = i + 1; j < spots.length; j++) {
+        const a = spots[i];
+        const b = spots[j];
+        const gap = Math.hypot(b.x - a.x, b.y - a.y);
+        if (gap >= markerGapMetres) continue;
+        overlapped = true;
+        // Markers on the same spot separate vertically, away from the nearer touchline,
+        // so the layout is deterministic and the moved marker has room.
+        const ux = gap > 0 ? (b.x - a.x) / gap : 0;
+        const uy = gap > 0 ? (b.y - a.y) / gap : a.y > pitch.height / 2 ? -1 : 1;
+        // A pinned marker stays put and the other one moves the whole way.
+        const shareA = pinned.has(i) === pinned.has(j) ? 0.5 : pinned.has(i) ? 0 : 1;
+        const push = markerGapMetres - gap;
+        // Whatever the touchline stops one marker from moving, the other takes, even if
+        // pinned. Otherwise a marker in a corner would stay buried under its neighbour.
+        const movedA = shift(a, -ux, -uy, push * shareA);
+        const movedB = shift(b, ux, uy, push - movedA);
+        if (movedA + movedB < push) shift(a, -ux, -uy, push - movedA - movedB);
+      }
+    }
+    if (!overlapped) break;
+  }
+  return spots;
+}
+
+/** Spread markers that slide into place instead of jumping. Real movement is drawn at
+ * once; only each marker's offset from its player eases, for example when the ball changes
+ * hands and a different marker becomes pinned. Pinned markers always sit on their player.
+ * A marker's first layout, and any layout with `settle`, is drawn in place at once.
+ * @returns {(positions: Spot[], pinned: Set<number>, settle?: boolean) => Spot[]} */
+export function markerLayout() {
+  /** @type {Spot[]} */
+  const offsets = [];
+  return (positions, pinned, settle = false) =>
+    spreadMarkers(positions, pinned).map((spot, id) => {
+      const player = positions[id];
+      const last = offsets[id];
+      let x = spot.x - player.x;
+      let y = spot.y - player.y;
+      const change = last ? Math.hypot(x - last.x, y - last.y) : 0;
+      if (last && !settle && !pinned.has(id) && change > offsetStepMetres) {
+        x = last.x + ((x - last.x) / change) * offsetStepMetres;
+        y = last.y + ((y - last.y) / change) * offsetStepMetres;
+      }
+      offsets[id] = { x, y };
+      return { x: player.x + x, y: player.y + y };
+    });
+}
 
 /** @param {Match} match */
 export function drawFormation(match) {
@@ -54,6 +130,8 @@ export function drawFormation(match) {
     group.append(marker);
     return { marker, dot, label, number, fill, lastX: NaN, lastY: NaN };
   });
+  const layout = markerLayout();
+  let drawnTick = NaN;
   /** @type {number|null} */
   let previousControl = null;
   /** @type {number|null} */
@@ -85,6 +163,12 @@ export function drawFormation(match) {
       previousOwner = ownerId;
     }
     // SVG viewBox units are metres. The browser scales pitch and markers together.
+    const pinned = new Set([selectedId]);
+    if (ownerId !== null) pinned.add(ownerId);
+    // While the match stands still (a command menu, a stoppage) nothing slides, so the
+    // frozen map shows every marker settled.
+    const spots = layout(match.players, pinned, match.tick === drawnTick);
+    drawnTick = match.tick;
     let path = '';
     for (const player of match.players) {
       const m = markers[player.id];
@@ -92,13 +176,14 @@ export function drawFormation(match) {
         m.number = player.number;
         m.label.textContent = String(player.number);
       }
-      if (m.lastX !== player.x || m.lastY !== player.y) {
-        m.lastX = player.x;
-        m.lastY = player.y;
-        m.dot.setAttribute('cx', String(player.x));
-        m.dot.setAttribute('cy', String(player.y));
-        m.label.setAttribute('x', String(player.x));
-        m.label.setAttribute('y', String(player.y));
+      const spot = spots[player.id];
+      if (m.lastX !== spot.x || m.lastY !== spot.y) {
+        m.lastX = spot.x;
+        m.lastY = spot.y;
+        m.dot.setAttribute('cx', String(spot.x));
+        m.dot.setAttribute('cy', String(spot.y));
+        m.label.setAttribute('x', String(spot.x));
+        m.label.setAttribute('y', String(spot.y));
       }
       if (!debug.hidden) path += `M${player.anchor.x} ${player.anchor.y}L${player.x} ${player.y}`;
     }
@@ -106,12 +191,15 @@ export function drawFormation(match) {
       if (path) lines.setAttribute('d', path);
       else lines.removeAttribute('d');
     }
-    // Offset only possessed balls so the owner’s number stays visible.
+    // Offset only possessed balls so the owner’s number stays visible. A possessed ball
+    // follows the owner's marker, which leaves his spot only to make room for the selected
+    // player's marker.
+    const { x: bx, y: by } = ownerId === null ? { x, y } : spots[ownerId];
     ball.setAttribute(
       'cx',
-      String(ownerId === null ? x : x + (x > pitch.width - 2.5 ? -2.5 : 2.5)),
+      String(ownerId === null ? bx : bx + (bx > pitch.width - 2.5 ? -2.5 : 2.5)),
     );
-    ball.setAttribute('cy', String(ownerId === null ? y : y + (y > pitch.height - 2 ? -2 : 2)));
+    ball.setAttribute('cy', String(ownerId === null ? by : by + (by > pitch.height - 2 ? -2 : 2)));
   }
   render();
   return render;

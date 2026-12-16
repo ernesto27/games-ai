@@ -1,6 +1,12 @@
 import { specials, canUseTechnique } from './techniques.js';
 import { pitch, random, recoveringFromDribble } from './match.js';
-import { checkEncounter, contactMetres, commands, finishEncounter } from './encounters.js';
+import {
+  affordable,
+  checkEncounter,
+  contactMetres,
+  commands,
+  finishEncounter,
+} from './encounters.js';
 import { distance, inLane, passTargets } from './actions.js';
 
 /** @typedef {ReturnType<typeof import('./simulation.js').createMatch>} Match */
@@ -26,6 +32,25 @@ const lineGapMetres = 4;
 // rival carrier from the goal side, close enough to challenge.
 const markCarrierMetres = 35;
 const carrierGapMetres = 3;
+
+/** Where a presser stops: carrierGapMetres short of the carrier, on the side he comes
+ * from. That is already inside contact range, so he can still challenge, but he no longer
+ * stands on the carrier's spot, where the two map markers would stack. A presser already
+ * on that spot steps out goal-side.
+ * @param {Player} presser @param {Player} carrier @param {number} ownGoal */
+function pressPoint(presser, carrier, ownGoal) {
+  let dx = presser.x - carrier.x;
+  let dy = presser.y - carrier.y;
+  if (!dx && !dy) {
+    dx = ownGoal - carrier.x;
+    dy = pitch.height / 2 - carrier.y;
+  }
+  const length = Math.hypot(dx, dy) || 1;
+  return {
+    x: carrier.x + (dx / length) * carrierGapMetres,
+    y: carrier.y + (dy / length) * carrierGapMetres,
+  };
+}
 
 /** @typedef {'home'|'away'} Side */
 /** @typedef {'Kickoff'|'Throw-in'|'Corner'|'Goal kick'|'Free kick'|'Penalty'|'Interval'|'Shootout'} Stoppage */
@@ -195,8 +220,8 @@ export function positionTeams(match, ai) {
         (p === press || p === support) &&
         (!owner || (p === press && pressFromDistance) || distance(p, ball) < pressure)
       ) {
-        x = ball.x;
-        y = ball.y;
+        // A loose ball is collected by touching it; a carrier is challenged from close by.
+        ({ x, y } = owner ? pressPoint(p, owner, ownGoal) : ball);
         speed = ai.pressSpeed ?? 8;
         pressing = true;
       } else if (threat && p === marker) {
@@ -278,7 +303,7 @@ function decide(match, ai, carrier) {
     (forward && best > 6) ||
     (pressured && (risk || carrier.role !== 'forward'));
   const choice = shootNow ? shoot : passNow ? pass : pressured ? dribble : null;
-  if (!choice || carrier.energy < choice.cost) return;
+  if (!choice || !affordable(carrier, choice)) return;
   checkEncounter(match, true);
   // In practice the user's keeper answers every rival shot, so leave it pending.
   if (choice === shoot && !match.ai && carrier.team === 'away' && match.encounter) {

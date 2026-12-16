@@ -92,8 +92,9 @@ function contest(match, attack, defence) {
  * @param {Match} match @param {Action} action @param {number[]} defenderIds @param {Player} target
  * @param {import('./techniques.js').Special} [special] @param {Save} [save] The user's keeper move
  * against this shot. Without one the keeper tries to hold it, as AI keepers always do.
+ * @param {number} [penalty] Rating points the carrier loses, for a tired pass.
  * @returns {ActionResult} */
-export function resolveAction(match, action, defenderIds, target, special, save) {
+export function resolveAction(match, action, defenderIds, target, special, save, penalty = 0) {
   const { players, controlledId } = match;
   const carrier = players[controlledId];
   const opponents = players.filter((p) => p.team !== carrier.team);
@@ -101,7 +102,7 @@ export function resolveAction(match, action, defenderIds, target, special, save)
   /** @type {number[]} */
   const faced = [];
   let critical = false;
-  const bonus = special?.bonus ?? 0;
+  const bonus = (special?.bonus ?? 0) - penalty;
   /** @type {Pick<ActionResult,'technique'|'counter'|'delivery'|'save'>} */
   const moves = {};
   if (save) moves.save = save;

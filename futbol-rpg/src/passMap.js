@@ -105,7 +105,10 @@ export function passMap(match, dialog, signal, confirm) {
       dialog.setAttribute('aria-labelledby', 'pass-heading');
       dialog.setAttribute('aria-describedby', 'pass-tip');
       const name = 'title' in choice ? choice.title : choice.name;
-      element('pass-cost').textContent = name + ' · ' + choice.cost + ' energy';
+      element('pass-cost').textContent =
+        name +
+        ' · ' +
+        (carrier.energy < choice.cost ? 'tired, less accurate' : choice.cost + ' energy');
       line.setAttribute('x1', String(carrier.x));
       line.setAttribute('y1', String(carrier.y));
       spots.replaceChildren(

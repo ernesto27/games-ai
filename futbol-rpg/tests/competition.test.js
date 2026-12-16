@@ -80,12 +80,12 @@ test('a foul inside the area awards a penalty, a goal restarts once for the conc
 });
 
 test('a draw stands in regulation and the same seeded knockout plays both extra periods', () => {
-  const draw = createMatch(preview, 33, 'normal');
+  const draw = createMatch(preview, 26, 'normal');
   createRunner(draw)(300000);
   expect(draw.tick).toBe(10800);
   expect(draw.ai?.winner).toBeNull();
   expect(draw.ai?.home.substitutions).toHaveLength(1);
-  const m = createMatch(preview, 33, 'normal', true);
+  const m = createMatch(preview, 26, 'normal', true);
   const ai = m.ai;
   if (!ai) throw new Error('Missing AI');
   const replay = snapshot(m);
@@ -95,9 +95,9 @@ test('a draw stands in regulation and the same seeded knockout plays both extra 
   expect(m).toEqual(replay);
   expect(m.half).toBe('FT');
   expect(elapsedSeconds(m)).toBe(7200);
-  expect([m.home.score, m.away.score]).toEqual([3, 3]);
-  expect(ai.home.kicks.filter(Boolean)).toHaveLength(4);
-  expect(ai.away.kicks.filter(Boolean)).toHaveLength(5);
+  expect([m.home.score, m.away.score]).toEqual([6, 6]);
+  expect(ai.home.kicks.filter(Boolean)).toHaveLength(2);
+  expect(ai.away.kicks.filter(Boolean)).toHaveLength(3);
   expect(ai.winner).toBe('away');
   expect(ai.home.substitutions).toHaveLength(2);
   expect(ai.home.possessionTicks + ai.away.possessionTicks).toBeLessThanOrEqual(m.tick);
@@ -148,11 +148,11 @@ test('shootout stops when unreachable and sudden death waits for both kicks', ()
 });
 
 test('open play can earn a penalty or corners without injecting a restart', () => {
-  const penalty = createMatch(preview, 76, 'easy');
+  const penalty = createMatch(preview, 30, 'easy');
   createRunner(penalty)(300000);
   expect(penalty.ai?.away.penalties).toBe(1);
-  expect(penalty.ai?.log).toContain('40′ TST penalty goal · 3 – 2');
-  const corners = createMatch(preview, 9, 'easy');
+  expect(penalty.ai?.log).toContain('87′ TST penalty goal · 2 – 3');
+  const corners = createMatch(preview, 4, 'easy');
   createRunner(corners)(300000);
   expect(corners.ai?.home.corners).toBe(1);
 });

@@ -1,7 +1,7 @@
 import { passMap } from './passMap.js';
 import { answerShot, canCommand, newAttack, switchDefender } from './simulation.js';
 import { bindings } from './mapControls.js';
-import { checkEncounter, commands, finishEncounter } from './encounters.js';
+import { affordable, checkEncounter, commands, finishEncounter } from './encounters.js';
 import { element } from './hud.js';
 import { roster } from './roster.js';
 
@@ -63,6 +63,8 @@ export function commandMenu(scene, match, playAction, playShot) {
     if (command) playAction();
   };
   const map = passMap(match, dialog, signal, finish);
+  /** @type {HTMLSpanElement[]} */
+  const costs = [];
   const buttons = plays.map((command) => {
     const button = document.createElement('button');
     // The cursor shows on the focused row only.
@@ -71,6 +73,7 @@ export function commandMenu(scene, match, playAction, playShot) {
     const cost = document.createElement('span');
     cost.className = 'cost';
     cost.textContent = `${command.cost} EN`;
+    costs.push(cost);
     button.append(cursor, command.name, cost);
     button.addEventListener(
       'click',
@@ -163,16 +166,16 @@ export function commandMenu(scene, match, playAction, playShot) {
     buttons.forEach((button, i) => {
       // With no rival in range there is nobody to dribble past.
       button.hidden = Boolean(shooter) || (plays[i].name === 'Dribble' && !defenderIds.length);
-      button.disabled = plays[i].cost > player.energy;
+      button.disabled = !affordable(player, plays[i]);
+      // Short of energy, the pass is still on offer as a tired pass.
+      costs[i].textContent = plays[i].cost > player.energy ? 'TIRED' : `${plays[i].cost} EN`;
     });
     for (const button of saveButtons) button.hidden = !shooter;
     element('command-tip').textContent = shooter
       ? 'Left/Right Catch · Up Punch'
-      : buttons.every((b) => b.disabled || b.hidden)
-        ? 'Low energy · Rest to recover'
-        : '↑↓ Select · Enter OK';
+      : '↑↓ Select · Enter OK';
     dialog.showModal();
-    // Enter the same picker as a manual pass, retaining Back and low-energy recovery.
+    // Enter the same picker as a manual pass, retaining Back.
     if (player.role === 'keeper' && match.encounter.manual) passButton.click();
   };
   const open = () => {

@@ -53,7 +53,7 @@ The scoreboard reveals goals when playback ends.
 | [src/sheet.js](src/sheet.js) | Character references and frame inspection in [sheet.html](sheet.html) |
 | [src/stadium.js](src/stadium.js) | One-time drawing of stands, spectators, flags, floodlights and boards |
 | [src/scroll.js](src/scroll.js) | Browser-independent preview speed and distance calculation |
-| [src/hud.js](src/hud.js) | DOM updates, accessible energy meter and numbered SVG markers, ball and formation debug lines |
+| [src/hud.js](src/hud.js) | DOM updates, accessible energy meter and numbered SVG markers (spread apart on the map only, so none overlap), ball and formation debug lines |
 | [src/match.js](src/match.js) | Pitch size, preview ratings, seeded randomness, elapsed time and energy limits |
 | [src/metrics.js](src/metrics.js) | Pure formatting of loading progress and frame diagnostics |
 

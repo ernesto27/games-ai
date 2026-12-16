@@ -134,7 +134,7 @@ export function answerShot(match, save) {
 /** Practice kickoffs open with a pass from the centre spot to the closest outfield
  * teammate. It resolves like a chosen Pass, so it plays the pass cinematic and hands
  * control to the receiver. If the ball has left the spot, for example through the debug
- * tools, or the taker lacks the energy to pass, play simply continues.
+ * tools, play simply continues.
  * @param {Match} match @returns {boolean} Whether the kickoff pass was played. */
 function takeKickoff(match) {
   match.kickoffPass = false;
