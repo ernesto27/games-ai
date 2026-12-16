@@ -15,14 +15,16 @@ test('the two contact poses agree with the ball on the sheet and after complete 
   }
 });
 
-test('the runner plants both boots at rest and holds each drawing for two sheet samples', () => {
+test('the runner plants both boots at rest and holds six drawings per stride', () => {
   const phases = Array.from({ length: 24 }, (_, i) => i / 24);
-  expect(new Set(phases.map((t) => runnerCell(t, 1, false))).size).toBe(12);
+  expect(new Set(phases.map((t) => runnerCell(t, 1, false))).size).toBe(6);
   for (const profile of [true, false]) {
-    const cells = phases.map((t) => runnerCell(t, 1, profile));
-    for (let i = 0; i < 24; i += 2) {
-      expect(cells[i]).toBe(cells[i + 1]);
-      expect(cells[i]).not.toBe(cells[(i + 2) % 24]);
+    // Start at the contact sample (touchPhase is 22/24): from there each drawing holds for
+    // four of the 24 samples, a sixth of the stride.
+    const cells = phases.map((_, i) => runnerCell(phases[(i + 22) % 24], 1, profile));
+    for (let i = 0; i < 24; i += 4) {
+      expect(new Set(cells.slice(i, i + 4)).size).toBe(1);
+      expect(cells[i]).not.toBe(cells[(i + 4) % 24]);
     }
     expect(phases.every((t) => runnerCell(t, 0, profile) === 0)).toBe(true);
     expect(runnerCell(1, 1, profile)).toBe(runnerCell(0, 1, profile));
@@ -53,7 +55,7 @@ test('Francescoli lifts the opposite knee before switching feet', () => {
     const phase = (touchPhase + (i + 0.25) / 12) % 1;
     return runnerCell(phase, 1, false, true, cycle);
   });
-  expect(cells).toEqual([1, 1, 2, 2, 4, 3, 5, 5, 6, 6, 7, 7]);
+  expect(cells).toEqual([1, 1, 2, 2, 4, 4, 5, 5, 6, 6, 7, 7]);
 });
 
 test.each([false, true])(
@@ -66,7 +68,7 @@ test.each([false, true])(
       const phase = (touchPhase + i / 12) % 1;
       return runnerCell(phase, 1, profile, true, cycle);
     });
-    expect(cells).toEqual([1, 1, 2, 2, 3, 4, 5, 5, 6, 6, 7, 8]);
+    expect(cells).toEqual([1, 1, 2, 2, 3, 3, 5, 5, 6, 6, 7, 7]);
     expect(runnerCell(touchPhase, 0, profile, true, cycle)).toBe(0);
   },
 );

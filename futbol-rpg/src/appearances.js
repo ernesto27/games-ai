@@ -1,8 +1,9 @@
 import { roster } from './roster.js';
 
 // Leg cadence for drawn running sheets: lower is slower. Only the animation changes;
-// map speed and match timing are untouched.
-export const runCadence = 0.8;
+// map speed and match timing are untouched. At 1.05 a 4.2 m sheet loops every 4 m, so at
+// the 8 m/s top speed a stride takes half a second, the pace of an anime sprint.
+export const runCadence = 1.05;
 
 /** @typedef {import('./roster.js').Motion} Motion */
 /** @typedef {ReturnType<typeof import('./kits.js').selectKit>} Kit */

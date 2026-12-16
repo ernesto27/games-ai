@@ -41,6 +41,10 @@ const frontStride = [3, 8, 1, 12, 6, 10, 7, 11, 5, 9, 2, 13];
 const sideStride = [5, 9, 1, 7, 2, 8, 5, 6, 3, 10, 4, 11];
 // The compact sheets place the two contacts half a stride apart and reuse the passing pose.
 const compactStride = [1, 2, 3, 4, 5, 6, 7, 4];
+// Like an anime run, show six held drawings per stride, three per step: contact, support
+// and knee lift. Each holds for a sixth of the cycle, about 83 ms at full speed, instead of
+// the sheet moving through every drawing.
+const heldDrawings = 6;
 
 /** Choose the landing, passing or knee-up drawing for each half-stride.
  * @param {number} phase @param {number} swing @param {boolean} profile
@@ -51,7 +55,8 @@ export function runnerCell(phase, swing, profile, compact = false, viewCycle) {
   // Centre the two sheet samples inside each hold so rounding a distance
   // to either side of the contact phase cannot select the preceding pose.
   const cycle = (phase + 1 - touchPhase + 0.25 / frames.length) % 1;
-  return frames[Math.floor(cycle * frames.length)];
+  const hold = Math.floor(cycle * heldDrawings);
+  return frames[Math.floor((hold * frames.length) / heldDrawings)];
 }
 
 /** @param {CanvasRenderingContext2D} ctx
