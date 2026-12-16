@@ -205,9 +205,28 @@ export function drawFormation(match) {
   return render;
 }
 
+/** The rival nearest the controlled player, whom the scene's runner faces.
+ * @param {Match} match */
+export function nearestRival({ players, controlledId }) {
+  const player = players[controlledId];
+  return players
+    .filter((p) => p.team !== player.team)
+    .reduce((a, b) =>
+      Math.hypot(a.x - player.x, a.y - player.y) <= Math.hypot(b.x - player.x, b.y - player.y)
+        ? a
+        : b,
+    );
+}
+
 /** @param {Match} match */
 export function liveHud(match) {
   let player = match.players[match.controlledId];
+  const rivalTag = element('rival-tag');
+  const rivalNumber = element('rival-number');
+  const rivalName = element('rival-name-tag');
+  rivalTag.hidden = false;
+  /** @type {Match['players'][number] | null} */
+  let rival = null;
   const time = element('clock');
   const half = element('half');
   // Start from the match, not the static preview's 2nd-half 78:24 header.
@@ -231,6 +250,12 @@ export function liveHud(match) {
         'aria-label',
         player.name + ' #' + player.number + ' on the stadium pitch',
       );
+    }
+    const nearest = nearestRival(match);
+    if (nearest !== rival || rivalNumber.textContent !== String(nearest.number)) {
+      rival = nearest;
+      rivalNumber.textContent = String(rival.number);
+      rivalName.textContent = rival.name;
     }
     const level = Math.floor(player.energy);
     if (changedPlayer || energy !== level) {

@@ -186,29 +186,7 @@ button[aria-pressed='true'] {
   color: #f8b800;
   border-color: currentColor;
 }
-#player-tools:not([hidden]) {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 10px;
-  line-height: 1.6;
-  margin-top: 12px;
-}
-main:has(#player-tools:not([hidden])) {
-  width: min(96vw, 1280px, calc((100dvh - 96px) * 8 / 7));
-}
-#player-tools a {
-  color: #f8b800;
-}
 @container (max-width: 600px) {
-  #player-tools:not([hidden]) {
-    font-size: 8px;
-    flex-wrap: wrap;
-    gap: 4px;
-  }
-  #player-tools span {
-    flex-basis: 100%;
-  }
   #debug {
     max-width: calc(32 * var(--cq));
     padding: 4px;
@@ -220,16 +198,6 @@ main:has(#player-tools:not([hidden])) {
   }
 }
 
-#switch-player {
-  background: #f8b800;
-  border-color: #fcfcfc;
-  color: #000;
-  min-height: 36px;
-}
-#command {
-  color: #f8b800;
-  border-color: currentColor;
-}
 /* The command window follows NES Captain Tsubasa: black panels with notched white
    pixel borders, a blinking cursor and blocky energy. The portraits keep their art. */
 #encounter {
@@ -784,70 +752,6 @@ button:disabled {
   }
 }
 
-/* Wide, short windows: put the scoreboard and map beside the scene so the scene can
-   use the full height. The design becomes a 1280 × 592 scene and a 520-unit side
-   column under the 100-unit header, so --cq keeps every size in the same design units. */
-@media (min-aspect-ratio: 5/3) {
-  body:not(.spectator) main {
-    --cq: calc(100cqw * 12.8 / 1800);
-    width: min(96vw, 1800px, calc((100dvh - 54px) * 1800 / 692));
-  }
-  body:not(.spectator) main:has(#player-tools:not([hidden])) {
-    width: min(96vw, 1800px, calc((100dvh - 96px) * 1800 / 692));
-  }
-  body:not(.spectator) #stage {
-    aspect-ratio: 1800 / 692;
-    grid-template-columns: 1280fr 520fr;
-    grid-template-rows: 100fr 592fr;
-  }
-  body:not(.spectator) header {
-    grid-column: 1 / -1;
-  }
-  body:not(.spectator) section {
-    flex-direction: column;
-    border-top: 0;
-    border-left: var(--px) solid #fcfcfc;
-  }
-  body:not(.spectator) .board {
-    width: 92%;
-    height: auto;
-    flex: 1;
-    margin-top: 4%;
-  }
-  body:not(.spectator) .pitch {
-    width: 92%;
-    margin-bottom: 4%;
-  }
-  body:not(.spectator) .time {
-    font-size: calc(3 * var(--cq));
-  }
-  body:not(.spectator) #half {
-    font-size: calc(1.5 * var(--cq));
-  }
-  body:not(.spectator) .teams {
-    font-size: calc(1.8 * var(--cq));
-  }
-  body:not(.spectator) .teams svg {
-    width: calc(4.4 * var(--cq));
-  }
-  body:not(.spectator) #score {
-    font-size: calc(3.6 * var(--cq));
-  }
-  /* Keep the overlays on the scene rather than over the side column. */
-  /* 16% of the 692-unit height clears the 100-unit header, as 10% does in 8:7. */
-  body:not(.spectator) #result:not([hidden]) {
-    top: 16%;
-    right: calc(520% / 18 + 1%);
-    max-width: 28%;
-  }
-  body:not(.spectator) #debug {
-    top: 16%;
-  }
-  body:not(.spectator) #playback:not([hidden]) {
-    bottom: 2%;
-  }
-}
-
 /* A paused game keeps the scene as it is; the clock blinks and the button turns gold. */
 [data-pause][aria-pressed='true'] {
   color: #f8b800;
@@ -858,5 +762,176 @@ button:disabled {
 @keyframes paused-blink {
   50% {
     visibility: hidden;
+  }
+}
+
+/* Player scene: the game fills the stage and the HUD floats over it, as in the anime
+   games. Our player's tag and the nearest rival's sit at the top, the clock and score at
+   bottom left and a light green tactical map at bottom centre. There is no tool bar or
+   footer; C, X and P still work from the keyboard. */
+body:not(.spectator) main {
+  width: min(96vw, 1280px, calc((100dvh - 24px) * 1280 / 592));
+}
+body:not(.spectator) #stage {
+  display: block;
+  aspect-ratio: 1280 / 592;
+}
+body:not(.spectator) #game {
+  position: absolute;
+  inset: 0;
+}
+body:not(.spectator) header,
+#rival-tag:not([hidden]) {
+  position: absolute;
+  top: 3%;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: calc(1 * var(--cq));
+  padding: calc(1 * var(--cq)) calc(1.6 * var(--cq));
+  background: #0b2a66d9;
+  border: var(--px) solid #fcfcfc;
+  border-radius: calc(1 * var(--cq));
+  font-size: max(8px, calc(1.7 * var(--cq)));
+}
+body:not(.spectator) header {
+  left: 2%;
+}
+#rival-tag:not([hidden]) {
+  right: 2%;
+}
+body:not(.spectator) #number,
+#rival-number {
+  padding: calc(0.5 * var(--cq)) calc(0.8 * var(--cq));
+  color: #000;
+  background: #f8b800;
+}
+#rival-number {
+  background: #3cbcfc;
+}
+body:not(.spectator) #name {
+  margin-right: calc(1 * var(--cq));
+}
+body:not(.spectator) header .label {
+  display: none;
+}
+body:not(.spectator) #meter {
+  width: calc(14 * var(--cq));
+  height: max(6px, calc(1.6 * var(--cq)));
+}
+body:not(.spectator) #energy {
+  font-size: max(7px, calc(1.5 * var(--cq)));
+}
+body:not(.spectator) .max {
+  font-size: max(6px, calc(1.1 * var(--cq)));
+}
+body:not(.spectator) section {
+  position: absolute;
+  inset: 0;
+  display: block;
+  border: 0;
+  background: none;
+  pointer-events: none;
+}
+/* Light green and semi-opaque, so the markers read over the scene behind. */
+body:not(.spectator) .pitch {
+  position: absolute;
+  left: 50%;
+  bottom: 3%;
+  width: 34%;
+  transform: translateX(-50%);
+  background: #5cc24bb8;
+}
+body:not(.spectator) #pitch-lines {
+  stroke: #fff;
+}
+body:not(.spectator) .board {
+  position: absolute;
+  left: 2%;
+  bottom: 3%;
+  /* As wide as the clock or the team names need, so neither spills past the border. */
+  width: max-content;
+  height: auto;
+  grid-template-rows: auto auto;
+  background: #000a;
+}
+body:not(.spectator) .time {
+  font-size: max(10px, calc(3 * var(--cq)));
+  padding: calc(0.9 * var(--cq)) calc(1.2 * var(--cq));
+  gap: calc(1.4 * var(--cq));
+  color: #b8ffb0;
+  background: #0000bcb3;
+  text-shadow: 0 0 calc(0.6 * var(--cq)) #6dff5e;
+}
+body:not(.spectator) #half {
+  font-size: max(6px, calc(1.2 * var(--cq)));
+  text-shadow: none;
+}
+body:not(.spectator) .teams {
+  font-size: max(6px, calc(1.2 * var(--cq)));
+  gap: calc(1 * var(--cq));
+  padding: calc(0.8 * var(--cq)) calc(0.6 * var(--cq));
+}
+body:not(.spectator) .teams div {
+  grid-auto-flow: column;
+  align-items: center;
+  gap: calc(0.8 * var(--cq));
+}
+body:not(.spectator) .teams svg {
+  width: calc(2.4 * var(--cq));
+}
+body:not(.spectator) #score {
+  font-size: max(8px, calc(2.4 * var(--cq)));
+}
+body:not(.spectator) #result:not([hidden]) {
+  top: 14%;
+  right: 2%;
+  max-width: 30%;
+}
+body:not(.spectator) #debug {
+  top: 14%;
+}
+body:not(.spectator) #playback:not([hidden]) {
+  left: auto;
+  right: 2%;
+  bottom: 3%;
+}
+#player-tools,
+body:not(.spectator) footer {
+  display: none;
+}
+/* A failed load still shows its message and Retry. */
+body:not(.spectator) footer:has(#retry:not([hidden])) {
+  display: flex;
+}
+/* On a phone the wide scene is short, so the HUD shrinks and drops the energy figures. */
+@container (max-width: 600px) {
+  body:not(.spectator) header,
+  #rival-tag:not([hidden]) {
+    gap: 3px;
+    padding: 2px 4px;
+    border-width: 2px;
+    border-radius: 3px;
+    font-size: 6px;
+  }
+  body:not(.spectator) #energy,
+  body:not(.spectator) .max {
+    display: none;
+  }
+  body:not(.spectator) .time {
+    font-size: 8px;
+  }
+  body:not(.spectator) .teams,
+  body:not(.spectator) #half {
+    font-size: 5px;
+  }
+  body:not(.spectator) #score {
+    font-size: 6px;
+  }
+  body:not(.spectator) #result:not([hidden]) {
+    top: 18%;
+    gap: 3px;
+    padding: 3px 4px;
+    font-size: 6px;
   }
 }

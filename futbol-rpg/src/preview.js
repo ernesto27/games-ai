@@ -13,7 +13,14 @@ function createPlayer(scene, kits, match) {
   tools.hidden = false;
   const texture = scene.textures.createCanvas('player', 580, 592);
   if (!texture) throw new Error('Could not create player texture');
-  const sprite = scene.add.image(scene.scale.width / 2, 0, 'player').setOrigin(0.5, 0);
+  // Draw the runner larger than his texture, like a closer camera. His head keeps its place
+  // near the top while his boots and the ball run off the bottom edge.
+  const drawScale = 1.18;
+  const pinned = 0.12;
+  const sprite = scene.add
+    .image(scene.scale.width / 2, scene.scale.height * pinned, 'player')
+    .setOrigin(0.5, pinned)
+    .setScale(drawScale);
   scene.events.once('shutdown', () => {
     tools.hidden = true;
     scene.textures.remove('player');
