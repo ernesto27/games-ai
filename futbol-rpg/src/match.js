@@ -36,6 +36,19 @@ export function energyLevel(energy, capacity) {
 }
 
 export const pitch = { width: 105, height: 68 };
+// The penalty area reaches this far out from the goal line and either side of goal centre.
+const penaltyAreaDepthMetres = 16.5;
+const penaltyAreaHalfWidthMetres = 20.16;
+
+/** Whether a point lies in the penalty area that the `attacking` side shoots at.
+ * @param {{x:number,y:number}} point @param {'home'|'away'} attacking */
+export function inPenaltyArea({ x, y }, attacking) {
+  const fromGoalLine = attacking === 'home' ? pitch.width - x : x;
+  return (
+    fromGoalLine <= penaltyAreaDepthMetres &&
+    Math.abs(y - pitch.height / 2) <= penaltyAreaHalfWidthMetres
+  );
+}
 export const ticksPerSecond = 60;
 
 /** @param {{dribbleRecoveryUntilTick?:number}} player @param {number} tick */

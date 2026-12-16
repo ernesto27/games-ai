@@ -1,5 +1,5 @@
 import { slide } from './techniques.js';
-import { pitch, random, ticksPerSecond } from './match.js';
+import { inPenaltyArea, pitch, random, ticksPerSecond } from './match.js';
 
 /** @typedef {ReturnType<typeof import('./simulation.js').createMatch>} Match */
 /** @typedef {Match['players'][number]} Player */
@@ -27,6 +27,11 @@ const throwRangeMetres = 25;
 // Fists reach a shot that hands cannot hold, in rating points added to the keeper's save.
 const punchBonus = 15;
 const punchClearanceMetres = 13;
+// A shot from inside the penalty area gains these rating points. Beyond shotFalloffMetres
+// from goal centre every metre costs shotFalloffPerMetre, so long shots go in less often.
+const areaShotBonus = 15;
+const shotFalloffMetres = 12;
+const shotFalloffPerMetre = 2;
 // Every dive tires the keeper a little, whether he stops the shot or not.
 const saveCost = 6;
 
@@ -166,11 +171,13 @@ export function resolveAction(match, action, defenderIds, target, special, save,
   const keeper = opponents.find((p) => p.role === 'keeper');
   if (!keeper) throw new Error('Missing opposing goalkeeper');
   faced.push(keeper.id);
-  const distancePenalty = Math.max(0, distance(carrier, goal) - 12) * 1.3;
+  const distancePenalty =
+    Math.max(0, distance(carrier, goal) - shotFalloffMetres) * shotFalloffPerMetre;
+  const areaBonus = inPenaltyArea(carrier, carrier.team) ? areaShotBonus : 0;
   const punch = save === 'Punch';
   const attempt = contest(
     match,
-    carrier.skills.shoot - distancePenalty,
+    carrier.skills.shoot - distancePenalty + areaBonus,
     keeper.skills.save + (punch ? punchBonus : 0),
   );
   critical ||= attempt.critical;

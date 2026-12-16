@@ -116,7 +116,6 @@ test.each([
   [1600, 'Blocked', [17], 17, false],
   [8, 'Goal', [17, 11], 20, true],
   // A rebound goes at once to the nearest player other than the one who deflected it.
-  [1100, 'Loose ball', [17, 11], 13, false],
   [1300, 'Loose ball', [17], 20, false],
 ])(
   'a midfield shot resolves the block before the keeper, seed %i',
@@ -131,6 +130,17 @@ test.each([
     expect(match.away.score).toBe(0);
   },
 );
+
+test('a shot the keeper spills goes at once to the nearest player other than him', () => {
+  const match = createMatch(preview, 475);
+  Object.assign(match.players[9], { x: 88, y: 34 });
+  match.ball.x = 88;
+  checkEncounter(match, true);
+  finishEncounter(match, shoot);
+  expect(match.lastAction).toMatchObject({ outcome: 'Loose ball', faced: [11], critical: false });
+  // It spills 2 m away and the shooter, nearer than any rival, collects it.
+  expect(match.ball.ownerId).toBe(9);
+});
 
 test('a critical shot can beat a superior keeper and replay identically', () => {
   const match = createMatch(preview, 2000);
@@ -191,11 +201,13 @@ test('shot balance across 2000 reproducible trials separates distance and goalke
   }
   const close = goals(96, 78);
   const far = goals(70, 78);
-  expect(close).toBeGreaterThan(0.47);
-  expect(close).toBeLessThan(0.57);
-  expect(far).toBeGreaterThan(0.16);
-  expect(far).toBeLessThan(0.28);
+  expect(close).toBeGreaterThan(0.6);
+  expect(close).toBeLessThan(0.7);
+  expect(far).toBeGreaterThan(0.02);
+  expect(far).toBeLessThan(0.1);
   expect(goals(96, 98)).toBeLessThan(close - 0.15);
+  // One step into the penalty area, from 17 m to 16 m, is worth far more than a metre.
+  expect(goals(89, 78) - goals(88, 78)).toBeGreaterThan(0.12);
 });
 
 test('one extra defender reduces dribble success across the same 2000 seeds', () => {
@@ -269,7 +281,7 @@ test('manual steering cancels the first touch and releasing cannot restart it', 
 });
 
 test('a caught CPU shot pauses on the save tick until the keeper picks a teammate', () => {
-  const match = createMatch(preview, 5);
+  const match = createMatch(preview, 17);
   Object.assign(match.players[20], { x: 12, y: 34 });
   match.ball = { ownerId: 20, x: 12, y: 34 };
   const run = createRunner(match);

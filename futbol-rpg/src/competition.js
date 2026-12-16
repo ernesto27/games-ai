@@ -1,6 +1,6 @@
 import { playerName, skillsFor } from './players.js';
 import { distance, giveBall } from './actions.js';
-import { pitch, random } from './match.js';
+import { inPenaltyArea, pitch, random } from './match.js';
 import { kickoffNumber } from './formations.js';
 
 /** @typedef {import('./ai.js').AI} AI */
@@ -87,8 +87,7 @@ export function ballOut(match, ai, last, x, y) {
 
 /** @param {Match} match @param {AI} ai @param {Side} side @param {number} x @param {number} y */
 export function foul(match, ai, side, x, y) {
-  const home = side === 'home';
-  if ((home ? pitch.width - x : x) <= 16.5 && Math.abs(y - centre.y) <= 20.16) {
+  if (inPenaltyArea({ x, y }, side)) {
     stop(match, ai, 'Penalty', side);
     ai[side].penalties++;
     record(match, ai, match[side].name + ' · Penalty');
