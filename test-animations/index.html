@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Test animaciones</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #1e1e24; font-family: system-ui, sans-serif; }
+      #barra {
+        height: 48px; display: flex; align-items: center; gap: 10px;
+        padding: 0 16px; color: #eee; background: #14141a;
+      }
+      #barra select { font-size: 15px; padding: 4px 8px; }
+      #game { width: 100%; height: calc(100% - 48px); }
+    </style>
+  </head>
+  <body>
+    <div id="barra">
+      <label for="jugador">Jugador:</label>
+      <select id="jugador"></select>
+      <label for="tipo">Animación:</label>
+      <select id="tipo"></select>
+      <label for="direccion">Dirección:</label>
+      <select id="direccion">
+        <option value="normal">Normal</option>
+        <option value="espejo">Espejada</option>
+      </select>
+    </div>
+    <div id="game"></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

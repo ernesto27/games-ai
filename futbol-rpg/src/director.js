@@ -7,6 +7,10 @@ export const celebrateMs = 3000;
 /** @typedef {{scene:SceneName, durationMs:number, playerId:number, number:number}} Clip */
 /** @typedef {ReturnType<typeof import('./simulation.js').createMatch>} Match */
 
+// A shot's strike scene. River's drawn shot needs 1490 ms at test-animations' pace;
+// this plays it about a third faster while leaving room for wind-up and follow-through.
+export const shotStrikeMs = 1100;
+
 /** Copy only display data. Playback has no reference to the mutable match.
  * @param {import('./actions.js').ActionResult} result @param {Match['players']} players */
 export function sequence(result, players) {
@@ -39,7 +43,7 @@ export function sequence(result, players) {
     }
     if (outcome !== 'Loose ball') add('carry', faced.length ? 620 : 1100, playerId);
   } else if (!answered) {
-    add('strike', pass ? 760 : 650);
+    add('strike', pass ? 760 : action === 'Shoot' ? shotStrikeMs : 650);
     // Play the sky shot at half speed while keeping the strike and first touch snappy.
     add(
       'flight',
@@ -94,7 +98,7 @@ export function shotWindup(shooterId, players) {
     action: /** @type {const} */ ('Shoot'),
     outcome: undefined,
     critical: false,
-    clips: [clip('closeup', 480), clip('strike', 650), clip('flight', 1100)],
+    clips: [clip('closeup', 480), clip('strike', shotStrikeMs), clip('flight', 1100)],
     durationScale: 1,
     pass: undefined,
     delivery: undefined,

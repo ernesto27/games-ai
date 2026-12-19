@@ -1,0 +1,17 @@
+animiaciones
+
+[] - run 
+[] - dribble
+[] - parar la pelota desde un pase 
+[] jugador con pelota parada ,  cuando se muestrana acciones
+[] - pase a compañero 
+[] - barrida marcando
+[] - esquivar rival
+[] - animacion encuentro con rival
+[] - interceptar pase
+[] - para pelota con pecho
+[] cabezao en el aire
+
+arquero 
+
+[] - imagen acciones

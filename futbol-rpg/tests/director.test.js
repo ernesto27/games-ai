@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { sequence, playback, shotWindup } from '../src/director.js';
+import { sequence, playback, shotStrikeMs, shotWindup } from '../src/director.js';
 import { createMatch, snapshot } from '../src/simulation.js';
 import { commands, checkEncounter, finishEncounter } from '../src/encounters.js';
 import { preview } from '../src/match.js';
@@ -174,7 +174,7 @@ test('a rival shot flies in before the save menu, then only the save plays', () 
   const windup = shotWindup(20, players);
   expect(windup.clips.map((c) => [c.scene, c.durationMs, c.playerId])).toEqual([
     ['closeup', 480, 20],
-    ['strike', 650, 20],
+    ['strike', shotStrikeMs, 20],
     ['flight', 1100, 20],
   ]);
   expect(windup.outcome).toBeUndefined();

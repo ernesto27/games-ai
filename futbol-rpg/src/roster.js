@@ -4,7 +4,16 @@
 /** Sheets for one running style. `strideMetres` is the distance one drawn cycle covers;
  * every player who runs with these sheets uses it, so shared drawings keep one pace.
  * @template T @typedef {{front:T, side:T, steps?:{front:T,side:T}, strideMetres?:number, frontCycle?:number[], sideCycle?:number[], frontIdleCell?:number}} RunnerSheets */
-/** @typedef {{runner?:RunnerSheets<string>,body?:Body,concept?:{name:string,src:string,teamLabel?:string}, captain?:boolean, river97?:'short'|'long'|'keeper', menu?:{avatar:string,portrait:string}, portrait?:'luna'|'rivera'|{src:string,turn?:string}, strideMetres?:number, animations?:Partial<Record<Motion,Strip>>}} Profile */
+/** A run that Phaser plays as a looping sprite animation, one strip of equal cells per
+ * file. `carry` repeats the stride with the ball drawn in. `stand` is the cell held while
+ * the player stands still. `sole` is the boots' row and `height` the crown-to-boots size
+ * of the body, both in source pixels.
+ * @template T @typedef {{run:T, carry:T, frames:number, stand:number, sole:number, height:number}} RunAnimation */
+/** A shot that Phaser plays once as a sprite animation, with the ball drawn in each cell.
+ * `fps` and `holdMs`, the extra time per cell, set the pace as in test-animations; the
+ * whole shot is then fitted to the strike clip. `sole` and `height` as in RunAnimation.
+ * @template T @typedef {{src:T, frames:number, fps:number, holdMs:number[], sole:number, height:number}} ShotAnimation */
+/** @typedef {{runner?:RunnerSheets<string>,body?:Body,concept?:{name:string,src:string,teamLabel?:string}, captain?:boolean, river97?:'short'|'long'|'keeper', menu?:{avatar:string,portrait:string}, portrait?:'luna'|'rivera'|{src:string,turn?:string}, strideMetres?:number, animations?:Partial<Record<Motion,Strip>>, possessionArt?:string, runAnimation?:RunAnimation<string>, shotAnimation?:ShotAnimation<string>}} Profile */
 
 // Francescoli lifts the opposite knee in cell 4, then reaches in cell 3.
 const riverFrontCycle = [1, 1, 2, 2, 4, 3, 5, 5, 6, 6, 7, 7];
@@ -116,6 +125,7 @@ export const roster = {
     },
     8: { portrait: 'rivera', strideMetres: 3.45 },
     9: {
+      possessionArt: '/players/river/francescoli/interception-carry.webp',
       runner: {
         front: '/players/river/francescoli/run-front.webp',
         side: '/players/river/francescoli/run-side.webp',
@@ -128,9 +138,9 @@ export const roster = {
         dribble: { src: '/players/river/francescoli/dribble.webp', frames: 6, view: 'side' },
         tackle: { src: '/players/river/francescoli/tackle-v2.webp', frames: 10, view: 'side' },
         shoot: {
-          src: '/players/river/francescoli/shoot.webp',
+          src: '/players/river/francescoli/shoot-v2.webp',
           frames: 6,
-          frameStarts: [0, 0.15, 0.27, 0.36, 0.47, 0.72],
+          frameStarts: [0, 0.15, 0.24, 0.38, 0.52, 0.76],
         },
       },
       body: { shoulders: 0.96, torso: 1.07, muscle: 0.95 },
@@ -160,6 +170,26 @@ export const roster = {
           // Adjusting step, left plant, swing, contact, follow-through, recovery.
           frameStarts: [0, 0.19, 0.29, 0.38, 0.44, 0.68],
         },
+      },
+      // Francescoli's six-drawing run in a three-quarter view, played by Phaser in the live view.
+      runAnimation: {
+        run: '/players/river/francescoli/run-3q.webp',
+        carry: '/players/river/francescoli/run-3q-ball.webp',
+        frames: 6,
+        // The fifth drawing, with both boots on the turf, is the most upright.
+        stand: 4,
+        sole: 630,
+        height: 555,
+      },
+      // Francescoli's shot from test-animations, ball included, played by Phaser in the strike.
+      shotAnimation: {
+        src: '/players/river/francescoli/shot-3q.webp',
+        frames: 6,
+        fps: 8,
+        // A slow wind-up and plant, a quick contact and a long finish.
+        holdMs: [200, 160, 80, 0, 0, 300],
+        sole: 641,
+        height: 545,
       },
       runner: {
         front: '/players/river/francescoli/run-front-v2.webp',

@@ -1,5 +1,20 @@
 import { touchPhase } from './gait.js';
 
+/** Draw a 512 px cell with both the runner and his illustrated ball.
+ * @param {CanvasRenderingContext2D} ctx @param {HTMLImageElement} image
+ * @param {'intercept'|'carry'|'decision'} action @param {number} [progress] */
+export function drawPossessionArt(ctx, image, action, progress = 0) {
+  let cell = 11;
+  if (action === 'carry') cell = 4 + Math.min(6, Math.floor(progress * 7));
+  if (action === 'intercept') {
+    // Hold the boot on the incoming ball before playing the landing.
+    cell = progress < 0.18 ? 0 : progress < 0.63 ? 1 : progress < 0.83 ? 2 : 3;
+  }
+  const x = (cell % 4) * 512;
+  const y = Math.floor(cell / 4) * 512;
+  ctx.drawImage(image, x, y, 512, 512, -256, -496, 512, 512);
+}
+
 /** @typedef {import('./appearances.js').Appearance} Appearance */
 
 // Each row anchors a drawing by its horizontal centre, ground line and crown
@@ -46,6 +61,30 @@ const compactStride = [1, 2, 3, 4, 5, 6, 7, 4];
 // the sheet moving through every drawing.
 const heldDrawings = 6;
 
+/** On-screen height of a full-player runner drawing, in drawing units. The body
+ * shortens as the stride opens; the gait supplies the vertical movement.
+ * @param {number} swing */
+export const runnerHeight = (swing) => 488 - 30 * swing;
+
+// Drawings per second of a Phaser run animation at top speed: a six-drawing stride in 750 ms.
+export const runFrameRate = 8;
+
+/** Paint one cell of a run animation's ball-less strip on a canvas, with the boots at the
+ * origin and the height of the drawn runner at full stride. Cinematics use it, because they
+ * paint a whole scene on one canvas instead of showing Phaser sprites.
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {NonNullable<Appearance['runAnimation']>} strips @param {number} cell */
+export function drawRunCell(ctx, strips, cell) {
+  const image = strips.run;
+  const width = image.naturalWidth / strips.frames;
+  const height = image.naturalHeight;
+  const scale = runnerHeight(1) / strips.height;
+  ctx.save();
+  ctx.scale(scale, scale);
+  ctx.drawImage(image, cell * width, 0, width, height, -width / 2, -strips.sole, width, height);
+  ctx.restore();
+}
+
 /** Choose the landing, passing or knee-up drawing for each half-stride.
  * @param {number} phase @param {number} swing @param {boolean} profile
  * @param {boolean} [compact] @param {number[]} [viewCycle] */
@@ -83,7 +122,7 @@ export function drawRunner(ctx, images, angle, pose, lift) {
   const y = Math.floor((cell * width) / image.naturalWidth) * 512;
   // Remove changes in drawing height between sheets. The gait supplies
   // the vertical movement, leaving headroom during the airborne part of a step.
-  const scale = (488 - 30 * pose.swing) / (sole - crown);
+  const scale = runnerHeight(pose.swing) / (sole - crown);
   ctx.save();
   ctx.translate(0, -lift * (profile ? 0.3 : 0.12));
   ctx.scale(profile && Math.sin(angle) < 0 ? -scale : scale, scale);

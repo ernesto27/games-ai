@@ -48,6 +48,7 @@ The scoreboard reveals goals when playback ends.
 | [src/dribble.js](src/dribble.js) | Ball position, rebound height and roll from gait and distance |
 | [src/ball.js](src/ball.js) | Football panel geometry, projected rotation, shading and ground shadow |
 | [src/runnerSprites.js](src/runnerSprites.js) | Selects a full-player sprite by stride phase and aligns the boots with the pitch |
+| [src/spriteAnimations.js](src/spriteAnimations.js) | Adds loaded strips as Phaser sprite sheets and animations, and removes them on shutdown |
 | [src/player.js](src/player.js) and [src/portrait.js](src/portrait.js) | Projected body, kit, shadow, hair and expressions |
 | [src/luna.js](src/luna.js) | Luna’s inked curls, headband, side and rear views and facial expressions |
 | [src/sheet.js](src/sheet.js) | Character references and frame inspection in [sheet.html](sheet.html) |
@@ -143,11 +144,26 @@ keeper keeps the amber shirt with a diagonal sash.
 
 [appearances.js](src/appearances.js) selects the full-body runner sheets and action strips
 from RIV #10 (Gallardo) for River outfielders and BOC #9 (Palermo) for Boca outfielders.
-The shared River front runner sheet depicts Francescoli; the side runner and action strips
-depict Gallardo.
+The shared River front runner sheet depicts Francescoli; the shared side runner and action
+strips depict Gallardo. River #9 uses his own
+[shot strip](public/players/river/francescoli/shoot-v2.webp).
 The drawings include each source player's face, kit and number. Portraits, labels and
 match attributes come from the selected player. Keeper artwork and animations come
 from the keeper's profile. Undrawn angles still use the joint-based renderer.
+
+River #9 also has a personal [possession sheet](public/players/river/francescoli/interception-carry.webp).
+`runnerSprites.js` draws its interception, carry and decision frames with the illustrated
+ball. `cinematicArt.js` uses it for intercepted passes and carry shots. `preview.js` uses
+it when Francescoli runs with possession and when his command menu opens.
+
+River outfielders also share two strips from `test-animations` that Phaser plays as sprite
+animations instead of canvas drawings. `preview.js` loops the
+[run](public/players/river/francescoli/run-3q.webp), or the
+[carry](public/players/river/francescoli/run-3q-ball.webp) with the ball, at eight drawings a
+second at top speed, and holds the standing drawing at rest and behind the command menu.
+`passArt.js` paints the same run cells on the receive scene. `cinema.js` plays the
+[shot](public/players/river/francescoli/shot-3q.webp), ball included, over the strike scene;
+`cinematicArt.js` leaves that player and ball off the canvas and returns his position.
 
 Open `/sheet.html?kit=river&player=BOC-10&motion=1` to see Riquelme's character use
 Palermo's Boca 1997 motion art. The [Riquelme portrait](public/players/boca/riquelme/portrait.png)

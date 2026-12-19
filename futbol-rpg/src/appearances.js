@@ -9,7 +9,7 @@ export const runCadence = 1.05;
 /** @typedef {ReturnType<typeof import('./kits.js').selectKit>} Kit */
 /** @typedef {ReturnType<typeof import('./simulation.js').createMatch>} Match */
 /** @typedef {Omit<import('./roster.js').Strip,'src'> & {image:HTMLImageElement}} AnimationStrip */
-/** @typedef {Omit<Kit,'player'|'formation'> & {runner?:import('./roster.js').RunnerSheets<HTMLImageElement>,body:import('./roster.js').Body,player:{number:number,name:string},captain:boolean,river97?:import('./roster.js').Profile['river97'],portrait:'luna'|'rivera'|{front:HTMLImageElement,turn?:HTMLImageElement}, animations:Partial<Record<Motion,AnimationStrip>>}} Appearance */
+/** @typedef {Omit<Kit,'player'|'formation'> & {runner?:import('./roster.js').RunnerSheets<HTMLImageElement>,body:import('./roster.js').Body,player:{number:number,name:string},captain:boolean,river97?:import('./roster.js').Profile['river97'],portrait:'luna'|'rivera'|{front:HTMLImageElement,turn?:HTMLImageElement}, animations:Partial<Record<Motion,AnimationStrip>>, possessionArt?:HTMLImageElement, runAnimation?:import('./roster.js').RunAnimation<HTMLImageElement>, shotAnimation?:import('./roster.js').ShotAnimation<HTMLImageElement>}} Appearance */
 
 /** @param {Kit} kit @param {Match} match @param {Match['players'][number]} player */
 export function appearance(kit, match, player) {
@@ -36,6 +36,8 @@ export function appearance(kit, match, player) {
   const runner = motionProfile?.runner;
   const strideMetres = runner?.strideMetres ?? motionProfile?.strideMetres ?? uniform.strideMetres;
   const animations = { ...motionProfile?.animations };
+  const ownShot = team === 'RIV' && player.number === 9 ? profile?.animations?.shoot : undefined;
+  if (ownShot) animations.shoot = ownShot;
   return {
     ...uniform,
     ...(profile?.river97 === 'keeper'
@@ -51,6 +53,9 @@ export function appearance(kit, match, player) {
     // Drawn running sheets set their own pace; the joint-based body uses the player's stride.
     strideMetres: runner ? strideMetres / runCadence : strideMetres,
     animations,
+    possessionArt: profile?.possessionArt,
+    runAnimation: motionProfile?.runAnimation,
+    shotAnimation: motionProfile?.shotAnimation,
   };
 }
 
@@ -135,7 +140,44 @@ export async function loadAppearances(designs) {
           steps: stepFront && stepSide ? { front: stepFront, side: stepSide } : undefined,
         };
       }
-      return { ...design, portrait, animations, runner };
+      const possessionArt = design.possessionArt ? await image(design.possessionArt) : undefined;
+      if (
+        possessionArt &&
+        (possessionArt.naturalWidth !== 2048 || possessionArt.naturalHeight !== 1536)
+      ) {
+        throw new Error(`Expected a 2048 × 1536 possession sheet for ${possessionArt.src}`);
+      }
+      let runAnimation;
+      if (design.runAnimation) {
+        const { frames } = design.runAnimation;
+        const [run, carry] = await Promise.all([
+          image(design.runAnimation.run),
+          image(design.runAnimation.carry),
+        ]);
+        // Phaser cuts each strip into equal cells, and both strips share the boot line.
+        for (const strip of [run, carry]) {
+          if (strip.naturalWidth % frames !== 0 || strip.naturalHeight !== run.naturalHeight)
+            throw new Error('Invalid run animation strip ' + strip.src);
+        }
+        runAnimation = { ...design.runAnimation, run, carry };
+      }
+      let shotAnimation;
+      if (design.shotAnimation) {
+        const { frames, holdMs } = design.shotAnimation;
+        const shot = await image(design.shotAnimation.src);
+        if (shot.naturalWidth % frames !== 0 || holdMs.length !== frames)
+          throw new Error('Invalid shot animation strip ' + shot.src);
+        shotAnimation = { ...design.shotAnimation, src: shot };
+      }
+      return {
+        ...design,
+        portrait,
+        animations,
+        runner,
+        possessionArt,
+        runAnimation,
+        shotAnimation,
+      };
     }),
   );
 }

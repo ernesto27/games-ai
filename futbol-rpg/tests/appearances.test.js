@@ -85,12 +85,20 @@ test('equal numbers on opposing teams have independent portraits and uniforms', 
   );
 });
 
-test('River and Boca share their field sprites across every outfielder', () => {
+test('River and Boca share field sprites and Francescoli keeps his own shot', () => {
   const river = createMatch(initial);
   const gallardo = appearance(kit, river, river.players[9]);
+  const francescoli = appearance(kit, river, river.players[8]);
   const palermo = appearance(kit, river, river.players[19]);
   expect(gallardo.runner?.front).toBe('/players/river/francescoli/run-front-v2.webp');
+  expect(gallardo.runAnimation).toMatchObject({
+    run: '/players/river/francescoli/run-3q.webp',
+    carry: '/players/river/francescoli/run-3q-ball.webp',
+    frames: 6,
+  });
+  expect(gallardo.shotAnimation?.src).toBe('/players/river/francescoli/shot-3q.webp');
   expect(gallardo.animations.shoot?.src).toBe('/players/river/gallardo/shoot-v2.webp');
+  expect(francescoli.animations.shoot?.src).toBe('/players/river/francescoli/shoot-v2.webp');
   expect(palermo.runner?.front).toBe('/players/boca/palermo/run-front.webp');
   expect(palermo.animations.shoot?.src).toBe('/players/boca/palermo/shoot.webp');
 
@@ -108,10 +116,21 @@ test('River and Boca share their field sprites across every outfielder', () => {
           ? shared[design.team]
           : undefined;
       expect(design.runner).toEqual(teamSprites?.runner);
+      // Only River outfielders play Francescoli's run as a Phaser animation.
+      expect(design.runAnimation).toEqual(
+        design.team === 'RIV' ? teamSprites?.runAnimation : undefined,
+      );
+      expect(design.shotAnimation).toEqual(
+        design.team === 'RIV' ? teamSprites?.shotAnimation : undefined,
+      );
       // Keepers keep only their own strips, such as Burgos's catch and punch.
       const own = roster[design.team]?.[player.number]?.animations;
+      const expectedAnimations =
+        teamSprites?.animations ?? (player.role === 'keeper' && own ? own : {});
       expect(design.animations).toEqual(
-        teamSprites?.animations ?? (player.role === 'keeper' && own ? own : {}),
+        design.team === 'RIV' && player.number === 9
+          ? { ...expectedAnimations, shoot: francescoli.animations.shoot }
+          : expectedAnimations,
       );
       if (teamSprites) expect(design.strideMetres).toBe(teamSprites.strideMetres);
       expect(design.player).toEqual({ number: player.number, name: player.name });

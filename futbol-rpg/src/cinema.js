@@ -2,6 +2,8 @@ import { playback, sequence, shotWindup } from './director.js';
 import { drawScene } from './cinematicArt.js';
 import { bindings } from './mapControls.js';
 import { element } from './hud.js';
+import { runnerHeight } from './runnerSprites.js';
+import { addStripAnimation, removeStripAnimations } from './spriteAnimations.js';
 
 /** @param {import('phaser').Scene} scene
  * @param {import('./appearances.js').Appearance[]} kits
@@ -10,6 +12,17 @@ export function createCinema(scene, kits) {
   const texture = scene.textures.createCanvas('cinema', scene.scale.width, scene.scale.height);
   if (!texture) throw new Error('Could not create cinematic texture');
   const screen = scene.add.image(0, 0, 'cinema').setOrigin(0).setDepth(1).setVisible(false);
+  /** @type {Set<string>} */
+  const shotKeys = new Set();
+  for (const { shotAnimation: strips } of kits) {
+    if (!strips) continue;
+    const { frames, fps, holdMs } = strips;
+    addStripAnimation(scene, shotKeys, strips.src, { frames, fps, holdMs, repeat: 0 });
+  }
+  // A drawn shooter plays over the canvas. Mirrored, his ball leaves toward the right,
+  // where the flight scene carries it to goal.
+  const shooter = scene.add.sprite(0, 0, '__DEFAULT').setDepth(2).setFlipX(true);
+  shooter.setVisible(false);
   const sky = scene.textures.get('background').getSourceImage();
   const cloud = scene.textures.get('cloud').getSourceImage();
   if (!(sky instanceof HTMLImageElement && cloud instanceof HTMLImageElement))
@@ -23,6 +36,8 @@ export function createCinema(scene, kits) {
   const { signal } = listeners;
   /** @type {ReturnType<typeof playback>|null} */
   let movie = null;
+  /** The movie whose shot already started, so the shot plays once. */
+  let shotMovie = movie;
   let receiving = false;
   function changeSpeed() {
     if (!movie) return;
@@ -39,7 +54,32 @@ export function createCinema(scene, kits) {
     screen.setVisible(true);
     skip.focus({ preventScroll: true });
   }
+  function hideShooter() {
+    shooter.anims.stop();
+    shooter.setVisible(false);
+  }
+  /** Start the shot once per movie and keep it over the shooter's spot on the canvas.
+   * @param {import('./cinematicArt.js').ShooterSprite|undefined} placement
+   * @param {number} clipMs Length of the strike clip at 1×. */
+  function showShooter(placement, clipMs) {
+    if (!movie || !placement) return hideShooter();
+    const { strips } = placement;
+    if (shotMovie !== movie) {
+      shotMovie = movie;
+      shooter.play(strips.src.src);
+    }
+    // Fit test-animations' pace to the clip and follow the playback speed button.
+    const shotMs =
+      (strips.frames * 1000) / strips.fps + strips.holdMs.reduce((sum, ms) => sum + ms, 0);
+    shooter.anims.timeScale = (movie.rate * shotMs) / clipMs;
+    shooter
+      .setPosition(placement.x, placement.y)
+      .setOrigin(0.5, strips.sole / shooter.height)
+      .setScale((placement.scale * runnerHeight(1)) / strips.height)
+      .setVisible(true);
+  }
   function finish() {
+    hideShooter();
     movie = null;
     controls.hidden = true;
     tools.inert = false;
@@ -66,6 +106,7 @@ export function createCinema(scene, kits) {
     listeners.abort();
     finish();
     scene.textures.remove('cinema');
+    removeStripAnimations(scene, shotKeys);
   });
   return {
     get playing() {
@@ -90,7 +131,7 @@ export function createCinema(scene, kits) {
       movie.advance(deltaMs);
       const frame = movie.frame;
       if (!frame) return finish();
-      drawScene(texture.context, kits, frame, backdrop);
+      showShooter(drawScene(texture.context, kits, frame, backdrop), frame.durationMs);
     },
   };
 }

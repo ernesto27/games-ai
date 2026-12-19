@@ -2,6 +2,7 @@ import { drawBall } from './ball.js';
 import { radius } from './dribble.js';
 import { gait, kneePosition, touchPhase } from './gait.js';
 import { drawPlayer } from './player.js';
+import { drawRunCell, runFrameRate } from './runnerSprites.js';
 import { portrait } from './portrait.js';
 import { topSpeed } from './scroll.js';
 
@@ -174,18 +175,28 @@ function flight(ctx, { sky, cloud }, t, metres) {
   );
 }
 
-/** @param {Context} ctx @param {Kit} kit @param {number} t */
-function receive(ctx, kit, t) {
+/** @param {Context} ctx @param {Kit} kit @param {Frame} frame */
+function receive(ctx, kit, frame) {
+  const t = frame.progress;
   // Face the live camera throughout, where play resumes, as the ball reaches his feet.
   // The stride still ends at contact, so the first live step continues it.
-  const phase = (touchPhase + 2 - (1 - t) * (kit.runner ? 1 : 1.35)) % 1;
-  const pose = gait(phase, topSpeed, 0);
   ctx.save();
   ctx.translate(640, 534);
   ctx.scale(1.08, 1.08);
-  // The drawn receive strip turns in from the side, which reads as running sideways on
-  // the spot here. Use the front running sheet so the receiver meets the ball as in play.
-  drawPlayer(ctx, 0, pose, 'Focused', kit, undefined, { motion: 'run', progress: t });
+  const strips = kit.runAnimation;
+  if (strips) {
+    // Count drawings back from contact at the live rate. The clip ends on the drawing
+    // before the standing one, where the live Phaser animation starts.
+    const before = Math.ceil((((1 - t) * frame.durationMs) / 1000) * runFrameRate);
+    const cell = (((strips.stand - before) % strips.frames) + strips.frames) % strips.frames;
+    drawRunCell(ctx, strips, cell);
+  } else {
+    const phase = (touchPhase + 2 - (1 - t) * (kit.runner ? 1 : 1.35)) % 1;
+    const pose = gait(phase, topSpeed, 0);
+    // The drawn receive strip turns in from the side, which reads as running sideways on
+    // the spot here. Use the front running sheet so the receiver meets the ball as in play.
+    drawPlayer(ctx, 0, pose, 'Focused', kit, undefined, { motion: 'run', progress: t });
+  }
   ctx.restore();
   const lift = (1 - t) * 215 + 32 * Math.sin(Math.PI * t);
   drawBall(
@@ -206,6 +217,6 @@ export function drawPass(ctx, passer, receiver, frame, metres, backdrop) {
   if (frame.scene === 'closeup') look(ctx, passer, receiver, t);
   if (frame.scene === 'strike') kick(ctx, passer, t);
   if (frame.scene === 'flight') flight(ctx, backdrop, t, metres);
-  if (frame.scene === 'receive') receive(ctx, receiver, t);
+  if (frame.scene === 'receive') receive(ctx, receiver, frame);
   ctx.restore();
 }

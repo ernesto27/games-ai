@@ -2,6 +2,7 @@ import { portrait } from './portrait.js';
 import { drawPass } from './passArt.js';
 import { drawBall } from './ball.js';
 import { drawPlayer } from './player.js';
+import { drawPossessionArt } from './runnerSprites.js';
 import { gait, touchPhase } from './gait.js';
 import { topSpeed } from './scroll.js';
 import { dribble, radius } from './dribble.js';
@@ -16,6 +17,11 @@ const celebrationStripMs = 1150;
 const ink = '#101932';
 const gold = '#ffcf53';
 const side = Math.PI / 2;
+// Every scene but the carry closes with an ink wipe over its last 8%.
+const wipeStart = 0.92;
+
+/** Where cinema.js shows a Phaser shooter over the canvas, in canvas pixels.
+ * @typedef {{strips:NonNullable<Kit['shotAnimation']>, x:number, y:number, scale:number}} ShooterSprite */
 
 /** @param {number} t */
 function clamp(t) {
@@ -222,6 +228,11 @@ function carry(ctx, kit, seconds, scale, angle) {
   ctx.save();
   ctx.translate(640 + 140 * angle, 516);
   ctx.scale(scale, scale);
+  if (kit.possessionArt) {
+    drawPossessionArt(ctx, kit.possessionArt, 'carry', pose.phase);
+    ctx.restore();
+    return;
+  }
   drawPlayer(ctx, facing, pose, 'Focused', kit, dribble(pose, metres), {
     motion: 'dribble',
     progress: pose.phase,
@@ -337,7 +348,8 @@ function duel(ctx, kit, rival, frame, sky) {
   ctx.restore();
 }
 
-/** @param {Context} ctx @param {Kit} kit @param {Frame} frame */
+/** @param {Context} ctx @param {Kit} kit @param {Frame} frame
+ * @returns {ShooterSprite|undefined} */
 function strike(ctx, kit, frame) {
   const t = frame.progress;
   if (frame.delivery === 'Throw') {
@@ -350,6 +362,20 @@ function strike(ctx, kit, frame) {
     return;
   }
   const shot = frame.action === 'Shoot';
+  const phaserShot = shot ? kit.shotAnimation : undefined;
+  if (phaserShot) {
+    // Phaser plays the shooter and his drawn ball over this canvas, so the canvas skips
+    // both. Hide him for the closing wipe, which he would otherwise cover.
+    if (t >= wipeStart) return undefined;
+    // Centre him in the 1280 px scene; the zoom only enlarges him on his own spot.
+    const zoom = 1 + 0.12 * ease(t);
+    return {
+      strips: phaserShot,
+      x: 640,
+      y: 460 + (508 - 460) * zoom,
+      scale: 0.94 * zoom,
+    };
+  }
   const drawnShot = shot ? kit.animations.shoot : undefined;
   const frameStarts = drawnShot?.frameStarts;
   const plantedAt = frameStarts?.[1] ?? (drawnShot ? 1 / drawnShot.frames : 0.64);
@@ -392,6 +418,13 @@ function strike(ctx, kit, frame) {
 /** @param {Context} ctx @param {Kit} kit @param {Frame} frame */
 function receive(ctx, kit, frame) {
   const t = frame.progress;
+  if (kit.possessionArt && frame.outcome === 'Intercepted') {
+    ctx.save();
+    ctx.translate(790, 510);
+    drawPossessionArt(ctx, kit.possessionArt, 'intercept', t);
+    ctx.restore();
+    return;
+  }
   const complete = frame.outcome === 'Pass complete';
   const block = frame.action === 'Shoot';
   const spill = frame.outcome === 'Loose ball';
@@ -548,6 +581,8 @@ function goalmouth(ctx, keeper, frame, sky) {
 export function drawScene(ctx, kits, frame, backdrop) {
   ctx.save();
   ctx.clearRect(0, 0, 1280, 592);
+  /** @type {ShooterSprite|undefined} */
+  let shooter;
   if (frame.pass) {
     drawPass(
       ctx,
@@ -558,12 +593,13 @@ export function drawScene(ctx, kits, frame, backdrop) {
       backdrop,
     );
   } else {
-    drawAction(ctx, kits, frame, backdrop.sky);
+    shooter = drawAction(ctx, kits, frame, backdrop.sky);
   }
   ctx.fillStyle = ink;
   ctx.fillRect(0, 0, 1280, 22);
   ctx.fillRect(0, 570, 1280, 22);
   ctx.restore();
+  return shooter;
 }
 
 /** The keeper reads the shot: his face fills the frame over horizontal speed lines.
@@ -678,6 +714,8 @@ function clearance(ctx, t, sky) {
 /** @param {Context} ctx @param {Kit[]} kits @param {Frame} frame @param {HTMLImageElement} sky */
 function drawAction(ctx, kits, frame, sky) {
   const { scene, progress: t, number } = frame;
+  /** @type {ShooterSprite|undefined} */
+  let shooter;
   const kit = kits[frame.actorId];
   const participant = kits[frame.playerId];
   switch (scene) {
@@ -737,7 +775,7 @@ function drawAction(ctx, kits, frame, sky) {
       break;
     }
     case 'strike':
-      strike(ctx, kit, frame);
+      shooter = strike(ctx, kit, frame);
       break;
     case 'flight': {
       streaks(ctx, t, frame.critical ? '#d56818' : '#217ec6');
@@ -808,9 +846,10 @@ function drawAction(ctx, kits, frame, sky) {
     }
   }
   ctx.fillStyle = ink;
-  const wipe = clamp((t - 0.92) / 0.08);
+  const wipe = clamp((t - wipeStart) / (1 - wipeStart));
   if (wipe > 0 && scene !== 'carry' && !(frame.final && frame.outcome === 'Pass complete')) {
     ctx.transform(1, 0, -0.26, 1, 0, 0);
     ctx.fillRect(1450 - 1450 * wipe, 0, 1500, 592);
   }
+  return shooter;
 }
