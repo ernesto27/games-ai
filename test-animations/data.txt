@@ -11,7 +11,9 @@ animiaciones
 [] - interceptar pase
 [] - para pelota con pecho
 [] cabezao en el aire
+[] tiro de esquina
 
 arquero 
 
 [] - imagen acciones
+[] - volando para atarjar pelota

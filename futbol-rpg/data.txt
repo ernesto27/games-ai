@@ -1,4 +1,5 @@
 [] opcion envair centro ,  jugador cabecea
+[] - crear herramient para ver preview de animiaciones antes de agregar al juego
 [x] - jugador se pisan uno encima de otro en mapa
 [] - arquedo animacion atajar pelota o gol
 [x] cuando el jugador no se mueva,  lo contrarios deberia ir a buscarte
@@ -12,5 +13,10 @@
 [] - si se patea en el area deberia haber mas chances de gol
 [] - cuando no se tiene la pelota, seleccionaar automaticamente jugador mas cerncano a rival con pelota
 [] - el jugador que lleva le pelota se mueve muy rapido , hazlo mas lento y que los compañeros suban mas rapido en el mapa
+
+investigar esto
+si la posta seria tener el spritesheets con las partes del jugador, la animacion se hace por logica con la tecnica de cut out.
+Despues lo unico que hay que hacer es modificar el spritesheets para cada jugador (cambiar colores camisetas, cabeza, etc) cada animacion se haria una vez.
+
 
 uiero crear un skill para la generacion de assets , sprites de jugadores,  quiero que busque en internet images o videos de cada jugar ,  que pregunte nombre jugador y año , club,   que genere imagene optmimas no muy pesasdas ,  basate en la carpet actual de gallardo
