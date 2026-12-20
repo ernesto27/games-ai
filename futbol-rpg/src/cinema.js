@@ -27,7 +27,12 @@ export function createCinema(scene, kits) {
   const cloud = scene.textures.get('cloud').getSourceImage();
   if (!(sky instanceof HTMLImageElement && cloud instanceof HTMLImageElement))
     throw new Error('Missing pass sky artwork');
-  const backdrop = { sky, cloud };
+  const stands = scene.textures.exists('monumental')
+    ? scene.textures.get('monumental').getSourceImage()
+    : undefined;
+  if (stands && !(stands instanceof HTMLImageElement))
+    throw new Error('Missing Monumental artwork');
+  const backdrop = { sky, cloud, stands };
   const controls = element('playback');
   const speed = element('speed');
   const skip = element('skip');
@@ -108,6 +113,17 @@ export function createCinema(scene, kits) {
     scene.textures.remove('cinema');
     removeStripAnimations(scene, shotKeys);
   });
+  /** Who has drawn art that changes a play's scenes. @type {import('./director.js').DrawnArt} */
+  const art = {
+    slide: (id) => Boolean(kits[id].slideAnimation),
+    beat: (id) => Boolean(kits[id].beatAnimation),
+    stadiumPass: (id) => Boolean(kits[id].stadiumPass && kits[id].sideRun),
+    stadiumShot: (id) => Boolean(kits[id].stadiumShot),
+    // The header's jump borrows the first drawing of the interception.
+    header: (id) => Boolean(kits[id].headerAnimation && kits[id].interceptAnimation),
+    intercept: (id) => Boolean(kits[id].interceptAnimation),
+    sideRun: (id) => Boolean(kits[id].sideRun),
+  };
   return {
     get playing() {
       return movie !== null;
@@ -116,9 +132,19 @@ export function createCinema(scene, kits) {
     play(match) {
       if (!match.lastAction) return;
       start(
-        playback(sequence(match.lastAction, match.players)),
+        playback(sequence(match.lastAction, match.players, art)),
         match.lastAction.outcome === 'Pass complete',
       );
+    },
+    /** Play a made-up result for the debug tools, or only one of its scenes. The match itself
+     * is left untouched.
+     * @param {ReturnType<typeof import('./simulation.js').createMatch>} match
+     * @param {import('./actions.js').ActionResult} result
+     * @param {import('./director.js').SceneName} [only] */
+    rehearse(match, result, only) {
+      const script = sequence(result, match.players, art);
+      if (only) script.clips = script.clips.filter((clip) => clip.scene === only);
+      start(playback(script), false);
     },
     /** Show a pending rival shot flying in before the keeper picks a save.
      * @param {ReturnType<typeof import('./simulation.js').createMatch>} match */

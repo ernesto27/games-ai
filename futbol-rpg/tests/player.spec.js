@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { skipKickoff } from './kickoff.js';
+import { giveBall, skipKickoff } from './kickoff.js';
 
 test('player and pitch stay still until movement and stop on focus loss', async ({ page }) => {
   await page.goto('/?scene=player');
@@ -240,7 +240,7 @@ test('contact freezes the entire preview until one command is confirmed', async 
   await expect(menu).toBeHidden();
   await expect(page.locator('#playback')).toBeVisible();
   await expect.poll(energy).toBe(before - 6);
-  // The full dribble with the faceoff lasts 5.355 seconds at normal speed.
+  // The full dribble lasts 3.64 seconds at normal speed.
   await expect(page.locator('#playback')).toBeHidden({ timeout: 10000 });
   await expect(page.locator('#outcome')).toContainText('Beat tackle');
   await expect.poll(energy).toBeGreaterThan(before - 6);
@@ -497,6 +497,7 @@ test('a direction held through a dribble keeps the carrier running afterwards', 
 }) => {
   await page.goto('/?scene=player&kit=river');
   await skipKickoff(page, 'RIV');
+  await giveBall(page, 'RIV #7');
   const x = async () => Number(await page.locator('#controlled').getAttribute('cx'));
   // Run at Riquelme and keep the key down through the whole challenge.
   await page.keyboard.down('ArrowRight');

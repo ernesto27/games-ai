@@ -1,23 +1,191 @@
 import Phaser from 'phaser';
+import { actualizarConduccion, crearCesped } from './conduccion.js';
+import { duracionesPase } from './paseEstadio.js';
+import { actualizarDisparo, duracionesDisparo } from './disparoEstadio.js';
+import { actualizarBarrida, cuadrosBarrida } from './barridaEstadio.js';
+import { actualizarIntercepcion, duracionesIntercepcion } from './intercepcion.js';
+import { actualizarFestejo, duracionesFestejo } from './festejo.js';
+import { actualizarCabezazo, duracionesCabezazo } from './cabezazo.js';
+
+const ESTADIO = { fondo: 'assets/estadio_monumental.webp', alto: 600, escala: 1 };
+const CONDUCCION = {
+  nombre: 'Conducción en estadio',
+  frameWidth: 432,
+  frameHeight: 608,
+  fps: 10,
+  loop: true,
+  escenario: ESTADIO,
+};
+const CARRERA_RIQUELME = {
+  ...CONDUCCION,
+  archivo: 'assets/boca/riquelme/correr-2000.webp',
+};
+const PASE_ESTADIO = {
+  nombre: 'Pase en estadio',
+  frameWidth: 512,
+  frameHeight: 512,
+  fps: 10,
+  loop: true,
+  escenario: ESTADIO,
+  ciclosCarrera: 2,
+  duracionCuadro: duracionesPase,
+};
 
 // ─── Jugadores y sus animaciones ──────────────────────────────────────────
 // Los selectores de la página se llenan solos a partir de este objeto.
 // Para agregar un jugador o una animación, solo sumá una entrada acá.
 //
 // Cada animación:
-//   archivo, frameWidth, frameHeight → spritesheet (6 cuadros en una fila)
-//   fps, loop, pausaEntreRepeticiones (ms), duracionCuadro { índice: ms extra }
+//   archivo, frameWidth, frameHeight → spritesheet de cuadros consecutivos
+//   fps, loop, pausaEntreRepeticiones (ms), duracionCuadro { índice: duración en ms }
 //   pelota: lista con la posición de la pelota en cada cuadro, relativa a los pies
-//           { dx, dy, escala } o null si no está. Sin "pelota" = viene dibujada en el sprite.
+//           { dx, dy, escala, angulo } o null si no está. Sin "pelota" = viene dibujada en el sprite.
+//   interpolarPelota: mueve la pelota entre las posiciones de cuadros consecutivos.
 //   pelotaFija: { dx, dy, escala, giraPorSegundo } = pelota aparte quieta girando.
+//   planoDetalle: { entrada, salida, zoom } usa índices de cuadro desde cero.
+//   escenario: { fondo, alto, escala } para un encuadre con fondo y sombras.
+//   actualizarEscenario: controla jugador, fondo y pelota en lugar de la conducción.
+//   ciclosCarrera: repeticiones de la carrera antes de la acción.
+//   impulso: animación de la que se reutiliza el primer cuadro para saltar.
+//   reutiliza: usa la misma animación de Phaser para otra opción del visor.
 const JUGADORES = {
+  riquelme: {
+    nombre: 'Riquelme (10)',
+    lado: -1,
+    animaciones: {
+      paseEstadio: {
+        ...PASE_ESTADIO,
+        archivo: 'assets/boca/riquelme/pase-2000.webp',
+      },
+      correr: {
+        ...CARRERA_RIQUELME,
+        nombre: 'Correr',
+        reutiliza: 'conduccion',
+        sinPelota: true,
+      },
+      conduccion: CARRERA_RIQUELME,
+    },
+  },
   francescoli: {
     nombre: 'Francescoli (9)',
     animaciones: {
+      cabezazo: {
+        nombre: 'Cabezazo',
+        archivo: 'assets/francescoli/francescoli_cabezazo_1h12m04.webp',
+        frameWidth: 656,
+        frameHeight: 632,
+        fps: 10,
+        loop: true,
+        escenario: ESTADIO,
+        impulso: 'interceptarPase',
+        duracionCuadro: duracionesCabezazo,
+        actualizarEscenario: actualizarCabezazo,
+      },
+      festejo: {
+        nombre: 'Festejo de gol',
+        archivo: 'assets/francescoli/francescoli_festejo.webp',
+        frameWidth: 512,
+        frameHeight: 512,
+        fps: 10,
+        loop: true,
+        escenario: ESTADIO,
+        duracionCuadro: duracionesFestejo,
+        actualizarEscenario: actualizarFestejo,
+      },
+      interceptarPase: {
+        nombre: 'Interceptar pase',
+        archivo: 'assets/francescoli/francescoli_intercepcion_38m26.webp',
+        frameWidth: 704,
+        frameHeight: 704,
+        fps: 2,
+        loop: true,
+        escenario: ESTADIO,
+        duracionCuadro: duracionesIntercepcion,
+        actualizarEscenario: actualizarIntercepcion,
+      },
+      barridaEstadio: {
+        nombre: 'Barrida en estadio',
+        archivo: 'assets/francescoli/francescoli_barrida_estadio.webp',
+        crearCuadros: cuadrosBarrida,
+        fps: 10,
+        loop: true,
+        escenario: ESTADIO,
+        actualizarEscenario: actualizarBarrida,
+      },
+      disparoEstadio: {
+        nombre: 'Disparo en estadio',
+        archivo: 'assets/francescoli/francescoli_disparo_1h10m32.webp',
+        frameWidth: 624,
+        frameHeight: 624,
+        fps: 12,
+        loop: true,
+        escenario: ESTADIO,
+        duracionCuadro: duracionesDisparo,
+        actualizarEscenario: actualizarDisparo,
+      },
+      paseEstadio: {
+        ...PASE_ESTADIO,
+        archivo: 'assets/francescoli/francescoli_pase_38m48.webp',
+      },
+      conduccion: {
+        ...CONDUCCION,
+        archivo: 'assets/francescoli/francescoli_conduccion_37m45.webp',
+      },
+      regate: {
+        nombre: 'Regate',
+        archivo: 'assets/francescoli/francescoli_regate_37m57_delgado.webp',
+        frameWidth: 608,
+        frameHeight: 672,
+        fps: 12,
+        loop: true,
+        pausaEntreRepeticiones: 480,
+        interpolarPelota: true,
+        pelota: [
+          { dx: 0, dy: -62, escala: 0.63, angulo: 0 },
+          { dx: 12, dy: -63, escala: 0.64, angulo: 12 },
+          { dx: 55, dy: -143, escala: 0.66, angulo: 32 },
+          { dx: 87, dy: -130, escala: 0.67, angulo: 56 },
+          { dx: 118, dy: -92, escala: 0.68, angulo: 83 },
+          { dx: 165, dy: -65, escala: 0.70, angulo: 122 },
+          { dx: 119, dy: -66, escala: 0.72, angulo: 101 },
+          { dx: -47, dy: -68, escala: 0.73, angulo: 30 },
+          { dx: -149, dy: -68, escala: 0.75, angulo: -42 },
+          { dx: -152, dy: -70, escala: 0.78, angulo: -59 },
+          { dx: -87, dy: -76, escala: 0.82, angulo: -83 },
+          { dx: -37, dy: -72, escala: 0.85, angulo: -104 },
+        ],
+      },
+      barrida: {
+        nombre: 'Barrida',
+        archivo: 'assets/francescoli/francescoli_barrida_37m55_extendida.webp',
+        frameWidth: 640,
+        frameHeight: 672,
+        fps: 10,
+        loop: true,
+        pausaEntreRepeticiones: 550,
+      },
+      pase: {
+        nombre: 'Pase',
+        archivo: 'assets/francescoli/francescoli_pase_37m41_v2.webp',
+        frameWidth: 576,
+        frameHeight: 672,
+        fps: 8,
+        loop: true,
+        pausaEntreRepeticiones: 550,
+        interpolarPelota: true,
+        pelota: [
+          { dx: 43, dy: -63, escala: 0.64, angulo: 0 },
+          { dx: 51, dy: -64, escala: 0.64, angulo: 12 },
+          { dx: 168, dy: -144, escala: 0.73, angulo: 78 },
+          { dx: 260, dy: -323, escala: 0.82, angulo: 139 },
+          { dx: 380, dy: -425, escala: 0.84, angulo: 205 },
+          { dx: 480, dy: -475, escala: 0.85, angulo: 273 },
+        ],
+      },
       correr: {
         nombre: 'Correr',
         // por ahora: la pelota viene dibujada dentro de cada cuadro del sprite
-        archivo: 'assets/francescoli_correr_v2.png',
+        archivo: 'assets/francescoli/francescoli_correr_v2.png',
         frameWidth: 420,
         frameHeight: 672,
         fps: 8,
@@ -25,7 +193,7 @@ const JUGADORES = {
       },
       tiro: {
         nombre: 'Tiro',
-        archivo: 'assets/francescoli_tiro.png',
+        archivo: 'assets/francescoli/francescoli_tiro.png',
         frameWidth: 420,
         frameHeight: 672,
         fps: 8,
@@ -40,6 +208,24 @@ const JUGADORES = {
           { dx: -86, dy: -432, escala: 0.93 },  // 4 sale
           { dx: -89, dy: -570, escala: 1.46 },  // 5 se acerca a cámara
           null,                                  // 6 ya salió de cuadro
+        ],
+      },
+      recepcion: {
+        nombre: 'Recepción de pase',
+        archivo: 'assets/francescoli/francescoli_recepcion.png',
+        frameWidth: 420,
+        frameHeight: 672,
+        fps: 8,
+        loop: true,
+        pausaEntreRepeticiones: 650,
+        interpolarPelota: true,
+        pelota: [
+          { dx: -275, dy: -450, escala: 0.72, angulo: 0 },   // llega el pase
+          { dx: -220, dy: -365, escala: 0.72, angulo: 32 },  // sube la rodilla
+          { dx: -158, dy: -270, escala: 0.72, angulo: 70 },  // contacto con el empeine
+          { dx: -113, dy: -167, escala: 0.72, angulo: 96 },  // acompaña la caída
+          { dx: -62, dy: -71, escala: 0.72, angulo: 124 },   // la pelota baja al césped
+          { dx: -38, dy: -62, escala: 0.72, angulo: 138 },   // queda a distancia de control
         ],
       },
     },
@@ -59,10 +245,27 @@ const JUGADORES = {
   },
 };
 
+// Vite enumera los archivos sin descargarlos. La precarga y los selectores
+// usan el mismo catálogo, incluso si se quita o se repone un sprite.
+const archivos = new Set(Object.keys(import.meta.glob('/public/assets/**/*.{png,webp}')));
+const existe = archivo => archivos.has(`/public/${archivo}`);
+for (const [id, { animaciones }] of Object.entries(JUGADORES)) {
+  const tieneConduccion = existe(animaciones.conduccion?.archivo);
+  for (const [tipo, a] of Object.entries(animaciones)) {
+    if (!existe(a.archivo) || (a.ciclosCarrera && !tieneConduccion)
+        || (a.impulso && !existe(animaciones[a.impulso]?.archivo))) {
+      delete animaciones[tipo];
+    }
+  }
+  if (!Object.keys(animaciones).length) delete JUGADORES[id];
+}
+
 const clave = (jugador, tipo) => `${jugador}_${tipo}`;
 
 // Tamaño de los jugadores en pantalla (1 = tamaño original del dibujo)
 const ESCALA = 1.25;
+const ANCHO_PROBADOR = 800;
+const ALTO_PROBADOR = 820;
 
 class AnimScene extends Phaser.Scene {
   constructor() {
@@ -72,19 +275,34 @@ class AnimScene extends Phaser.Scene {
   preload() {
     for (const [j, jug] of Object.entries(JUGADORES)) {
       for (const [t, a] of Object.entries(jug.animaciones)) {
-        this.load.spritesheet(clave(j, t), a.archivo, { frameWidth: a.frameWidth, frameHeight: a.frameHeight });
+        if (a.reutiliza) continue;
+        const key = clave(j, t);
+        if (a.crearCuadros) this.load.image(key, a.archivo);
+        else this.load.spritesheet(key, a.archivo, { frameWidth: a.frameWidth, frameHeight: a.frameHeight });
       }
     }
+    this.load.image(ESTADIO.fondo, ESTADIO.fondo);
     this.load.image('pelota', 'assets/pelota.png');
+    this.load.spritesheet('pelotaRodando', 'assets/pelota_rodando.webp', { frameWidth: 144, frameHeight: 144 });
+    this.load.spritesheet('pelotaAerea', 'assets/pelota_aerea.webp', { frameWidth: 480, frameHeight: 480 });
   }
 
   create() {
     for (const [j, jug] of Object.entries(JUGADORES)) {
       for (const [t, a] of Object.entries(jug.animaciones)) {
+        if (a.reutiliza) continue;
         const key = clave(j, t);
-        const cuadros = this.textures.get(key).frameTotal - 1; // sin el frame "__BASE"
-        const frames = this.anims.generateFrameNumbers(key, { start: 0, end: cuadros - 1 })
-          .map((f, i) => ({ ...f, duration: a.duracionCuadro?.[i] ?? 0 }));
+        const frames = a.crearCuadros
+          ? a.crearCuadros(this.textures.get(key))
+          : this.anims.generateFrameNumbers(key);
+        if (a.impulso) frames.unshift({ key: clave(j, a.impulso), frame: 0 });
+        if (a.duracionCuadro) {
+          frames.forEach((f, i) => { f.duration = a.duracionCuadro[i] ?? 0; });
+        }
+        if (a.ciclosCarrera) {
+          const carrera = this.anims.generateFrameNumbers(clave(j, 'conduccion'));
+          for (let i = 0; i < a.ciclosCarrera; i++) frames.unshift(...carrera);
+        }
         this.anims.create({
           key,
           frames,
@@ -95,76 +313,150 @@ class AnimScene extends Phaser.Scene {
       }
     }
 
-    const { width, height } = this.scale;
+    this.fondo = this.add.image(0, 0, '__WHITE').setVisible(false);
+    this.cesped = crearCesped(this);
+    this.sombraJugador = this.add.ellipse(0, 0, 148, 22, 0x172917, 0.29).setVisible(false);
+    this.sombraPelota = this.add.ellipse(0, 0, 70, 18, 0x172917, 0.25).setVisible(false);
+
     // Jugador anclado en los pies (0.5, 1)
-    this.jugador = this.add.sprite(width / 2, height - 12, clave('francescoli', 'correr'))
-      .setOrigin(0.5, 1)
-      .setScale(ESCALA);
+    this.jugador = this.add.sprite(0, 0, '__WHITE').setOrigin(0.5, 1);
     this.pelota = this.add.image(0, 0, 'pelota').setVisible(false);
 
-    // Sincroniza la pelota con el cuadro actual de la animación
-    const sync = (anim, frame) => this.colocarPelota(frame.index - 1);
+    // El plano sigue la pelota una vez colocada en el cuadro del contacto.
+    const sync = (anim, frame) => {
+      const cuadro = frame.index - 1;
+      this.colocarPelota(cuadro, frame.duration || anim.msPerFrame);
+      this.actualizarCamara(cuadro);
+    };
     this.jugador.on('animationstart', sync);
     this.jugador.on('animationupdate', sync);
-    this.jugador.on('animationrepeat', sync);
 
     actualizar(); // muestra lo que está elegido en los selectores de la página
   }
 
+  encuadrarConduccion() {
+    const { alto, escala, fondo } = this.actual.escenario;
+    const centro = ANCHO_PROBADOR / 2;
+    // El escudo y los carteles del Monumental mantienen su orientación en modo espejo.
+    this.fondo.setTexture(fondo).setPosition(centro, alto / 2)
+      .setDisplaySize(ANCHO_PROBADOR, alto).setAngle(0);
+    this.jugador.setVisible(true).setPosition(centro - 60 * this.lado, alto - 12).setScale(escala);
+    this.pelota.setTexture('pelotaRodando').setVisible(true);
+    this.cesped.setVisible(true);
+    this.sombraJugador.setVisible(true);
+    this.sombraPelota.setVisible(true);
+  }
+
   mostrar(jugador, tipo, espejo = false) {
     if (!this.jugador) return; // todavía cargando: create() lo llama al terminar
-    this.actual = JUGADORES[jugador].animaciones[tipo];
-    // Espejo: da vuelta el dibujo y la posición horizontal de la pelota
-    this.lado = espejo ? -1 : 1;
+    const a = JUGADORES[jugador].animaciones[tipo];
+    this.actual = a;
+    // El sprite de Boca ya mira a la izquierda. La pelota y el césped
+    // siguen el sentido de la carrera sin invertir el dibujo original.
+    this.lado = (JUGADORES[jugador].lado ?? 1) * (espejo ? -1 : 1);
+    const key = clave(jugador, a.reutiliza ?? tipo);
+    const escenario = a.escenario;
+    const alto = escenario?.alto ?? ALTO_PROBADOR;
+    const escala = escenario?.escala ?? ESCALA;
+    if (this.scale.height !== alto) this.scale.setGameSize(ANCHO_PROBADOR, alto);
+
+    this.fondo.setVisible(Boolean(escenario));
     this.jugador.setFlipX(espejo);
-    this.pelota.setFlipX(espejo);
-    const a = this.actual;
+    if (escenario) {
+      this.encuadrarConduccion();
+    } else {
+      this.cesped.setVisible(false);
+      this.sombraJugador.setVisible(false);
+      this.sombraPelota.setVisible(false);
+      this.jugador.setVisible(true).setPosition(ANCHO_PROBADOR / 2, alto - 12).setScale(escala);
+      this.pelota.setTexture('pelota');
+    }
+    this.pelota.setFlipX(this.lado < 0);
+    const camara = this.cameras.main;
+    this.tweens.killTweensOf(camara);
+    camara.stopFollow().setZoom(1).setScroll(0, 0);
     this.tweens.killTweensOf(this.pelota);
-    this.pelota.setAngle(0).setAlpha(1).setVisible(false); // se muestra solo si la animación la usa
+    this.pelota.setAngle(0).setAlpha(1).setVisible(Boolean(escenario));
 
     if (a.pelotaFija) {
       const p = a.pelotaFija;
-      this.pelota.setPosition(this.jugador.x + p.dx * ESCALA * this.lado, this.jugador.y + p.dy * ESCALA)
-        .setScale(p.escala * ESCALA).setVisible(true);
+      this.pelota.setPosition(this.jugador.x + p.dx * escala * this.lado, this.jugador.y + p.dy * escala)
+        .setScale(p.escala * escala).setVisible(true);
       this.tweens.add({ targets: this.pelota, angle: 360 * this.lado, duration: 1000 / p.giraPorSegundo, repeat: -1 });
     }
-    this.jugador.play(clave(jugador, tipo));
+    this.jugador.play(key);
+    if (escenario) {
+      if (a.ciclosCarrera || !a.actualizarEscenario) {
+        this.periodoConduccion = (a.ciclosCarrera ?? 2) * (this.textures.get(clave(jugador, 'conduccion')).frameTotal - 1);
+      }
+      this.tiempoConduccion = 0;
+      this.actualizarEscenario = a.actualizarEscenario ?? actualizarConduccion;
+      this.actualizarEscenario(this, 0);
+    }
   }
 
-  colocarPelota(i) {
+  update(time, delta) {
+    if (!this.actual?.escenario) return;
+    this.tiempoConduccion += delta;
+    this.actualizarEscenario(this, this.tiempoConduccion);
+  }
+
+  actualizarCamara(cuadro) {
+    const plano = this.actual.planoDetalle;
+    if (!plano) return;
+
+    const camara = this.cameras.main;
+    if (cuadro === plano.entrada) {
+      this.tweens.killTweensOf(camara);
+      // Sigue el recorte a ras del suelo con espacio por encima de la pelota.
+      camara.setZoom(plano.zoom).startFollow(this.pelota, false, 0.45, 0.3, 0, 92 * this.jugador.scaleX);
+    } else if (cuadro === plano.salida) {
+      camara.stopFollow();
+      this.tweens.add({
+        targets: camara,
+        zoom: 1,
+        scrollX: 0,
+        scrollY: 0,
+        duration: 180,
+        ease: 'Sine.easeInOut',
+      });
+    }
+  }
+
+  colocarPelota(i, duracion) {
     const a = this.actual;
     if (!a?.pelota) return; // pelota dibujada en el sprite, o pelota fija
+    const escala = this.jugador.scaleX;
     const p = a.pelota[i];
     this.tweens.killTweensOf(this.pelota);
     if (p) {
       this.pelota
         .setVisible(true).setAlpha(1)
-        .setPosition(this.jugador.x + p.dx * ESCALA * this.lado, this.jugador.y + p.dy * ESCALA)
-        .setScale(p.escala * ESCALA)
-        .setAngle(i >= 3 ? i * 70 * this.lado : 0); // gira recién después del contacto
+        .setPosition(this.jugador.x + p.dx * escala * this.lado, this.jugador.y + p.dy * escala)
+        .setScale(p.escala * escala)
+        .setAngle((p.angulo ?? (i >= 3 ? i * 70 : 0)) * this.lado);
+
+      const siguiente = a.interpolarPelota && a.pelota[i + 1];
+      if (siguiente) {
+        this.tweens.add({
+          targets: this.pelota,
+          x: this.jugador.x + siguiente.dx * escala * this.lado,
+          y: this.jugador.y + siguiente.dy * escala,
+          scale: siguiente.escala * escala,
+          angle: siguiente.angulo * this.lado,
+          duration: duracion,
+        });
+      }
     } else {
       // Sin posición en este cuadro: sigue su trayectoria hacia arriba y desaparece
       this.tweens.add({
         targets: this.pelota,
-        y: this.pelota.y - 250 * ESCALA, scale: this.pelota.scale * 1.6, angle: `+=${140 * this.lado}`, alpha: 0,
+        y: this.pelota.y - 250 * escala, scale: this.pelota.scale * 1.6, angle: `+=${140 * this.lado}`, alpha: 0,
         duration: 250, ease: 'Quad.Out',
       });
     }
   }
 }
-
-const game = new Phaser.Game({
-  type: Phaser.AUTO,
-  parent: 'game',
-  width: 800,
-  height: 820,
-  backgroundColor: '#2f86d6', // fondo azul (cambiá el color acá)
-  scale: {
-    mode: Phaser.Scale.FIT,
-    autoCenter: Phaser.Scale.CENTER_BOTH,
-  },
-  scene: [AnimScene],
-});
 
 // ─── Selectores de la página ──────────────────────────────────────────────
 const selJugador = document.getElementById('jugador');
@@ -174,6 +466,19 @@ const selDireccion = document.getElementById('direccion');
 for (const [j, jug] of Object.entries(JUGADORES)) {
   selJugador.add(new Option(jug.nombre, j));
 }
+
+const game = selJugador.length ? new Phaser.Game({
+  type: Phaser.AUTO,
+  parent: 'game',
+  width: ANCHO_PROBADOR,
+  height: ALTO_PROBADOR,
+  backgroundColor: '#2f86d6', // fondo azul (cambiá el color acá)
+  scale: {
+    mode: Phaser.Scale.FIT,
+    autoCenter: Phaser.Scale.CENTER_BOTH,
+  },
+  scene: [AnimScene],
+}) : null;
 
 // Llena el selector de animación con las que tiene el jugador elegido
 function llenarTipos() {
@@ -189,8 +494,13 @@ const escena = () => game.scene.getScene('anim');
 const actualizar = () =>
   escena().mostrar(selJugador.value, selTipo.value, selDireccion.value === 'espejo');
 
-llenarTipos();
-selJugador.addEventListener('change', () => { llenarTipos(); actualizar(); });
-selTipo.addEventListener('change', actualizar);
-selDireccion.addEventListener('change', actualizar);
+if (game) {
+  llenarTipos();
+  selJugador.addEventListener('change', () => { llenarTipos(); actualizar(); });
+  selTipo.addEventListener('change', actualizar);
+  selDireccion.addEventListener('change', actualizar);
+} else {
+  selJugador.disabled = selTipo.disabled = selDireccion.disabled = true;
+  selTipo.add(new Option('Sin animaciones disponibles', ''));
+}
 

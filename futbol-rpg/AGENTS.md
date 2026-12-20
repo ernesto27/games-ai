@@ -40,36 +40,30 @@ for timestamped examples from the reference match.
 
 ## Explaining changes
 
-After every change, explain in plain language what changed, what the user will
-notice and how to try it. Keep the explanation short and define unfamiliar terms.
+After every change, explain it so that someone who has never made a video game
+can follow it. Keep it short.
 
-Write for a backend engineer who is new to game development. Start with what
-the player sees. Explain new game terms in plain language and connect them to
-familiar backend concepts such as state machines, validation and read models.
+- Start with what the player sees on screen, before and after, in one or two
+  sentences. Point to a screenshot or mockup when there is one.
+- Use everyday words. Avoid game-development jargon such as sprite, strip, cell,
+  clip, tween, frame rate or anchor. When a term cannot be avoided, explain it in
+  a few words the first time, for example "a sprite sheet: one image that holds
+  every drawing of the animation".
+- Say how to try it: which screen to open and which keys or buttons to press.
+- Show the order of what happens on screen as a short before/after line or a
+  small diagram, never as a diagram of the engine.
+- Code is optional. Include at most one short excerpt, only when it helps, and
+  say in plain words what it does. Name the files that changed without walking
+  through their functions.
+- Say what is unfinished, what you could not check and anything that needs a
+  decision.
 
-For gameplay changes, include a small flow diagram or sequence diagram. Walk
-through one concrete example from input to state change to visible result.
-Identify which module owns each rule and which parts only display state.
-Call out what is still a preview and give a quick way to try the change.
-
-When explaining a code change, include a short, syntax-highlighted excerpt
-from the actual implementation. Link to the source file and name the function.
-Use the same example as the diagram to explain what the code receives, what
-it changes or returns, and how that affects the player. Label any additional
-simplified code as pseudocode.
-
-For example, Phase 8 treats an encounter as a pending decision in the match.
-While the decision is pending, the match clock and players stop advancing.
+For example: when a rival comes close, the game pauses and shows a menu.
+Choosing a play costs energy, cancelling keeps it, and then the game continues.
 
 ```text
-Defender approaches or player presses C while in possession
-                         |
-                  Pause and show menu
-                    /             \
-             Confirm               Cancel
-          Spend energy          Keep energy
-                    \             /
-                     Resume play
+Rival comes close → game pauses, menu opens → you choose a play (costs energy)
+                                             or cancel (keeps energy) → game continues
 ```
 
 ## Verification

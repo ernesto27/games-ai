@@ -35,7 +35,6 @@ test('equal numbers on opposing teams have independent portraits and uniforms', 
       turn: '/players/river/gallardo/turn.png',
     },
     animations: {
-      receive: { src: '/players/river/gallardo/receive.webp', frames: 6 },
       tackle: { src: '/players/river/gallardo/tackle.webp', frames: 6, view: 'side' },
       block: { src: '/players/river/gallardo/block.webp', frames: 6, view: 'side' },
     },
@@ -85,18 +84,64 @@ test('equal numbers on opposing teams have independent portraits and uniforms', 
   );
 });
 
+test('every River outfielder but the keeper shares the slide, beat, side run, interception, header and celebration', () => {
+  const match = createMatch(initial);
+  for (const player of match.players.filter((p) => p.team === 'home')) {
+    const { receiveAnimation, slideAnimation, beatAnimation, sideRun } = appearance(
+      kit,
+      match,
+      player,
+    );
+    if (player.role === 'keeper') {
+      expect(receiveAnimation).toBeUndefined();
+      expect(slideAnimation).toBeUndefined();
+      expect(beatAnimation).toBeUndefined();
+      expect(sideRun).toBeUndefined();
+      expect(appearance(kit, match, player).stadiumPass).toBeUndefined();
+      expect(appearance(kit, match, player).interceptAnimation).toBeUndefined();
+      expect(appearance(kit, match, player).celebration).toBeUndefined();
+      expect(appearance(kit, match, player).headerAnimation).toBeUndefined();
+    } else {
+      expect(sideRun?.src).toBe('/players/river/francescoli/run-side-stadium.webp');
+      expect(appearance(kit, match, player).stadiumPass?.src).toBe(
+        '/players/river/francescoli/pass-stadium.webp',
+      );
+      expect(receiveAnimation).toBeUndefined();
+      expect(slideAnimation?.src).toBe('/players/river/francescoli/slide-stadium.webp');
+      expect(beatAnimation?.src).toBe('/players/river/francescoli/dribble-beat-v2.webp');
+      expect(appearance(kit, match, player).interceptAnimation?.src).toBe(
+        '/players/river/francescoli/intercept-stadium.webp',
+      );
+      expect(appearance(kit, match, player).celebration?.src).toBe(
+        '/players/river/francescoli/celebrate-stadium.webp',
+      );
+      expect(appearance(kit, match, player).headerAnimation?.src).toBe(
+        '/players/river/francescoli/header-stadium.webp',
+      );
+    }
+  }
+});
+
+test("every Boca outfielder shares Riquelme's mirrored side-on run, but not the keeper", () => {
+  const match = createMatch(initial);
+  for (const player of match.players.filter((p) => p.team === 'away')) {
+    const { sideRun } = appearance(kit, match, player);
+    if (player.role === 'keeper') expect(sideRun).toBeUndefined();
+    else {
+      expect(sideRun?.src).toBe('/players/boca/riquelme/run-side-stadium.webp');
+      expect(sideRun?.facesLeft).toBe(true);
+    }
+  }
+});
+
 test('River and Boca share field sprites and Francescoli keeps his own shot', () => {
   const river = createMatch(initial);
   const gallardo = appearance(kit, river, river.players[9]);
   const francescoli = appearance(kit, river, river.players[8]);
   const palermo = appearance(kit, river, river.players[19]);
   expect(gallardo.runner?.front).toBe('/players/river/francescoli/run-front-v2.webp');
-  expect(gallardo.runAnimation).toMatchObject({
-    run: '/players/river/francescoli/run-3q.webp',
-    carry: '/players/river/francescoli/run-3q-ball.webp',
-    frames: 6,
-  });
-  expect(gallardo.shotAnimation?.src).toBe('/players/river/francescoli/shot-3q.webp');
+  expect(gallardo.runAnimation).toBeUndefined();
+  expect(gallardo.stadiumShot?.src).toBe('/players/river/francescoli/shot-stadium.webp');
   expect(gallardo.animations.shoot?.src).toBe('/players/river/gallardo/shoot-v2.webp');
   expect(francescoli.animations.shoot?.src).toBe('/players/river/francescoli/shoot-v2.webp');
   expect(palermo.runner?.front).toBe('/players/boca/palermo/run-front.webp');
@@ -120,8 +165,8 @@ test('River and Boca share field sprites and Francescoli keeps his own shot', ()
       expect(design.runAnimation).toEqual(
         design.team === 'RIV' ? teamSprites?.runAnimation : undefined,
       );
-      expect(design.shotAnimation).toEqual(
-        design.team === 'RIV' ? teamSprites?.shotAnimation : undefined,
+      expect(design.stadiumShot).toEqual(
+        design.team === 'RIV' ? teamSprites?.stadiumShot : undefined,
       );
       // Keepers keep only their own strips, such as Burgos's catch and punch.
       const own = roster[design.team]?.[player.number]?.animations;

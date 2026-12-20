@@ -1,6 +1,8 @@
 import { drawStadium } from './stadium.js';
 
 const grassTop = 410;
+// The Monumental painting's turf line, in source pixels from its top.
+export const monumentalTurf = 752;
 const texelsPerMetre = 32;
 const tileHeight = 8 * texelsPerMetre;
 
@@ -110,30 +112,77 @@ function skyRenderer(scene) {
   return drawSky;
 }
 
+/** The stands' scale: they recede to 92% as the player runs away from them.
+ * @param {number} metres */
+const recede = (metres) => 0.92 + 0.08 * Math.exp(-metres / 50);
+
+/** The drawn sky, clouds and stands, cached as canvas textures.
+ * @param {import('phaser').Scene} scene */
+function drawnStands(scene) {
+  const drawSky = skyRenderer(scene);
+  const texture = scene.textures.createCanvas('stands', 1440, grassTop);
+  if (!texture) throw new Error('Could not create stadium textures');
+  drawStadium(texture.context, Math.random);
+  const stadium = scene.add.image(scene.scale.width / 2, grassTop, 'stands').setOrigin(0.5, 1);
+  return {
+    /** @param {number} metres */
+    update(metres) {
+      stadium.setScale(recede(metres));
+      drawSky(metres);
+    },
+    remove() {
+      scene.textures.remove('sky');
+      scene.textures.remove('stands');
+    },
+  };
+}
+
+/** The Monumental's painted sky and stands, its turf line on the grass line. It recedes like
+ * the drawn stands and still fills the width at its smallest.
+ * @param {import('phaser').Scene} scene */
+function monumentalStands(scene) {
+  const { width } = scene.scale;
+  const stadium = scene.add.image(width / 2, grassTop, 'monumental');
+  stadium.setOrigin(0.5, monumentalTurf / stadium.height);
+  const cover = width / (stadium.width * recede(Infinity));
+  return {
+    /** @param {number} metres */
+    update(metres) {
+      stadium.setScale(cover * recede(metres));
+    },
+    // The loader owns the Monumental texture.
+    remove() {},
+  };
+}
+
 /** @param {import('phaser').Scene} scene */
 export function createEnvironment(scene) {
   const { width, height } = scene.scale;
-  const drawSky = skyRenderer(scene);
-  drawSky(0);
-  const stands = scene.textures.createCanvas('stands', 1440, grassTop);
+  const stands = scene.textures.exists('monumental') ? monumentalStands(scene) : drawnStands(scene);
+  stands.update(0);
   const grass = scene.textures.createCanvas('grass', width, height - grassTop);
-  if (!stands || !grass) throw new Error('Could not create stadium textures');
-  drawStadium(stands.context, Math.random);
-  const stadium = scene.add.image(width / 2, grassTop, 'stands').setOrigin(0.5, 1);
+  if (!grass) throw new Error('Could not create stadium textures');
   const drawGrass = grassRenderer(grassTexture(Math.random), grass.context);
   drawGrass(0);
   scene.add.image(0, grassTop, 'grass').setOrigin(0);
 
   scene.events.once('shutdown', () => {
-    scene.textures.remove('sky');
-    scene.textures.remove('stands');
+    stands.remove();
     scene.textures.remove('grass');
   });
 
-  /** @param {number} metres */
-  return (metres) => {
-    drawGrass(metres);
-    stadium.setScale(0.92 + 0.08 * Math.exp(-metres / 50));
-    drawSky(metres);
+  return {
+    /** The front view: the player runs toward the stands, which recede.
+     * @param {number} metres */
+    run(metres) {
+      drawGrass(metres);
+      stands.update(metres);
+    },
+    /** The side-on view: the turf's bands stream toward the horizon, as in the front view,
+     * so he reads as running forward. The stands stay still, far behind.
+     * @param {number} metres */
+    stream(metres) {
+      drawGrass(metres);
+    },
   };
 }

@@ -2,15 +2,14 @@ import { drawBall } from './ball.js';
 import { radius } from './dribble.js';
 import { gait, kneePosition, touchPhase } from './gait.js';
 import { drawPlayer } from './player.js';
-import { drawRunCell, runFrameRate } from './runnerSprites.js';
-import { portrait } from './portrait.js';
+import { drawStripCell, runFrameRate, runnerHeight } from './runnerSprites.js';
 import { topSpeed } from './scroll.js';
 
 /** @typedef {CanvasRenderingContext2D} Context */
 /** @typedef {import('./appearances.js').Appearance} Kit */
 /** @typedef {NonNullable<ReturnType<typeof import('./director.js').playback>['frame']>} Frame */
-/** @typedef {{sky:HTMLImageElement,cloud:HTMLImageElement}} Backdrop */
-const ink = '#081631';
+/** The cinematic's backgrounds. `stands` is the Monumental, loaded for the River match only.
+ * @typedef {{sky:HTMLImageElement,cloud:HTMLImageElement,stands?:HTMLImageElement}} Backdrop */
 const ivory = '#fff8dc';
 const gold = '#ffce43';
 
@@ -36,42 +35,6 @@ function rush(ctx, x, y, t) {
     ctx.fill();
   }
   ctx.restore();
-}
-
-/** @param {Context} ctx @param {Kit} passer @param {Kit} receiver @param {number} t */
-function look(ctx, passer, receiver, t) {
-  ctx.fillStyle = ink;
-  ctx.fillRect(0, 0, 1280, 592);
-  // Opposing diagonals connect the two eye lines before cutting out to the field.
-  for (const [i, kit] of [passer, receiver].entries()) {
-    const sign = i ? -1 : 1;
-    ctx.save();
-    ctx.clip(new Path2D(i ? 'M748 0H1280V592H545Z' : 'M0 0H728L525 592H0Z'));
-    ctx.fillStyle = i ? '#1260b4' : kit.sash;
-    ctx.fillRect(0, 0, 1280, 592);
-    rush(ctx, i ? 905 : 375, 235, t);
-    ctx.translate((i ? 992 : 278) - sign * 95 * (1 - ease(t * 2.8)), 208);
-    const zoom = (typeof kit.portrait === 'string' ? 7.6 : 6.6) + t * 0.65;
-    ctx.scale(zoom, zoom);
-    portrait(ctx, sign * 0.5, i ? 'Focused' : 'Calling', kit.portrait);
-    ctx.restore();
-  }
-  ctx.fillStyle = gold;
-  ctx.fill(new Path2D('M729 0H746L542 592H526Z'));
-  ctx.fillStyle = ink;
-  ctx.fill(new Path2D('M0 469L1280 399V592H0Z'));
-  ctx.fillStyle = ivory;
-  ctx.fill(new Path2D('M0 463L1280 389V400L0 470Z'));
-  // Leave the lower left clear for the playback buttons on narrow screens.
-  ctx.translate(155, 0);
-  ctx.font = 'italic 800 68px "Barlow Condensed", sans-serif';
-  ctx.textAlign = 'right';
-  ctx.fillText(`${passer.player.name.toUpperCase()} #${passer.player.number}`, 540, 541, 335);
-  ctx.fillStyle = gold;
-  ctx.fill(new Path2D('M568 494H625L612 467L688 503L603 540L622 512H562Z'));
-  ctx.textAlign = 'left';
-  ctx.font = 'italic 800 86px "Barlow Condensed", sans-serif';
-  ctx.fillText(`${receiver.player.name.toUpperCase()} #${receiver.player.number}`, 716, 530, 372);
 }
 
 /** @param {Context} ctx @param {Kit} kit @param {number} t */
@@ -132,12 +95,10 @@ function kick(ctx, kit, t) {
   ctx.restore();
 }
 
-/** @param {Context} ctx @param {Backdrop} backdrop @param {number} t @param {number} metres */
-function flight(ctx, { sky, cloud }, t, metres) {
-  const height = Math.min(1, metres / 40);
+/** The camera pans across the sky and clouds as it follows a pass through the air.
+ * @param {Context} ctx @param {Backdrop} backdrop @param {number} t */
+export function skyPan(ctx, { sky, cloud }, t) {
   const arc = Math.sin(Math.PI * t);
-  const x = 150 + 970 * t;
-  const y = 377 - (95 + height * 126) * arc;
   ctx.drawImage(sky, -310 * t, -120 + 105 * arc, 1640, 760);
   for (let i = 0; i < 6; i++) {
     const near = i % 2;
@@ -150,6 +111,15 @@ function flight(ctx, { sky, cloud }, t, metres) {
       size / 2,
     );
   }
+}
+
+/** @param {Context} ctx @param {Backdrop} backdrop @param {number} t @param {number} metres */
+function flight(ctx, backdrop, t, metres) {
+  const height = Math.min(1, metres / 40);
+  const arc = Math.sin(Math.PI * t);
+  const x = 150 + 970 * t;
+  const y = 377 - (95 + height * 126) * arc;
+  skyPan(ctx, backdrop, t);
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(Math.atan2(-Math.PI * (95 + height * 126) * Math.cos(Math.PI * t), 970));
@@ -178,18 +148,24 @@ function flight(ctx, { sky, cloud }, t, metres) {
 /** @param {Context} ctx @param {Kit} kit @param {Frame} frame */
 function receive(ctx, kit, frame) {
   const t = frame.progress;
+  const touch = kit.receiveAnimation;
   // Face the live camera throughout, where play resumes, as the ball reaches his feet.
   // The stride still ends at contact, so the first live step continues it.
   ctx.save();
   ctx.translate(640, 534);
   ctx.scale(1.08, 1.08);
   const strips = kit.runAnimation;
-  if (strips) {
+  if (touch) {
+    // Play the first touch through to the standing drawing that the live run animation holds.
+    let cell = 0;
+    while (cell + 1 < touch.frames && touch.frameStarts[cell + 1] <= t) cell++;
+    drawStripCell(ctx, touch.src, touch, cell);
+  } else if (strips) {
     // Count drawings back from contact at the live rate. The clip ends on the drawing
     // before the standing one, where the live Phaser animation starts.
     const before = Math.ceil((((1 - t) * frame.durationMs) / 1000) * runFrameRate);
     const cell = (((strips.stand - before) % strips.frames) + strips.frames) % strips.frames;
-    drawRunCell(ctx, strips, cell);
+    drawStripCell(ctx, strips.run, strips, cell);
   } else {
     const phase = (touchPhase + 2 - (1 - t) * (kit.runner ? 1 : 1.35)) % 1;
     const pose = gait(phase, topSpeed, 0);
@@ -198,6 +174,21 @@ function receive(ctx, kit, frame) {
     drawPlayer(ctx, 0, pose, 'Focused', kit, undefined, { motion: 'run', progress: t });
   }
   ctx.restore();
+  if (touch) {
+    // The ball meets the extended boot as the contact drawing appears, then drops and rolls
+    // to rest at his feet by the standing drawing.
+    const contactAt = touch.frameStarts[touch.contact];
+    const reach = Math.min(1, t / contactAt);
+    const settle = ease((t - contactAt) / (1 - contactAt));
+    const scale = 1.7 - 0.46 * reach;
+    const drawn = 1.08 * (runnerHeight(1) / touch.height);
+    const touchX = 640 + touch.ball.x * drawn;
+    const touchLift = 565 - (534 + touch.ball.y * drawn) - radius * scale;
+    const x = touchX * reach + (630 - touchX) * settle;
+    const lift = (215 + (touchLift - 215) * reach + 32 * Math.sin(Math.PI * reach)) * (1 - settle);
+    drawBall(ctx, { lead: 0, side: 0, lift, roll: 22.4 + 8 * t }, Math.PI / 2, x, 565, scale);
+    return;
+  }
   const lift = (1 - t) * 215 + 32 * Math.sin(Math.PI * t);
   drawBall(
     ctx,
@@ -214,7 +205,6 @@ function receive(ctx, kit, frame) {
 export function drawPass(ctx, passer, receiver, frame, metres, backdrop) {
   const t = frame.progress;
   ctx.save();
-  if (frame.scene === 'closeup') look(ctx, passer, receiver, t);
   if (frame.scene === 'strike') kick(ctx, passer, t);
   if (frame.scene === 'flight') flight(ctx, backdrop, t, metres);
   if (frame.scene === 'receive') receive(ctx, receiver, frame);

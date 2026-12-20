@@ -1,16 +1,26 @@
 import { expect } from '@playwright/test';
 
 /** Practice play, and every New attack, opens with an automatic pass from the centre spot
- * to #7. Skip its cinematic so #7 takes the ball and control, standing near (38.5, 34).
+ * back to the closest teammate at least 10 m behind it: #7 for BAY, standing near
+ * (38.5, 34), and Astrada (#5) for River. Skip its cinematic so he takes the ball and control.
  * @param {import('@playwright/test').Page} page
  * @param {string} team The home team's short name, `BAY` or `RIV`. */
 export async function skipKickoff(page, team = 'BAY') {
+  const receiver = team === 'RIV' ? '5' : '7';
   await expect(page.getByRole('status')).toContainText('Canvas ready');
   await expect(page.locator('#playback')).toBeVisible();
   await page.keyboard.press('Space');
   await expect(page.locator('#playback')).toBeHidden();
-  await expect(page.locator('#outcome')).toHaveText(`Pass complete · ${team} #7`);
-  await expect(page.locator('#number')).toHaveText('7');
+  await expect(page.locator('#outcome')).toHaveText(`Pass complete · ${team} #${receiver}`);
+  await expect(page.locator('#number')).toHaveText(receiver);
+}
+
+/** Hand the ball to a player through the debug tools, such as `RIV #7`, where he stands.
+ * @param {import('@playwright/test').Page} page @param {string} label */
+export async function giveBall(page, label) {
+  await page.getByRole('button', { name: 'Debug' }).click();
+  await page.getByRole('combobox', { name: 'Give ball to' }).selectOption({ label });
+  await page.getByRole('button', { name: 'Debug' }).click();
 }
 
 /** The receiving touch carries #7 a few centimetres after the pass. Wait until he stands

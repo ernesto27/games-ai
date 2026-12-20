@@ -69,19 +69,18 @@ export const runnerHeight = (swing) => 488 - 30 * swing;
 // Drawings per second of a Phaser run animation at top speed: a six-drawing stride in 750 ms.
 export const runFrameRate = 8;
 
-/** Paint one cell of a run animation's ball-less strip on a canvas, with the boots at the
- * origin and the height of the drawn runner at full stride. Cinematics use it, because they
- * paint a whole scene on one canvas instead of showing Phaser sprites.
- * @param {CanvasRenderingContext2D} ctx
- * @param {NonNullable<Appearance['runAnimation']>} strips @param {number} cell */
-export function drawRunCell(ctx, strips, cell) {
-  const image = strips.run;
-  const width = image.naturalWidth / strips.frames;
+/** Paint one cell of a ball-less strip on a canvas, with the boots at the origin and the
+ * height of the drawn runner at full stride. Cinematics use it, because they paint a whole
+ * scene on one canvas instead of showing Phaser sprites.
+ * @param {CanvasRenderingContext2D} ctx @param {HTMLImageElement} image
+ * @param {{frames:number, sole:number, height:number}} strip @param {number} cell */
+export function drawStripCell(ctx, image, strip, cell) {
+  const width = image.naturalWidth / strip.frames;
   const height = image.naturalHeight;
-  const scale = runnerHeight(1) / strips.height;
+  const scale = runnerHeight(1) / strip.height;
   ctx.save();
   ctx.scale(scale, scale);
-  ctx.drawImage(image, cell * width, 0, width, height, -width / 2, -strips.sole, width, height);
+  ctx.drawImage(image, cell * width, 0, width, height, -width / 2, -strip.sole, width, height);
   ctx.restore();
 }
 

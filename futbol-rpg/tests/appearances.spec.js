@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { skipKickoff } from './kickoff.js';
+import { giveBall, skipKickoff } from './kickoff.js';
 
 test('inspect both teams, retry a missing strip and scrub a rival animation', async ({ page }) => {
   await page.route('**/src/roster.js*', (route) =>
@@ -172,13 +172,11 @@ for (const number of [7, 9])
     await observeDraws(page, '/gallardo/');
     await page.goto('/?scene=player&kit=river');
     await skipKickoff(page, 'RIV');
-    if (number === 7) {
+    await passTo(page, number);
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Space');
+    if (number === 7)
       await expect(page.locator('html')).toHaveAttribute('data-drawn', /run-front-v3\.webp/);
-    } else {
-      await passTo(page, number);
-      await page.keyboard.press('Enter');
-      await page.keyboard.press('Space');
-    }
     await expect(page.locator('#number')).toHaveText(String(number));
     // Let the first touch and deceleration finish before checking the standing pose.
     await page.waitForTimeout(1100);
@@ -230,7 +228,7 @@ test('Salas artwork follows River #7 across the sheet and both menus', async ({ 
   await expect(page.locator('#concept')).toBeHidden();
   await page.goto('/?scene=player&kit=river');
   await skipKickoff(page, 'RIV');
-  // Salas receives kickoff. Give the ball to the previous passer to target him again.
+  // Astrada receives the kickoff. Give the ball to Gallardo, who passes to Salas.
   await page.getByRole('button', { name: 'Debug' }).click();
   await page.locator('#recipient').selectOption('9');
   await page.getByRole('button', { name: 'Debug' }).click();
@@ -372,38 +370,90 @@ test('River #11 shows Berti on his sheet, pass selector and command menu', async
   );
 });
 
-test('the receiver faces the camera on the opening pass', async ({ page }) => {
-  // Gallardo kicks off to Salas, who runs on the shared River sheets. He meets the ball
-  // facing the camera, without the side view or the side-on receive strip.
-  await observeDraws(page, '/gallardo/');
+test('the opening pass cuts to live play without a receive scene', async ({ page }) => {
+  // Gallardo kicks off back to Astrada. A River outfielder picks a completed pass up in the
+  // live side-on view, so the old first touch never plays.
+  await observeDraws(page, '/francescoli/');
   await page.goto('/?scene=player&kit=river');
   await expect(page.locator('#playback')).toBeVisible();
   await expect(page.locator('#playback')).toBeHidden({ timeout: 10000 });
+  await expect(page.locator('#number')).toHaveText('5');
   const drawn = await page.locator('html').getAttribute('data-drawn');
-  expect(drawn).toMatch(/run-front-v3\.webp/);
-  expect(drawn).not.toMatch(/run-side-v3\.webp|receive\.webp/);
+  expect(drawn).not.toMatch(/receive\.png/);
 });
 
 test('Salas uses the shared River pass strip', async ({ page }) => {
-  await observeDraws(page, '/gallardo/');
+  await observeDraws(page, '/francescoli/');
   await page.goto('/?scene=player&kit=river');
   await skipKickoff(page, 'RIV');
   await passTo(page, 9);
   await page.keyboard.press('Enter');
   await expect(page.locator('#playback')).toBeVisible();
-  await expect(page.locator('html')).toHaveAttribute('data-drawn', /pass-ground\.webp/);
+  await expect(page.locator('html')).toHaveAttribute('data-drawn', /pass-v2\.webp/);
   await expect(page.locator('#playback')).toBeHidden();
   await expect(page.locator('#name')).toHaveText('Francescoli');
 });
 
-test('Salas uses the shared River shot strip', async ({ page }) => {
-  await observeDraws(page, '/gallardo/');
+test('the River match is played in front of the Monumental', async ({ page }) => {
+  await observeDraws(page, '/scenes/');
+  await page.goto('/?scene=player&kit=river');
+  await expect(page.getByRole('status')).toContainText('Canvas ready');
+  await expect(page.locator('html')).toHaveAttribute('data-drawn', /monumental\.webp/);
+});
+
+test("the debug tools play River's drawn interception without changing the match", async ({
+  page,
+}) => {
+  await observeDraws(page, '/francescoli/');
   await page.goto('/?scene=player&kit=river');
   await skipKickoff(page, 'RIV');
+  const outcome = await page.locator('#outcome').textContent();
+  await page.getByRole('button', { name: 'Debug' }).click();
+  await page.getByRole('button', { name: 'Play River interception' }).click();
+  await expect(page.locator('#playback')).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('data-drawn', /intercept-stadium\.webp/);
+  await expect(page.locator('#playback')).toBeHidden();
+  await expect(page.locator('#outcome')).toHaveText(outcome ?? '');
+  await expect(page.locator('#number')).toHaveText('5');
+});
+
+test("the debug tools play River's goal celebration without changing the score", async ({
+  page,
+}) => {
+  await observeDraws(page, '/francescoli/');
+  await page.goto('/?scene=player&kit=river');
+  await skipKickoff(page, 'RIV');
+  await page.getByRole('button', { name: 'Debug' }).click();
+  await page.getByRole('button', { name: 'Play River goal celebration' }).click();
+  await expect(page.locator('#playback')).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('data-drawn', /celebrate-stadium\.webp/);
+  await expect(page.locator('#playback')).toBeHidden({ timeout: 10000 });
+  await expect(page.locator('#number')).toHaveText('5');
+  await expect(page.locator('#outcome')).toHaveText('Pass complete · RIV #5');
+});
+
+test("the debug tools play River's header without changing the match", async ({ page }) => {
+  await observeDraws(page, '/francescoli/');
+  await page.goto('/?scene=player&kit=river');
+  await skipKickoff(page, 'RIV');
+  await page.getByRole('button', { name: 'Debug' }).click();
+  await page.getByRole('button', { name: 'Play River header' }).click();
+  await expect(page.locator('#playback')).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('data-drawn', /header-stadium\.webp/);
+  await expect(page.locator('#playback')).toBeHidden({ timeout: 10000 });
+  await expect(page.locator('#number')).toHaveText('5');
+  await expect(page.locator('#outcome')).toHaveText('Pass complete · RIV #5');
+});
+
+test('Salas uses the shared River stadium shot', async ({ page }) => {
+  await observeDraws(page, ['/gallardo/', '/francescoli/']);
+  await page.goto('/?scene=player&kit=river');
+  await skipKickoff(page, 'RIV');
+  await giveBall(page, 'RIV #7');
   await page.keyboard.press('c');
   await page.getByRole('button', { name: /Shoot/ }).click();
   await expect(page.locator('#playback')).toBeVisible();
-  await expect(page.locator('html')).toHaveAttribute('data-drawn', /shoot-v2\.webp/);
+  await expect(page.locator('html')).toHaveAttribute('data-drawn', /shot-stadium\.webp/);
   // A goal adds a 3 s celebration, so allow more than the default wait.
   await expect(page.locator('#playback')).toBeHidden({ timeout: 10000 });
   await expect(page.locator('#outcome')).toContainText(/Blocked|Saved|Punched|Wide|Goal/);
@@ -413,6 +463,7 @@ test('Salas keeps his full sprites after beating a tackle', async ({ page }) => 
   await observeDraws(page, ['/gallardo/', '/salas/']);
   await page.goto('/?scene=player&kit=river');
   await skipKickoff(page, 'RIV');
+  await giveBall(page, 'RIV #7');
   await page.keyboard.down('ArrowRight');
   const menu = page.getByRole('dialog');
   await expect(menu).toHaveAccessibleName('BOC #10 closes in!', { timeout: 10000 });
@@ -424,6 +475,22 @@ test('Salas keeps his full sprites after beating a tackle', async ({ page }) => 
   await expect(page.locator('#name')).toHaveText('Salas');
   await expect(page.locator('html')).toHaveAttribute('data-drawn', /run-front-v3\.webp/);
   await expect(page.locator('html')).not.toHaveAttribute('data-drawn', /turn\.png/);
+});
+
+test('a refused decode does not stop loaded art from playing', async ({ page }) => {
+  // Chrome refuses decode() once its decode cache is full, even for a valid file.
+  await page.addInitScript(() => {
+    const { prototype } = globalThis.HTMLImageElement;
+    const decode = prototype.decode;
+    /** @this {HTMLImageElement} */
+    prototype.decode = function () {
+      return this.src.endsWith('/francescoli/turn.png')
+        ? Promise.reject(new globalThis.DOMException('Cannot decode', 'EncodingError'))
+        : decode.call(this);
+    };
+  });
+  await page.goto('/?scene=player&kit=river');
+  await expect(page.getByRole('status')).toContainText('Canvas ready');
 });
 
 test('Salas retries a missing sheet and draws both full sprites before the rear-view fallback', async ({

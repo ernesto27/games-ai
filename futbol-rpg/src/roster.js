@@ -13,10 +13,43 @@
  * `fps` and `holdMs`, the extra time per cell, set the pace as in test-animations; the
  * whole shot is then fitted to the strike clip. `sole` and `height` as in RunAnimation.
  * @template T @typedef {{src:T, frames:number, fps:number, holdMs:number[], sole:number, height:number}} ShotAnimation */
-/** @typedef {{runner?:RunnerSheets<string>,body?:Body,concept?:{name:string,src:string,teamLabel?:string}, captain?:boolean, river97?:'short'|'long'|'keeper', menu?:{avatar:string,portrait:string}, portrait?:'luna'|'rivera'|{src:string,turn?:string}, strideMetres?:number, animations?:Partial<Record<Motion,Strip>>, possessionArt?:string, runAnimation?:RunAnimation<string>, shotAnimation?:ShotAnimation<string>}} Profile */
+/** A first touch painted on the receive scene, one ball-less strip of equal cells.
+ * `frameStarts` is the fraction of the scene at which each cell begins, `contact` the cell
+ * where the boot meets the ball, and `ball` the ball's centre on that cell, in source pixels
+ * from the cell's centre and the boot line. `sole` and `height` as in RunAnimation.
+ * @template T @typedef {{src:T, frames:number, frameStarts:number[], contact:number, ball:{x:number,y:number}, sole:number, height:number}} ReceiveAnimation */
+/** test-animations' "Barrida en estadio", which opens a rival's dribble: a sheet of the run,
+ * jump and slide drawings that stadiumSlide.js cuts up, and the stadium behind the jump.
+ * @template T @typedef {{src:T, stadium:T}} SlideAnimation */
+/** test-animations' "Interceptar pase": a strip of square drawings, the close-up of the jump
+ * and the low-angle stretch, with the stadium behind the stretch and an aerial ball in square
+ * cells that meets the boot.
+ * @template T @typedef {{src:T, frames:number, stadium:T, ball:T, ballSize:number, ballCells:number}} InterceptAnimation */
+/** test-animations' "Festejo de gol": a sheet of the celebration drawings that
+ * stadiumCelebration.js cuts up, and the stadium behind them.
+ * @template T @typedef {{src:T, stadium:T}} Celebration */
+/** A dribbler's drawn move past the defenders, one ball-less strip of equal cells. `ball`
+ * places the ball in each cell, in source pixels: `x` is its centre from the cell's centre,
+ * `lift` the gap between its underside and the boot line, and `diameter` its size, which
+ * grows as the move brings it toward the camera. `sole` and `height` as in RunAnimation.
+ * @template T @typedef {{src:T, frames:number, ball:{x:number,lift:number,diameter:number}[], sole:number, height:number}} BeatAnimation */
+/** A side-on tracking shot for the live view, from test-animations: a strip of equal cells,
+ * and a separate rolling ball in square cells. `contact` is the drawing
+ * at which the boot pushes the ball, once every two strides. `sole` as in RunAnimation.
+ * `facesLeft` marks a strip drawn facing left: the whole shot then runs toward the left of the
+ * screen, as Boca attacks, with the ball ahead of him and the grass streaming that way.
+ * @template T @typedef {{src:T, frames:number, fps:number, sole:number, contact:number, facesLeft?:boolean, ball:T, ballSize:number, ballCells:number}} SideRun */
+/** A pass from test-animations' "Pase en estadio": a strip of square kick drawings and an
+ * aerial ball in square cells. The run-up borrows the passer's SideRun.
+ * @template T @typedef {{src:T, frames:number, ball:T, ballSize:number, ballCells:number}} StadiumPass */
+/** A shot from test-animations' "Disparo en estadio": a strip of square volley drawings, the
+ * stadium behind the shooter and an aerial ball in square cells.
+ * @template T @typedef {{src:T, frames:number, stadium:T, ball:T, ballSize:number, ballCells:number}} StadiumShot */
+/** A header from test-animations' "Cabezazo": a 2 × 2 grid of drawings, the stadium behind the
+ * heading player and an aerial ball in square cells. The jump borrows the interception's first drawing.
+ * @template T @typedef {{src:T, stadium:T, ball:T, ballSize:number, ballCells:number}} HeaderAnimation */
+/** @typedef {{runner?:RunnerSheets<string>,body?:Body,concept?:{name:string,src:string,teamLabel?:string}, captain?:boolean, river97?:'short'|'long'|'keeper', menu?:{avatar:string,portrait:string}, portrait?:'luna'|'rivera'|{src:string,turn?:string}, strideMetres?:number, animations?:Partial<Record<Motion,Strip>>, possessionArt?:string, runAnimation?:RunAnimation<string>, shotAnimation?:ShotAnimation<string>, receiveAnimation?:ReceiveAnimation<string>, slideAnimation?:SlideAnimation<string>, beatAnimation?:BeatAnimation<string>, sideRun?:SideRun<string>, stadiumPass?:StadiumPass<string>, stadiumShot?:StadiumShot<string>, interceptAnimation?:InterceptAnimation<string>, headerAnimation?:HeaderAnimation<string>, celebration?:Celebration<string>}} Profile */
 
-// Francescoli lifts the opposite knee in cell 4, then reaches in cell 3.
-const riverFrontCycle = [1, 1, 2, 2, 4, 3, 5, 5, 6, 6, 7, 7];
 // Hold the two support drawings longer than the swing and reach.
 const eightFrameStride = [1, 1, 2, 2, 3, 4, 5, 5, 6, 6, 7, 8];
 
@@ -125,18 +158,8 @@ export const roster = {
     },
     8: { portrait: 'rivera', strideMetres: 3.45 },
     9: {
-      possessionArt: '/players/river/francescoli/interception-carry.webp',
-      runner: {
-        front: '/players/river/francescoli/run-front.webp',
-        side: '/players/river/francescoli/run-side.webp',
-        frontCycle: riverFrontCycle,
-        // Long, unhurried strides: 550 ms per cycle at full speed, like Salas.
-        strideMetres: 4.4,
-      },
       animations: {
-        pass: { src: '/players/river/francescoli/pass-ground.webp', frames: 6 },
-        dribble: { src: '/players/river/francescoli/dribble.webp', frames: 6, view: 'side' },
-        tackle: { src: '/players/river/francescoli/tackle-v2.webp', frames: 10, view: 'side' },
+        // Only his own shot is used, on his character sheet; the rest comes from RIV[10].
         shoot: {
           src: '/players/river/francescoli/shoot-v2.webp',
           frames: 6,
@@ -158,9 +181,10 @@ export const roster = {
     },
     10: {
       animations: {
-        pass: { src: '/players/river/gallardo/pass-ground.webp', frames: 6 },
+        // Redrawn pass, refitted to the old 640 × 512 grid: same runner height and boot line,
+        // with the kicking boot reaching the waiting ball on cells 3 and 4.
+        pass: { src: '/players/river/francescoli/pass-v2.webp', frames: 6 },
         dribble: { src: '/players/river/gallardo/dribble.webp', frames: 6, view: 'side' },
-        receive: { src: '/players/river/gallardo/receive.webp', frames: 6 },
         tackle: { src: '/players/river/gallardo/tackle.webp', frames: 6, view: 'side' },
         block: { src: '/players/river/gallardo/block.webp', frames: 6, view: 'side' },
         celebrate: { src: '/players/river/gallardo/celebrate.webp', frames: 6 },
@@ -171,25 +195,90 @@ export const roster = {
           frameStarts: [0, 0.19, 0.29, 0.38, 0.44, 0.68],
         },
       },
-      // Francescoli's six-drawing run in a three-quarter view, played by Phaser in the live view.
-      runAnimation: {
-        run: '/players/river/francescoli/run-3q.webp',
-        carry: '/players/river/francescoli/run-3q-ball.webp',
+      // Francescoli's "Pase en estadio" from test-animations: a run-up on sideRun, a low-angle
+      // kick and the ball's flight toward the camera, for every ordinary River pass.
+      stadiumPass: {
+        src: '/players/river/francescoli/pass-stadium.webp',
         frames: 6,
-        // The fifth drawing, with both boots on the turf, is the most upright.
-        stand: 4,
-        sole: 630,
-        height: 555,
+        ball: '/scenes/aerial-ball.webp',
+        ballSize: 480,
+        ballCells: 12,
       },
-      // Francescoli's shot from test-animations, ball included, played by Phaser in the strike.
-      shotAnimation: {
-        src: '/players/river/francescoli/shot-3q.webp',
+      // Francescoli's "Conducción en estadio" from test-animations. Controlling a River
+      // outfielder switches the live view to this side-on shot.
+      sideRun: {
+        src: '/players/river/francescoli/run-side-stadium.webp',
         frames: 6,
-        fps: 8,
-        // A slow wind-up and plant, a quick contact and a long finish.
-        holdMs: [200, 160, 80, 0, 0, 300],
-        sole: 641,
-        height: 545,
+        fps: 10,
+        sole: 568,
+        contact: 3.3,
+        ball: '/scenes/rolling-ball.webp',
+        ballSize: 144,
+        ballCells: 40,
+      },
+      // Francescoli's "Regate" from test-animations, shown instead of the duels when a River
+      // dribble wins. Its 4 × 3 grid is laid out here as one strip. The ball follows the
+      // viewer's positions: lifted on cells 2 to 4, then carried across the body in the cut back.
+      beatAnimation: {
+        src: '/players/river/francescoli/dribble-beat-v2.webp',
+        frames: 12,
+        ball: [
+          { x: 0, lift: 0, diameter: 59 },
+          { x: 12, lift: 1, diameter: 60 },
+          { x: 55, lift: 80, diameter: 62 },
+          { x: 87, lift: 67, diameter: 63 },
+          { x: 118, lift: 28, diameter: 64 },
+          { x: 165, lift: 0, diameter: 66 },
+          { x: 119, lift: 0, diameter: 68 },
+          { x: -47, lift: 2, diameter: 69 },
+          { x: -149, lift: 1, diameter: 70 },
+          { x: -152, lift: 1, diameter: 73 },
+          { x: -87, lift: 5, diameter: 77 },
+          { x: -37, lift: 0, diameter: 80 },
+        ],
+        sole: 640,
+        height: 530,
+      },
+      // Francescoli's "Barrida en estadio" from test-animations. A River defender plays it
+      // before a rival's duels.
+      slideAnimation: {
+        src: '/players/river/francescoli/slide-stadium.webp',
+        stadium: '/scenes/monumental.webp',
+      },
+      // Francescoli's "Interceptar pase" from test-animations, for every River outfielder who
+      // cuts out a rival's pass.
+      // Francescoli's "Festejo de gol" from test-animations, for every River outfielder who scores.
+      celebration: {
+        src: '/players/river/francescoli/celebrate-stadium.webp',
+        stadium: '/scenes/monumental.webp',
+      },
+      // Francescoli's "Cabezazo" from test-animations, for every River outfielder who heads
+      // a pass received in the area.
+      headerAnimation: {
+        src: '/players/river/francescoli/header-stadium.webp',
+        stadium: '/scenes/monumental.webp',
+        ball: '/scenes/aerial-ball.webp',
+        ballSize: 480,
+        ballCells: 12,
+      },
+      interceptAnimation: {
+        src: '/players/river/francescoli/intercept-stadium.webp',
+        frames: 2,
+        stadium: '/scenes/monumental.webp',
+        ball: '/scenes/aerial-ball.webp',
+        ballSize: 480,
+        ballCells: 12,
+      },
+      // Francescoli's "Disparo en estadio" from test-animations: a volley in front of the stand
+      // while the camera pulls back, for every River outfielder's shot. Its 4 × 2 grid is laid
+      // out here as one strip.
+      stadiumShot: {
+        src: '/players/river/francescoli/shot-stadium.webp',
+        frames: 8,
+        stadium: '/scenes/monumental.webp',
+        ball: '/scenes/aerial-ball.webp',
+        ballSize: 480,
+        ballCells: 12,
       },
       runner: {
         front: '/players/river/francescoli/run-front-v2.webp',
@@ -244,6 +333,19 @@ export const roster = {
         tackle: { src: '/players/boca/palermo/tackle.webp', frames: 6, view: 'side' },
         block: { src: '/players/boca/palermo/block.webp', frames: 6, view: 'side' },
         celebrate: { src: '/players/boca/palermo/celebrate.webp', frames: 6 },
+      },
+      // Riquelme's "Correr" from test-animations, for every Boca outfielder. It is River's
+      // side-on shot drawn facing left, so Boca runs toward the left of the screen.
+      sideRun: {
+        src: '/players/boca/riquelme/run-side-stadium.webp',
+        frames: 6,
+        fps: 10,
+        sole: 568,
+        contact: 3.3,
+        facesLeft: true,
+        ball: '/scenes/rolling-ball.webp',
+        ballSize: 144,
+        ballCells: 40,
       },
       portrait: {
         src: '/players/boca/palermo/head.webp',

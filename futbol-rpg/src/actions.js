@@ -7,7 +7,7 @@ import { inPenaltyArea, pitch, random, ticksPerSecond } from './match.js';
 /** @typedef {'Beat tackle'|'Kept possession'|'Tackled'|'Pass complete'|'Intercepted'|'Blocked'|'Saved'|'Punched'|'Wide'|'Goal'|'Loose ball'} Outcome */
 /** How the user's keeper meets a rival shot. Catch holds the ball; Punch is safer but
  * clears it loose. @typedef {'Catch'|'Punch'} Save */
-/** @typedef {{action:Action, actorId:number, outcome:Outcome, playerId:number, faced:number[], critical:boolean, delivery?:'Throw'|'Kick', technique?:import('./techniques.js').Special['title'], counter?:import('./techniques.js').Counter, save?:Save}} ActionResult */
+/** @typedef {{action:Action, actorId:number, outcome:Outcome, playerId:number, faced:number[], critical:boolean, delivery?:'Throw'|'Kick', technique?:import('./techniques.js').Special['title'], counter?:import('./techniques.js').Counter, save?:Save, header?:boolean}} ActionResult */
 
 /** @param {Match} match */
 export function passTargets({ players, controlledId }) {

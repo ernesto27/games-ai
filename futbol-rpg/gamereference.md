@@ -19,10 +19,10 @@ Watch [5:40](https://www.youtube.com/watch?v=na4-08Df1rc&t=340s) for the target 
 
 ### How this project adapts the pass
 
-The current preview uses an original split portrait of the two teammates, a short hold at contact, a cloud tracking shot and a receiver who turns toward the live camera. The split portrait and timing are choices for this project. The reference uses more stadium-wide framing and written commentary.
+The current preview opens straight on the kick, with a short hold at contact, a cloud tracking shot and a receiver who turns toward the live camera. Skipping the portrait and the timing are choices for this project. The reference uses more stadium-wide framing and written commentary.
 
 ```text
-Choose #7 → resolve the pass once → show #10 and #7 → kick → track ball → #7 takes control
+Choose #7 → resolve the pass once → kick → track ball → #7 takes control
 ```
 
 [actions.js](src/actions.js) determines possession. [director.js](src/director.js) takes a snapshot of distance and receiver for playback. [passArt.js](src/passArt.js) draws the successful ordinary exchange. [cinematicArt.js](src/cinematicArt.js) retains the other outcomes, goalkeeper deliveries and special moves. Keep future changes within the scope in [PLAN.md](PLAN.md).

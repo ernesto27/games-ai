@@ -1,4 +1,4 @@
-import { distance } from './actions.js';
+import { distance, passTargets } from './actions.js';
 import { playerName, skillsFor } from './players.js';
 import { createAI, planPlay, clockScale, positionTeams } from './ai.js';
 import { advanceStop, afterPlay, placeKickoff } from './competition.js';
@@ -131,10 +131,24 @@ export function answerShot(match, save) {
   return true;
 }
 
-/** Practice kickoffs open with a pass from the centre spot to the closest outfield
- * teammate. It resolves like a chosen Pass, so it plays the pass cinematic and hands
- * control to the receiver. If the ball has left the spot, for example through the debug
- * tools, play simply continues.
+// The kickoff goes back at least this far behind the centre spot, past the rivals who line
+// up near the halfway line, so play does not open on a duel.
+const kickoffBackMetres = 10;
+
+/** The closest outfield teammate well behind the spot, or simply the closest if none is.
+ * @param {Match} match */
+function kickoffReceiver(match) {
+  const taker = match.players[match.controlledId];
+  // Home defends the goal at x = 0, away the one at the far end.
+  const back = taker.team === 'home' ? -1 : 1;
+  const targets = passTargets(match);
+  return targets.find((p) => (p.x - match.ball.x) * back >= kickoffBackMetres) ?? targets[0];
+}
+
+/** Practice kickoffs open with a pass from the centre spot back to the closest outfield
+ * teammate at least 10 m behind it. It resolves like a chosen Pass, so it plays the pass
+ * cinematic and hands control to the receiver. If the ball has left the spot, for example
+ * through the debug tools, play simply continues.
  * @param {Match} match @returns {boolean} Whether the kickoff pass was played. */
 function takeKickoff(match) {
   match.kickoffPass = false;
@@ -147,7 +161,8 @@ function takeKickoff(match) {
     return false;
   checkEncounter(match, true);
   const pass = commands.find((command) => command.name === 'Pass');
-  if (match.encounter && finishEncounter(match, pass ?? null)) return true;
+  const receiver = kickoffReceiver(match);
+  if (match.encounter && finishEncounter(match, pass ?? null, receiver?.id)) return true;
   match.encounter = null;
   return false;
 }

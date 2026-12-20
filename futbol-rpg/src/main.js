@@ -19,6 +19,9 @@ import { appearance, loadAppearances } from './appearances.js';
 import { selectKit } from './kits.js';
 import { preview } from './match.js';
 
+// The root URL opens the River–Boca match. The Phase 1 still moved to ?scene=preview.
+if (!new URLSearchParams(location.search).has('scene'))
+  history.replaceState(null, '', '/?scene=player&kit=river');
 const mode = new URLSearchParams(location.search).get('scene');
 const kit = selectKit(mode === 'player' || mode === 'ai' ? location.search : '');
 const environment = mode === 'environment' || mode === 'player';
@@ -86,6 +89,9 @@ class Pitch extends Phaser.Scene {
     );
     this.load.image('background', environment ? sky : artwork);
     if (environment) this.load.image('cloud', cloud);
+    // River host Boca at the Monumental: its painting stands behind the live view, the duels
+    // and River's passes and shots.
+    if (environment && kit.river) this.load.image('monumental', '/scenes/monumental.webp');
   }
 
   create() {
@@ -147,9 +153,83 @@ class Pitch extends Phaser.Scene {
           match.lastAction = null;
           match.ball = { x, y, ownerId: null };
         };
+        // Play River's drawn interception and goal celebration on demand, without changing the
+        // match. Both star the controlled River outfielder, or the first one.
+        const riverOutfielder = () => {
+          const river = match.players.filter((p) => p.team === 'home' && p.role !== 'keeper');
+          return river.find((p) => p.id === match.controlledId) ?? river[0];
+        };
+        const intercept = element('debug-intercept');
+        intercept.hidden = false;
+        intercept.onclick = () => {
+          if (cinema.playing || match.encounter) return;
+          const interceptor = riverOutfielder();
+          const passer = match.players.find((p) => p.team === 'away' && p.number === 10);
+          if (!interceptor || !passer) return;
+          cinema.rehearse(match, {
+            action: 'Pass',
+            outcome: 'Intercepted',
+            actorId: passer.id,
+            playerId: interceptor.id,
+            faced: [],
+            critical: false,
+          });
+          render(cinema.playing);
+        };
+        const celebrate = element('debug-celebrate');
+        celebrate.hidden = false;
+        celebrate.onclick = () => {
+          if (cinema.playing || match.encounter) return;
+          const scorer = riverOutfielder();
+          const keeper = match.players.find((p) => p.team === 'away' && p.role === 'keeper');
+          if (!scorer || !keeper) return;
+          // Only the celebration of a made-up goal: no shot, no keeper, no score change.
+          cinema.rehearse(
+            match,
+            {
+              action: 'Shoot',
+              outcome: 'Goal',
+              actorId: scorer.id,
+              playerId: scorer.id,
+              faced: [keeper.id],
+              critical: false,
+            },
+            'celebrate',
+          );
+          render(cinema.playing);
+        };
+        const head = element('debug-header');
+        head.hidden = false;
+        head.onclick = () => {
+          if (cinema.playing || match.encounter) return;
+          const header = riverOutfielder();
+          const keeper = match.players.find((p) => p.team === 'away' && p.role === 'keeper');
+          if (!header || !keeper) return;
+          // Only the header's own strike of a made-up saved shot: the match is not touched.
+          cinema.rehearse(
+            match,
+            {
+              action: 'Shoot',
+              outcome: 'Saved',
+              actorId: header.id,
+              playerId: keeper.id,
+              faced: [keeper.id],
+              critical: false,
+              header: true,
+            },
+            'strike',
+          );
+          render(cinema.playing);
+        };
         this.events.once('shutdown', () => {
           recipient.onchange = null;
           element('ball-tools').hidden = true;
+          intercept.onclick = null;
+          intercept.hidden = true;
+          celebrate.onclick = null;
+          celebrate.hidden = true;
+          head.onclick = null;
+          head.hidden = true;
         });
         /** @param {number} _time @param {number} deltaMs */
         const updateMatch = (_time, deltaMs) => {

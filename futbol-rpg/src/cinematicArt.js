@@ -2,17 +2,25 @@ import { portrait } from './portrait.js';
 import { drawPass } from './passArt.js';
 import { drawBall } from './ball.js';
 import { drawPlayer } from './player.js';
-import { drawPossessionArt } from './runnerSprites.js';
+import { drawPossessionArt, drawStripCell, runnerHeight } from './runnerSprites.js';
 import { gait, touchPhase } from './gait.js';
 import { topSpeed } from './scroll.js';
 import { dribble, radius } from './dribble.js';
 import { celebrateMs } from './director.js';
+import { trackingPitch } from './trackingShot.js';
+import { drawRunUp, drawStadiumFlight, drawStadiumKick } from './stadiumPass.js';
+import { drawStadiumHeader } from './stadiumHeader.js';
+import { drawStadiumShot } from './stadiumShot.js';
+import { drawStadiumSlide } from './stadiumSlide.js';
+import { drawStadiumIntercept } from './stadiumIntercept.js';
+import { drawStadiumCelebration } from './stadiumCelebration.js';
 
 // How long the drawn celebration strip and its confetti take to play once.
 const celebrationStripMs = 1150;
 
 /** @typedef {CanvasRenderingContext2D} Context */
 /** @typedef {import('./appearances.js').Appearance} Kit */
+/** @typedef {import('./passArt.js').Backdrop} Backdrop */
 /** @typedef {NonNullable<ReturnType<typeof import('./director.js').playback>['frame']>} Frame */
 const ink = '#101932';
 const gold = '#ffcf53';
@@ -138,84 +146,6 @@ function actor(ctx, kit, x, y, direction, phase, scale, movement) {
   ctx.restore();
 }
 
-/** @param {Context} ctx @param {Kit} kit @param {Kit} rival @param {number} t */
-function faceoff(ctx, kit, rival, t) {
-  const split = new Path2D('M754 0L618 236L711 204L542 592');
-  const left = new Path2D(split);
-  left.lineTo(0, 592);
-  left.lineTo(0, 0);
-  left.closePath();
-  const right = new Path2D(split);
-  right.lineTo(1280, 592);
-  right.lineTo(1280, 0);
-  right.closePath();
-  ctx.save();
-  ctx.fillStyle = ink;
-  ctx.fillRect(0, 0, 1280, 592);
-  // The two panels rush together, then the camera pushes in on the eyes.
-  for (const [i, player] of [kit, rival].entries()) {
-    const sign = i ? -1 : 1;
-    const enter = ease((t - i * 0.09) / 0.24);
-    ctx.save();
-    ctx.clip(i ? right : left);
-    ctx.translate(i ? 956 : 324, 296);
-    ctx.rotate(-sign * 0.1);
-    ctx.translate(-sign * 580 * (1 - enter), 0);
-    const zoom = (typeof player.portrait === 'string' ? 11 : 9) + 2.8 * t;
-    ctx.scale(zoom, zoom);
-    ctx.translate(-sign * 6, -6);
-    portrait(ctx, sign * 0.37, 'Focused', player.portrait);
-    ctx.restore();
-
-    ctx.save();
-    ctx.clip(i ? right : left);
-    const shade = ctx.createLinearGradient(0, 48, 0, 544);
-    const color = i ? '#006bff' : '#ef2b0a';
-    shade.addColorStop(0, color);
-    shade.addColorStop(0.39, color + '00');
-    shade.addColorStop(0.62, color + '00');
-    shade.addColorStop(1, color);
-    ctx.fillStyle = shade;
-    ctx.fillRect(0, 0, 1280, 592);
-    ctx.restore();
-  }
-  // Black ink borders keep both expressions legible on narrow screens.
-  ctx.fillStyle = ink;
-  ctx.fill(new Path2D('M0 0H1280V124L640 54L0 124Z M0 467L640 540L1280 467V592H0Z'));
-  const strike = ease((t - 0.22) / 0.14);
-  ctx.lineJoin = 'miter';
-  ctx.lineWidth = 38;
-  ctx.strokeStyle = ink;
-  ctx.stroke(split);
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(0, 0, 1280, 592 * strike);
-  ctx.clip();
-  ctx.strokeStyle = gold;
-  ctx.lineWidth = 19;
-  ctx.stroke(split);
-  ctx.strokeStyle = '#fffff1';
-  ctx.lineWidth = 8;
-  ctx.stroke(split);
-  ctx.restore();
-
-  const flare = Math.sin(Math.PI * clamp((t - 0.3) / 0.62));
-  ctx.translate(649, 240);
-  ctx.globalAlpha = flare;
-  for (let i = 0; i < 46; i++) {
-    ctx.rotate(2.4);
-    const r = (80 + ((i * 73) % 520)) * (t - 0.3) * 2;
-    ctx.fillStyle = i % 3 ? '#fffce7' : gold;
-    ctx.beginPath();
-    ctx.moveTo(r, 0);
-    ctx.lineTo(r + 20, -4);
-    ctx.lineTo(r + 64 + (i % 5) * 14, 0);
-    ctx.lineTo(r + 19, 3);
-    ctx.fill();
-  }
-  ctx.restore();
-}
-
 /** A front view keeps the ball on the same stride as the live runner.
  * @param {Context} ctx @param {Kit} kit @param {number} seconds
  * @param {number} scale @param {number} angle */
@@ -240,9 +170,33 @@ function carry(ctx, kit, seconds, scale, angle) {
   ctx.restore();
 }
 
+/** A River dribbler's drawn move past the defenders, in place of the duels he wins.
+ * @param {Context} ctx @param {Kit} kit @param {number} t @param {Backdrop} backdrop */
+function beatPast(ctx, kit, t, backdrop) {
+  const strip = kit.beatAnimation;
+  if (!strip) return;
+  const at = Math.min(strip.frames - 1, t * strip.frames);
+  const cell = Math.floor(at);
+  // Ease the ball between drawings so it rolls instead of jumping with each cell.
+  const from = strip.ball[cell];
+  const to = strip.ball[Math.min(strip.frames - 1, cell + 1)];
+  const between = (/** @type {'x'|'lift'|'diameter'} */ key) =>
+    from[key] + (to[key] - from[key]) * (at - cell);
+  ctx.save();
+  trackingPitch(ctx, backdrop, t * 0.5, -0.12);
+  ctx.translate(640, 560);
+  drawStripCell(ctx, strip.src, strip, cell);
+  // Source pixels to screen pixels. The ball rests on the boot line, as in test-animations.
+  const scale = runnerHeight(1) / strip.height;
+  const ball = { lead: 0, side: 0, lift: between('lift') * scale, roll: t * 12 };
+  const size = ((between('diameter') / 2) * scale) / radius;
+  drawBall(ctx, ball, side, between('x') * scale, 0, size);
+  ctx.restore();
+}
+
 /** @param {Context} ctx @param {Kit} kit @param {Kit} rival @param {Frame} frame
- * @param {HTMLImageElement} sky */
-function duel(ctx, kit, rival, frame, sky) {
+ * @param {Backdrop} backdrop */
+function duel(ctx, kit, rival, frame, backdrop) {
   const t = frame.progress;
   const drawnTackle = rival.animations.tackle?.view === 'side';
   // Look past the challenger as the carrier sells a move to the left.
@@ -283,30 +237,7 @@ function duel(ctx, kit, rival, frame, sky) {
   const phase = touchPhase + u + exit;
 
   ctx.save();
-  ctx.drawImage(sky, -200 * (u + exit), -86, 1700, 790);
-  ctx.translate(640, 390);
-  ctx.rotate(-0.12 + 0.06 * exit);
-  ctx.translate(-640, -390);
-  // Long strips of grass move behind the players as the camera tracks the run.
-  ctx.fillStyle = '#359347';
-  ctx.fillRect(-100, 298, 1500, 420);
-  for (let i = 0; i < 9; i++) {
-    const y = 298 + i * i * 5;
-    ctx.fillStyle = i % 2 ? '#66bd42' : '#46a63e';
-    ctx.fillRect(-100, y, 1500, 5 + 10 * i);
-  }
-  ctx.fillStyle = '#fcffe6';
-  ctx.fillRect(-100, 298, 1500, 5);
-  for (let i = 0; i < 38; i++) {
-    const y = 36 + ((i * 109) % 560);
-    const start = 1400 - ((i * 239 + (u + exit) * 820) % 1850);
-    ctx.fillStyle = y < 298 ? '#fffce5aa' : '#e8ff9899';
-    ctx.beginPath();
-    ctx.moveTo(start, y);
-    ctx.lineTo(start + 150 + (i % 6) * 66, y - 2);
-    ctx.lineTo(start + 80, y + 3);
-    ctx.fill();
-  }
+  trackingPitch(ctx, backdrop, u + exit, -0.12 + 0.06 * exit);
 
   const runner = {
     motion: /** @type {const} */ ('dribble'),
@@ -418,13 +349,6 @@ function strike(ctx, kit, frame) {
 /** @param {Context} ctx @param {Kit} kit @param {Frame} frame */
 function receive(ctx, kit, frame) {
   const t = frame.progress;
-  if (kit.possessionArt && frame.outcome === 'Intercepted') {
-    ctx.save();
-    ctx.translate(790, 510);
-    drawPossessionArt(ctx, kit.possessionArt, 'intercept', t);
-    ctx.restore();
-    return;
-  }
   const complete = frame.outcome === 'Pass complete';
   const block = frame.action === 'Shoot';
   const spill = frame.outcome === 'Loose ball';
@@ -583,7 +507,16 @@ export function drawScene(ctx, kits, frame, backdrop) {
   ctx.clearRect(0, 0, 1280, 592);
   /** @type {ShooterSprite|undefined} */
   let shooter;
-  if (frame.pass) {
+  const passer = kits[frame.actorId];
+  if (frame.stadium && frame.scene === 'runUp') drawRunUp(ctx, passer, frame.progress, backdrop);
+  else if (frame.stadium && frame.scene === 'strike')
+    drawStadiumKick(ctx, passer, frame.progress, backdrop);
+  else if (frame.stadium && frame.pass && frame.scene === 'flight')
+    drawStadiumFlight(ctx, passer, frame.progress, backdrop);
+  else if (frame.header && frame.scene === 'strike') drawStadiumHeader(ctx, passer, frame.progress);
+  else if (frame.stadiumShot && frame.scene === 'strike')
+    drawStadiumShot(ctx, passer, frame.progress);
+  else if (frame.pass) {
     drawPass(
       ctx,
       kits[frame.actorId],
@@ -593,7 +526,7 @@ export function drawScene(ctx, kits, frame, backdrop) {
       backdrop,
     );
   } else {
-    shooter = drawAction(ctx, kits, frame, backdrop.sky);
+    shooter = drawAction(ctx, kits, frame, backdrop);
   }
   ctx.fillStyle = ink;
   ctx.fillRect(0, 0, 1280, 22);
@@ -711,9 +644,10 @@ function clearance(ctx, t, sky) {
   football(ctx, 420 + 360 * u, 470 - 260 * bounce, 0.9, 12 * u);
 }
 
-/** @param {Context} ctx @param {Kit[]} kits @param {Frame} frame @param {HTMLImageElement} sky */
-function drawAction(ctx, kits, frame, sky) {
+/** @param {Context} ctx @param {Kit[]} kits @param {Frame} frame @param {Backdrop} backdrop */
+function drawAction(ctx, kits, frame, backdrop) {
   const { scene, progress: t, number } = frame;
+  const { sky } = backdrop;
   /** @type {ShooterSprite|undefined} */
   let shooter;
   const kit = kits[frame.actorId];
@@ -761,11 +695,14 @@ function drawAction(ctx, kits, frame, sky) {
       ctx.fillText(frame.counter?.toUpperCase() ?? '', 72, 370, 610);
       break;
     }
-    case 'faceoff':
-      faceoff(ctx, kit, participant, t);
+    case 'slide':
+      drawStadiumSlide(ctx, participant, t);
+      break;
+    case 'beat':
+      beatPast(ctx, kit, t, backdrop);
       break;
     case 'duel':
-      duel(ctx, kit, participant, frame, sky);
+      duel(ctx, kit, participant, frame, backdrop);
       break;
     case 'carry': {
       const direction = frame.outcome === 'Tackled' ? -1 : 1;
@@ -805,7 +742,9 @@ function drawAction(ctx, kits, frame, sky) {
       break;
     }
     case 'receive':
-      receive(ctx, participant, frame);
+      if (frame.outcome === 'Intercepted' && participant.interceptAnimation)
+        drawStadiumIntercept(ctx, participant, t);
+      else receive(ctx, participant, frame);
       break;
     case 'goalmouth':
       goalmouth(ctx, participant, frame, sky);
@@ -820,6 +759,11 @@ function drawAction(ctx, kits, frame, sky) {
       clearance(ctx, t, sky);
       break;
     case 'celebrate': {
+      // A drawn stadium celebration has its own stadium, confetti and pace, and no lettering.
+      if (kit.celebration) {
+        drawStadiumCelebration(ctx, kit, t);
+        break;
+      }
       // The clip lingers, but the drawn strip and the confetti keep their original
       // 1.15 s pace: the strip plays once, then holds its final pose.
       const pace = celebrateMs / celebrationStripMs;

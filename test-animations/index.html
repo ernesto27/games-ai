@@ -12,6 +12,15 @@
       }
       #barra select { font-size: 15px; padding: 4px 8px; }
       #game { width: 100%; height: calc(100% - 48px); }
+      @media (max-width: 740px) {
+        #barra {
+          display: grid; grid-template-columns: 1.3fr 1.8fr 1fr;
+          gap: 3px 8px; padding: 0 10px; height: 66px; align-content: center;
+        }
+        #barra label { grid-row: 1; font-size: 13px; }
+        #barra select { grid-row: 2; min-width: 0; width: 100%; padding: 4px; }
+        #game { height: calc(100% - 66px); }
+      }
     </style>
   </head>
   <body>

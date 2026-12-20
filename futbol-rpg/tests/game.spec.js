@@ -7,7 +7,7 @@ test('renders artwork, scales proportionally and toggles diagnostics', async ({ 
   page.on('console', (msg) => {
     if (msg.type() === 'error') errors.push(msg.text());
   });
-  await page.goto('/');
+  await page.goto('/?scene=preview');
   await expect(page.getByRole('status')).toContainText('Canvas ready');
   const canvas = page.locator('canvas');
   await expect(canvas).toBeVisible();
@@ -69,6 +69,14 @@ test('renders artwork, scales proportionally and toggles diagnostics', async ({ 
   expect(errors).toEqual([]);
 });
 
+test('the root URL opens the River–Boca match', async ({ page }) => {
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/\?scene=player&kit=river$/);
+  await expect(page.getByRole('status')).toContainText('Canvas ready');
+  await expect(page.locator('#home')).toHaveText('RIV');
+  await expect(page.locator('#away')).toHaveText('BOC');
+});
+
 test('shows progress and recovers from a missing asset', async ({ page }) => {
   const pattern = '**/generated_images/*.png';
   const pending = page.waitForRequest(pattern);
@@ -76,7 +84,7 @@ test('shows progress and recovers from a missing asset', async ({ page }) => {
     await expect(page.getByRole('status')).toContainText('Loading artwork');
     await route.abort();
   });
-  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.goto('/?scene=preview', { waitUntil: 'domcontentloaded' });
   await pending;
   await expect(page.getByRole('status')).toContainText('Could not load');
   await page.unroute(pattern);
@@ -136,7 +144,7 @@ test('missing cloud leaves the stadium retryable', async ({ page }) => {
 test('map redraw projects corners and centre onto the pitch without duplicate markers', async ({
   page,
 }) => {
-  await page.goto('/');
+  await page.goto('/?scene=preview');
   await expect(page.getByRole('status')).toContainText('Canvas ready');
   const positions = await page.evaluate(async () => {
     const hudPath = '/src/hud.js';
@@ -177,7 +185,7 @@ test('map redraw projects corners and centre onto the pitch without duplicate ma
 });
 
 test('a loose ball is recovered at once by the nearest player', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?scene=preview');
   await expect(page.getByRole('status')).toContainText('Canvas ready');
   const labels = await page.evaluate(async () => {
     const hudPath = '/src/hud.js';

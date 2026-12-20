@@ -1,7 +1,15 @@
 import { expect, test } from 'vitest';
 import { preview } from './fixture.js';
 import { answerShot, createMatch, createRunner, newAttack, snapshot } from '../src/simulation.js';
-import { checkEncounter, commands, finishEncounter, tiredPassPenalty } from '../src/encounters.js';
+import {
+  canHeader,
+  checkEncounter,
+  commands,
+  finishEncounter,
+  tiredPassPenalty,
+} from '../src/encounters.js';
+import { pitch } from '../src/match.js';
+import { selectKit } from '../src/kits.js';
 
 test('a clear pass transfers movement and charges only the passer once', () => {
   const match = createMatch(preview);
@@ -378,6 +386,25 @@ test('a practice match opens with a kickoff pass that stops the frame for its ci
   expect(match.players[9]).toMatchObject({ x: 52.5, y: 34 });
 });
 
+test("River's kickoff goes back to Astrada, clear of the rivals by the halfway line", () => {
+  const kit = selectKit('?kit=river');
+  const match = createMatch({
+    ...preview,
+    player: kit.player,
+    home: { ...preview.home, name: kit.team, formation: kit.formation },
+  });
+  // Salas and Francescoli stand a few metres from Boca's forwards; Astrada is 18 m back.
+  createRunner(match)(1000, () => ({ x: 0, y: 0 }));
+  expect(match.lastAction).toMatchObject({
+    action: 'Pass',
+    outcome: 'Pass complete',
+    actorId: 9,
+    playerId: 4,
+  });
+  expect(match.controlledId).toBe(4);
+  expect(match.encounter).toBeNull();
+});
+
 test('a kickoff is skipped once the ball has left the centre spot', () => {
   const match = createMatch(preview);
   Object.assign(match.players[9], { x: 60, y: 30 });
@@ -446,4 +473,63 @@ test('a rival keeper tires on a save and never drops below zero', () => {
   checkEncounter(tired, true);
   finishEncounter(tired, shoot);
   expect(tired.players[11].energy).toBe(0);
+});
+
+/** A match whose home carrier can be placed on the pitch's centre line holding a pass just
+ * received from a teammate. @param {number} seed */
+function receivedPass(seed) {
+  const match = createMatch(preview, seed);
+  const carrier = match.players[match.controlledId];
+  const passer = match.players.find((p) => p.team === 'home' && p.id !== carrier.id);
+  if (!passer) throw new Error('Missing passer');
+  return {
+    match,
+    carrier,
+    /** @param {number} x */
+    receiveAt(x) {
+      Object.assign(carrier, { x, y: pitch.height / 2, energy: 100 });
+      match.ball = { ownerId: carrier.id, x, y: pitch.height / 2 };
+      match.lastAction = {
+        action: 'Pass',
+        actorId: passer.id,
+        outcome: 'Pass complete',
+        playerId: carrier.id,
+        faced: [],
+        critical: false,
+      };
+      match.encounter = null;
+      checkEncounter(match, true);
+    },
+  };
+}
+
+test('a header is offered only after a pass received in the rival area, and resolves as a shot', () => {
+  const header = commands.find((command) => command.name === 'Header');
+  if (!header) throw new Error('Missing header command');
+  const { match, carrier, receiveAt } = receivedPass(4);
+
+  // Outside the area it is refused without spending energy or drawing a number.
+  receiveAt(pitch.width - 30);
+  expect(canHeader(match)).toBe(false);
+  const before = snapshot(match);
+  expect(finishEncounter(match, header)).toBe(false);
+  expect(match).toEqual(before);
+
+  // Without a pass just received, even inside the area.
+  receiveAt(pitch.width - 8);
+  match.lastAction = null;
+  expect(canHeader(match)).toBe(false);
+
+  receiveAt(pitch.width - 8);
+  expect(canHeader(match)).toBe(true);
+  expect(finishEncounter(match, header)).toBe(true);
+  expect(match.lastAction).toMatchObject({ action: 'Shoot', actorId: carrier.id, header: true });
+  expect(carrier.energy).toBe(100 - header.cost);
+});
+
+test('a plain shot from the same spot carries no header flag', () => {
+  const { match, receiveAt } = receivedPass(4);
+  receiveAt(pitch.width - 8);
+  expect(finishEncounter(match, commands[2])).toBe(true);
+  expect(match.lastAction?.header).toBeUndefined();
 });

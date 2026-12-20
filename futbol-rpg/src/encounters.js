@@ -1,18 +1,20 @@
 import { placeKickoff } from './competition.js';
 import { specials, canUseTechnique } from './techniques.js';
 import { passTargets, resolveAction } from './actions.js';
-import { recoveringFromDribble } from './match.js';
+import { inPenaltyArea, recoveringFromDribble } from './match.js';
 /** @typedef {ReturnType<typeof import('./simulation.js').createMatch>} Match */
 /** `shot`: a rival shot waits for the user's keeper to choose Catch or Punch.
  * @typedef {{defenderIds: number[], manual: boolean, shot?: boolean}} Encounter */
 
-/** @typedef {{name:import('./actions.js').Action,cost:number}|import('./techniques.js').Special} Command */
+/** `Header` is a shot with the head: the user is offered it only by `canHeader`.
+ * @typedef {{name:import('./actions.js').Action|'Header',cost:number}|import('./techniques.js').Special} Command */
 /** @type {ReadonlyArray<Command>} */
 export const commands = [
   { name: 'Dribble', cost: 6 },
   { name: 'Pass', cost: 4 },
   { name: 'Shoot', cost: 12 },
   ...specials,
+  { name: 'Header', cost: 12 },
 ];
 
 export const contactMetres = 4;
@@ -25,6 +27,20 @@ export const tiredPassPenalty = 20;
  * energy it becomes a tired pass. @param {{energy:number}} player @param {Command} command */
 export function affordable(player, command) {
   return player.energy >= command.cost || (command.name === 'Pass' && !('title' in command));
+}
+
+/** A header is offered to the carrier who has just received a pass inside the area he attacks.
+ * @param {Match} match */
+export function canHeader(match) {
+  const carrier = match.players[match.controlledId];
+  const received = match.lastAction;
+  return (
+    carrier.role !== 'keeper' &&
+    match.ball.ownerId === carrier.id &&
+    received?.outcome === 'Pass complete' &&
+    received.playerId === carrier.id &&
+    inPenaltyArea(carrier, carrier.team)
+  );
 }
 
 /** @param {Match} match @param {boolean} manual */
@@ -69,6 +85,9 @@ export function finishEncounter(match, choice, targetId, save) {
       match.ball.ownerId !== player.id
     )
       return false;
+    // A header is a shot, so it resolves as one; only the cinematic tells them apart.
+    const header = choice.name === 'Header';
+    if (header && !canHeader(match)) return false;
     // Dribbling beats an opponent, so it needs one within contact range.
     if (choice.name === 'Dribble' && !match.encounter.defenderIds.length) return false;
     let target = player;
@@ -81,15 +100,16 @@ export function finishEncounter(match, choice, targetId, save) {
       target = receiver;
     }
     if (special && !canUseTechnique(player, special)) return false;
-    match.lastAction = resolveAction(
+    const resolved = resolveAction(
       match,
-      choice.name,
+      header ? 'Shoot' : choice.name,
       match.encounter.defenderIds,
       target,
       special,
       save,
       player.energy < choice.cost ? tiredPassPenalty : 0,
     );
+    match.lastAction = header ? { ...resolved, header: true } : resolved;
     player.energy = Math.max(0, player.energy - choice.cost);
     if (match.cpu && match.lastAction.outcome === 'Goal') {
       placeKickoff(match, player.team === 'home' ? 'away' : 'home');

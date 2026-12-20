@@ -1,7 +1,7 @@
 import { passMap } from './passMap.js';
 import { answerShot, canCommand, newAttack, switchDefender } from './simulation.js';
 import { bindings } from './mapControls.js';
-import { affordable, checkEncounter, commands, finishEncounter } from './encounters.js';
+import { affordable, canHeader, checkEncounter, commands, finishEncounter } from './encounters.js';
 import { element } from './hud.js';
 import { roster } from './roster.js';
 
@@ -165,7 +165,11 @@ export function commandMenu(scene, match, playAction, playShot) {
         : 'Choose your play';
     buttons.forEach((button, i) => {
       // With no rival in range there is nobody to dribble past.
-      button.hidden = Boolean(shooter) || (plays[i].name === 'Dribble' && !defenderIds.length);
+      button.hidden =
+        Boolean(shooter) ||
+        (plays[i].name === 'Dribble' && !defenderIds.length) ||
+        // The header only appears after a pass received inside the rival's area.
+        (plays[i].name === 'Header' && !canHeader(match));
       button.disabled = !affordable(player, plays[i]);
       // Short of energy, the pass is still on offer as a tired pass.
       costs[i].textContent = plays[i].cost > player.energy ? 'TIRED' : `${plays[i].cost} EN`;

@@ -6,6 +6,7 @@ import { drawPlayer } from './player.js';
 import { drawPossessionArt, runFrameRate, runnerHeight } from './runnerSprites.js';
 import { element } from './hud.js';
 import { addStripAnimation, removeStripAnimations } from './spriteAnimations.js';
+import { createSideRun } from './sideRun.js';
 
 /** @typedef {import('./appearances.js').Appearance} Kit */
 /** @typedef {ReturnType<typeof import('./simulation.js').createMatch>} Match */
@@ -37,6 +38,7 @@ function createPlayer(scene, kits, match) {
     )
     .setVisible(false);
   const runPixels = runnerHeight(1) * sharedRunnerScale(1) * drawScale;
+  const side = createSideRun(scene);
   scene.events.once('shutdown', () => {
     tools.hidden = true;
     scene.textures.remove('player');
@@ -67,6 +69,7 @@ function createPlayer(scene, kits, match) {
   function stopRun() {
     runner.anims.stop();
     runner.setVisible(false);
+    side.hide();
   }
   let seconds = 0;
   let idleSeconds = 0;
@@ -86,6 +89,12 @@ function createPlayer(scene, kits, match) {
     }
     const phase = (travelledStrides + strideOffset) % 1;
     const ownsBall = match.ball.ownerId === match.controlledId;
+    if (kit.sideRun) {
+      stopRun();
+      side.show(kit.sideRun, ownsBall, metres);
+      return;
+    }
+    side.hide();
     if (kit.runAnimation) {
       showRun(kit.runAnimation, ownsBall, speed);
       return;
@@ -136,7 +145,7 @@ function registerRunAnimations(scene, kits) {
 
 /** @param {import('phaser').Scene} scene @param {HTMLButtonElement} control @param {Kit[]|null} kits @param {Match} match @param {{playing:boolean}} [cinema] */
 export function startPreview(scene, control, kits, match, cinema) {
-  const scroll = createEnvironment(scene);
+  const pitch = createEnvironment(scene);
   const player = kits ? createPlayer(scene, kits, match) : null;
   let stadiumSpeed = 0;
   let runnerId = match.controlledId;
@@ -190,13 +199,17 @@ export function startPreview(scene, control, kits, match, cinema) {
       const step = advanceRun(progress, runningWithInput, seconds);
       progress = step.progress;
       metres += step.metres;
-      if (step.metres > 0) scroll(metres);
+      // The side-on shot streams the turf under its blades but holds the stands.
+      if (step.metres > 0) {
+        if (kits?.[runnerId]?.sideRun) pitch.stream(metres);
+        else pitch.run(metres);
+      }
       player.draw(seconds, step.speed, metres, startsFromRest || changedRunner);
     } else if (running || stadiumSpeed > 0) {
       const step = advance(stadiumSpeed, running, seconds);
       stadiumSpeed = step.speed;
       metres += step.metres;
-      scroll(metres);
+      pitch.run(metres);
     }
   }
   update(0, 0);

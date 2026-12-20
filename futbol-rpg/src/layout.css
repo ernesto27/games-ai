@@ -144,7 +144,10 @@ section {
   padding: 6px 10px;
   font: 12px monospace;
 }
-#ball-tools:not([hidden]) {
+#ball-tools:not([hidden]),
+#debug-intercept:not([hidden]),
+#debug-celebrate:not([hidden]),
+#debug-header:not([hidden]) {
   display: block;
   margin-top: 5px;
 }
@@ -903,6 +906,27 @@ body:not(.spectator) footer {
 /* A failed load still shows its message and Retry. */
 body:not(.spectator) footer:has(#retry:not([hidden])) {
   display: flex;
+}
+/* Otherwise only the Debug toggle stays, small, on the right edge above the playback
+   controls, so the debug tools stay in reach during play. */
+body:not(.spectator) footer:not(:has(#retry:not([hidden]))) {
+  display: block;
+  position: fixed;
+  right: 8px;
+  bottom: 14%;
+  z-index: 3;
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+body:not(.spectator) footer:not(:has(#retry:not([hidden]))) > :not(#toggle) {
+  display: none;
+}
+body:not(.spectator) #toggle {
+  padding: 2px 8px;
+  font-size: 11px;
+  opacity: 0.75;
 }
 @media (orientation: landscape) {
   body.player-scene main {

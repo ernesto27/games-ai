@@ -6,7 +6,8 @@ possession must have one owner so both views agree, even when frames are dropped
 
 ## Current runtime
 
-The default route shows the static [Phase 1](PLAN.md#phase-1--visual-layout) preview.
+The default route `/` opens the River–Boca match (`/?scene=player&kit=river`).
+The static [Phase 1](PLAN.md#phase-1--visual-layout) preview moved to `/?scene=preview`.
 Open `/?scene=environment` for the [Phase 2](PLAN.md#phase-2--stadium-and-environment)
 stadium or `/?scene=player` for the [Phase 3](PLAN.md#phase-3--player-artwork-and-animation)
 player. Run and Stop apply only to the environment preview. Both player previews
@@ -26,6 +27,14 @@ The scoreboard reveals goals when playback ends.
 | [src/layout.css](src/layout.css) | Responsive 8:7 stage, typography, meter and canvas sizing |
 | [src/main.js](src/main.js) | Startup, asset imports, Phaser configuration, `Pitch` scene, retry and diagnostics |
 | [src/preview.js](src/preview.js) | Movement-driven player animation, environment controls and scene update lifecycle |
+| [src/stadiumPass.js](src/stadiumPass.js) | Run-up, low-angle kick and flight of River's stadium pass from test-animations |
+| [src/stadiumShot.js](src/stadiumShot.js) | Volley, camera pull-back and ball of River's stadium shot from test-animations |
+| [src/stadiumCelebration.js](src/stadiumCelebration.js) | Celebration drawings and confetti of River's goal celebration from test-animations |
+| [src/stadiumIntercept.js](src/stadiumIntercept.js) | Jump close-up, low-angle stretch and deflected ball of River's interception from test-animations |
+| [src/stadiumHeader.js](src/stadiumHeader.js) | Jump, low-angle header drawings and ball of River's header from test-animations |
+| [src/stadiumSlide.js](src/stadiumSlide.js) | Run, jump and slide of River's stadium slide from test-animations, over speed streaks and the Monumental |
+| [src/trackingShot.js](src/trackingShot.js) | The duel's sky or Monumental stands, tilted grass and speed lines, shared by dribble scenes and the run-up |
+| [src/sideRun.js](src/sideRun.js) | Side-on live tracking shot from test-animations over the still stadium: grass blades, shadows and the pushed ball |
 | [src/mapControls.js](src/mapControls.js) | Held keys, input axes, directional receiver selection and focus loss |
 | [src/actions.js](src/actions.js) | Receiver selection, contested actions, defensive counters, possession outcomes and scoring |
 | [src/techniques.js](src/techniques.js) | Special moves, rating bonuses, costs and role requirements |
@@ -33,14 +42,14 @@ The scoreboard reveals goals when playback ends.
 | [src/director.js](src/director.js) | Converts a resolved play to timed clips and advances the playback clock |
 | [src/cinema.js](src/cinema.js) | Phaser overlay texture, speed and skip controls, and shutdown cleanup |
 | [src/cinematicArt.js](src/cinematicArt.js) | Draws each camera view, player poses, ball flight and effects |
-| [src/passArt.js](src/passArt.js) | Draws the teammate portraits, strike, flight and first touch for completed ordinary passes |
+| [src/passArt.js](src/passArt.js) | Draws the strike, flight and first touch for completed ordinary passes |
 | [src/passMap.js](src/passMap.js) | Temporary pass target, map highlight, confirmation and return to the command menu |
 | [src/commandMenu.js](src/commandMenu.js) | Player preview dialog, keyboard navigation, command button and cancellation |
 | [src/ai.js](src/ai.js) | Team tactics, movement targets, command selection and difficulty |
 | [src/competition.js](src/competition.js) | Period boundaries, restarts, substitutions, shootout and winner |
 | [src/spectator.js](src/spectator.js) | Format and speed controls, tactical display, event log and final scorecard |
 | [src/simulation.js](src/simulation.js) | Match state, fixed ticks, movement, possession, energy, clock, events and snapshots |
-| [src/environment.js](src/environment.js) | Cloud parallax, grass projection and scene texture lifetime |
+| [src/environment.js](src/environment.js) | Cloud parallax or the Monumental, grass projection and scene texture lifetime |
 | [src/kits.js](src/kits.js) | Opening player, home kit colours and default stride length |
 | [src/roster.js](src/roster.js) | Optional names, heads, body proportions, strides and animation files by team and shirt number |
 | [src/appearances.js](src/appearances.js) | Combines each profile with the uniform, loads images once per URL and checks frame widths |
@@ -92,6 +101,15 @@ and width. Randomness affects only decoration generated at scene creation.
 
 The renderer skips updates at rest. On shutdown it removes its controls, update
 listener and canvas textures. The stadium demo retains its own Run and Stop buttons.
+
+The River–Boca match is played at the Monumental. `main.js` loads its
+[painting](public/scenes/monumental.webp) only for that match, and it replaces the sky,
+clouds and drawn stands: `environment.js` sets its turf line on the grass line, scaled so it
+still fills the width when the stands recede. `cinema.js` hands it to the cinematic as the
+backdrop's `stands`. `trackingShot.js` draws it behind the duels, the drawn dribble and slide
+and the pass run-up, and `stadiumPass.js` tilts it behind River's kick and pans it behind the
+ball's flight, as test-animations does. Scenes that look up at the sky, such as the keeper's
+leap, keep the sky. The other modes keep the drawn stadium.
 
 ## Player animation
 
@@ -151,19 +169,68 @@ The drawings include each source player's face, kit and number. Portraits, label
 match attributes come from the selected player. Keeper artwork and animations come
 from the keeper's profile. Undrawn angles still use the joint-based renderer.
 
-River #9 also has a personal [possession sheet](public/players/river/francescoli/interception-carry.webp).
-`runnerSprites.js` draws its interception, carry and decision frames with the illustrated
-ball. `cinematicArt.js` uses it for intercepted passes and carry shots. `preview.js` uses
-it when Francescoli runs with possession and when his command menu opens.
+While a River outfielder is controlled, the live view shows Francescoli's side-on
+[run](public/players/river/francescoli/run-side-stadium.webp) from test-animations' "Conducción
+en estadio" instead. `preview.js` passes the metres run;
+`sideRun.js` turns them into drawings, streams the grass and pushes the
+[ball](public/scenes/rolling-ball.webp) ahead every second stride. River runs toward
+the right of the screen, whichever way he moves on the map.
+Boca outfielders get the same shot with Riquelme's
+[run](public/players/boca/riquelme/run-side-stadium.webp), drawn facing left: the profile's
+`facesLeft` makes the runner, the ball and the grass blades all go toward the left of the screen,
+the way Boca attacks. Their keeper keeps the joint-based run.
+The stands stay in place behind him, while `preview.js` calls the environment's `stream`:
+the turf's bands run toward the horizon under the blades, as in the front view, while the
+stands hold still. At rest the shot holds its drawing. A controlled keeper keeps the front view below.
 
-River outfielders also share two strips from `test-animations` that Phaser plays as sprite
-animations instead of canvas drawings. `preview.js` loops the
-[run](public/players/river/francescoli/run-3q.webp), or the
-[carry](public/players/river/francescoli/run-3q-ball.webp) with the ball, at eight drawings a
-second at top speed, and holds the standing drawing at rest and behind the command menu.
-`passArt.js` paints the same run cells on the receive scene. `cinema.js` plays the
-[shot](public/players/river/francescoli/shot-3q.webp), ball included, over the strike scene;
-`cinematicArt.js` leaves that player and ball off the canvas and returns his position.
+Ordinary River passes play test-animations' "Pase en estadio". `director.js` marks the
+script `stadium` and opens it with a `runUp` clip and a longer `strike`, whatever the
+outcome, so the opening gives nothing away. `stadiumPass.js` paints two strides of the
+side-on run, pushing the ball with `pushedBall` from `sideRun.js`, then the
+[kick](public/players/river/francescoli/pass-stadium.webp) under a tilted sky and, on a
+completed pass, the [ball](public/scenes/aerial-ball.webp) flying toward the camera across
+the pass sky.
+
+When a River outfielder scores, the `celebrate` clip plays test-animations' "Festejo de gol"
+instead of the drawn strip and the GOAL! lettering. `stadiumCelebration.js` plays the six
+[celebration drawings](public/players/river/francescoli/celebrate-stadium.webp) with him
+standing in front of the Monumental, enlarged as in the shot: a pause with the fists low, the
+arms opening and a salute, while red and white confetti falls behind him. The drawings take
+2.3 seconds and the last one holds for the rest of the 3-second clip.
+
+When a River outfielder cuts out a rival's pass, the receive clip plays test-animations'
+"Interceptar pase" at its own 1167 ms pace. `stadiumIntercept.js` paints the
+[close-up](public/players/river/francescoli/intercept-stadium.webp) of his jump over
+diagonal streaks, then the low-angle stretch in front of the Monumental, its boot
+deflecting the aerial ball. The Monumental sits 190 px further left than in
+test-animations, so it also fills the game's wider frame.
+The Debug panel's "Play River interception" button plays it on demand: `main.js` builds a
+Boca #10 pass intercepted by the controlled River outfielder and `cinema.js` plays it with
+`rehearse`, which leaves the match untouched. "Play River goal celebration" does the same
+with a made-up goal by that player and keeps only its `celebrate` scene.
+
+A River outfielder who has just received a pass inside the area he attacks gets a second
+way to finish: **Header** (12 energy) appears in the command menu next to Shoot.
+`canHeader` in `encounters.js` checks that the last action was a completed pass to him,
+that he still holds the ball and that `inPenaltyArea` is true for his team. Choosing it
+resolves as a normal `Shoot`, so the keeper, the odds and the energy cost are the same, and
+only marks the result with `header: true`. `director.js` then gives the `strike` clip two
+seconds (`stadiumHeaderMs`) and `stadiumHeader.js` paints test-animations' "Cabezazo": the
+jump borrows the interception's first drawing over the speed streaks, then four
+[drawings](public/players/river/francescoli/header-stadium.webp) from a low angle in front of
+the rising Monumental, with the ball dropping onto his forehead and flying at the camera.
+The Debug panel's "Play River header" button plays it on demand without touching the match.
+
+River outfielders' shots play test-animations' "Disparo en estadio". `director.js` marks the
+script `stadiumShot` and gives its `strike` clip the volley's full two seconds, for special
+shots too. `stadiumShot.js` paints the [volley](public/players/river/francescoli/shot-stadium.webp)
+in front of the [Monumental's stands](public/scenes/monumental.webp) and the aerial ball, which
+drops onto the instep and flies over the camera while it pulls back. The stand is enlarged about the turf
+line so it also fills the game's wider frame. The usual `flight` clip and the keeper follow.
+
+A completed pass to a River outfielder, from a teammate or the keeper, cuts from the ball's
+flight straight to live play: `director.js` skips the receive scene for any receiver with a
+side-on run, so he picks the ball up in the side-on view. Other receivers keep the receive scene.
 
 Open `/sheet.html?kit=river&player=BOC-10&motion=1` to see Riquelme's character use
 Palermo's Boca 1997 motion art. The [Riquelme portrait](public/players/boca/riquelme/portrait.png)
@@ -465,7 +532,9 @@ outright and one at or above 0.95 loses outright. Otherwise a margin under
   After a successful dribble, beaten defenders cannot move or start another
   encounter for two seconds of live play. Cinematic playback pauses that timer.
 - Pass defaults to the closest teammate. Opponents within two metres of the
-  pass segment can intercept in travel order.
+  pass segment can intercept in travel order. The automatic practice kickoff instead
+  goes back to the closest teammate at least 10 m behind the centre spot, so play does
+  not open on a duel with the rivals near the halfway line.
 - Shoot checks the same corridor toward the goal centre, then tests the
   goalkeeper once. Every metre beyond 12 reduces shooting by 1.3 points
   against the keeper. A goal increments the score and retains the scorer's ID for playback.
@@ -541,7 +610,7 @@ See the [action tests](tests/actions.test.js) for handoffs and interceptions.
 
 ## Special techniques
 
-For now the player's command menu offers only Dribble, Pass and Shoot. AI
+For now the player's command menu offers only Dribble, Pass and Shoot, plus Header right after a pass received in the area. AI
 matches with Specials turned on still use the techniques below. Shoot costs
 12 energy and always follows the standard block and goalkeeper checks. Special
 shots and the keeper's special counter are deferred.
@@ -576,19 +645,29 @@ Confirm → resolve action → show energy cost → copy result into clips
                          reveal score and possession → resume ticks
 ```
 
-For example, a saved shot goes from the player's close-up to the kick, the ball
-in flight and the keeper catching it. The last opponent's role distinguishes a
+For example, a saved shot goes from the kick to the ball in flight and the keeper
+catching it. Only special techniques open on a title card. The last opponent's role distinguishes a
 keeper deflection from a field block. Dribbles show each defender in order.
-Before the final challenge, `director.js` adds one face-off between the original
-carrier and the last defender. The portrait cutaway adds 875 ms at normal speed.
-It precedes any counter by that defender and never plays on an unopposed run.
+When the last defender has a drawn slide, as River's outfielders share Francescoli's
+"Barrida en estadio" from test-animations, `director.js` replaces the duels with his `slide`
+clip, 2.7 seconds at the scene's own pace. `cinema.js` tells the director who has one, and
+`stadiumSlide.js` paints it: a close-up of the run over diagonal speed streaks, the jump in
+front of the Monumental and the long slide over the turf, all cut from one
+[sheet](public/players/river/francescoli/slide-stadium.webp). It never plays on an unopposed run.
+When the River defender wins the ball, the cinematic ends on the slide and play resumes with
+him; when the dribbler beats it, his `carry` clip follows.
+When a dribbler with a drawn move wins, as River's outfielders share
+[Francescoli's](public/players/river/francescoli/dribble-beat-v2.webp), `director.js` replaces
+his duels with one `beat` clip before the carry. `cinematicArt.js` places the ball from the
+strip's per-cell position, lift and size, eased between drawings. Lost dribbles and special
+techniques keep the duels.
 For each duel, `cinematicArt.js` shows an approaching silhouette and cuts to
 a tilted side view. Only the last defender can stop the run. Unless the ball
 breaks loose, `director.js` ends on the winner's `carry` clip. That front view
 uses the live runner's stride and ball contact from `gait.js` and `dribble.js`.
 When the winner uses a running sheet, `cinematicArt.js` keeps the sprite and ball
 front-facing as the camera slides across to the live view.
-An unopposed dribble goes straight from the portrait to that run.
+A dribble has no title card: it opens on the first duel, or straight on that run when unopposed.
 
 The result stores the original carrier in `actorId`. The director copies each
 participant's ID into the relevant clip, so the kick shows the passer and the
