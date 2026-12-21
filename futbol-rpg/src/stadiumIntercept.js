@@ -39,9 +39,9 @@ function cornerGradient() {
 }
 
 /** Streaks falling past the leap. test-animations spreads them over 1120 px; 1450 covers the
- * wider frame.
- * @param {Context} ctx @param {number} ms */
-export function jumpStreaks(ctx, ms) {
+ * wider frame. Facing left, the streaks lean the other way; the gradient stays put.
+ * @param {Context} ctx @param {number} ms @param {number} [heading] */
+export function jumpStreaks(ctx, ms, heading = 1) {
   // Texel centres land on the 800 × 600 frame's corners.
   ctx.save();
   ctx.imageSmoothingEnabled = true;
@@ -55,16 +55,16 @@ export function jumpStreaks(ctx, ms) {
     ctx.strokeStyle = i % 3 ? `rgba(255,255,255,${alpha})` : `rgba(23,86,132,${alpha})`;
     ctx.lineWidth = (2 + (i % 12)) * fit;
     ctx.beginPath();
-    ctx.moveTo(screenX(x), y * fit);
-    ctx.lineTo(screenX(x - length * 0.33), (y + length) * fit);
+    ctx.moveTo(screenX(x, heading), y * fit);
+    ctx.lineTo(screenX(x - length * 0.33, heading), (y + length) * fit);
     ctx.stroke();
   }
 }
 
 /** One square drawing with the bottom centre of its cell at (x, y) in the 800 × 600 frame.
  * @param {Context} ctx @param {HTMLImageElement} strip @param {number} cell
- * @param {number} x @param {number} y @param {number} scale */
-export function drawCell(ctx, strip, cell, x, y, scale) {
+ * @param {number} x @param {number} y @param {number} scale @param {number} [heading] */
+export function drawCell(ctx, strip, cell, x, y, scale, heading = 1) {
   const size = strip.naturalHeight;
   const drawn = size * scale * fit;
   ctx.drawImage(
@@ -73,23 +73,24 @@ export function drawCell(ctx, strip, cell, x, y, scale) {
     0,
     size,
     size,
-    screenX(x) - drawn / 2,
+    screenX(x, heading) - drawn / 2,
     y * fit - drawn,
     drawn,
     drawn,
   );
 }
 
-/** A River outfielder leaps and stretches a boot into a rival's pass.
+/** An outfielder leaps and stretches a boot into a rival's pass.
  * @param {Context} ctx @param {Kit} kit @param {number} t */
 export function drawStadiumIntercept(ctx, kit, t) {
   const art = kit.interceptAnimation;
   if (!art) return;
+  const heading = art.facesLeft ? -1 : 1;
   const ms = t * stadiumInterceptMs;
   if (ms < cutMs) {
     const u = ms / cutMs;
-    jumpStreaks(ctx, ms);
-    drawCell(ctx, art.src, 0, 350 + 18 * u, 816 - 112 * u, 0.98);
+    jumpStreaks(ctx, ms, heading);
+    drawCell(ctx, art.src, 0, 350 + 18 * u, 816 - 112 * u, 0.98, heading);
     return;
   }
 
@@ -97,14 +98,15 @@ export function drawStadiumIntercept(ctx, kit, t) {
   const low = ms - cutMs;
   const width = 1520 * fit;
   const height = 1140 * fit;
-  const standX = screenX(700 - standShift - 0.08 * low);
+  // The stand stays where it is, drawn the right way round; only its pan follows the heading.
+  const standX = screenX(700 - standShift) - 0.08 * low * heading * fit;
   const standY = (545 - 0.07 * low) * fit;
   ctx.drawImage(art.stadium, standX - width / 2, standY - height / 2, width, height);
   const reach = Math.min(low / contactMs, 1);
   const after = Math.max(0, low - contactMs);
   const x = stretchX - 226 * (1 - reach) + 18 * (1 - Math.exp(-after / 80));
   const y = stretchY - 57 * (1 - reach) + 0.00042 * after ** 2;
-  drawCell(ctx, art.src, 1, x, y, 610 / 704);
+  drawCell(ctx, art.src, 1, x, y, 610 / 704, heading);
 
   // The boot's outer edge sits at (+242, −301) from the drawing's anchor. The ball squashes
   // against it, then flies off up and to the right.
@@ -123,10 +125,10 @@ export function drawStadiumIntercept(ctx, kit, t) {
     art.ball,
     art.ballSize,
     Math.floor(low / 26) % art.ballCells,
-    screenX(ballX),
+    screenX(ballX, heading),
     ballY * fit,
     scale,
     stretch,
-    26 * squash,
+    26 * squash * heading,
   );
 }

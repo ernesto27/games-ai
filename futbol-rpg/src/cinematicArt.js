@@ -175,6 +175,8 @@ function carry(ctx, kit, seconds, scale, angle) {
 function beatPast(ctx, kit, t, backdrop) {
   const strip = kit.beatAnimation;
   if (!strip) return;
+  // Boca's strip is drawn facing left: the shot, the tilt and the ball's positions are mirrored.
+  const heading = strip.facesLeft ? -1 : 1;
   const at = Math.min(strip.frames - 1, t * strip.frames);
   const cell = Math.floor(at);
   // Ease the ball between drawings so it rolls instead of jumping with each cell.
@@ -183,14 +185,14 @@ function beatPast(ctx, kit, t, backdrop) {
   const between = (/** @type {'x'|'lift'|'diameter'} */ key) =>
     from[key] + (to[key] - from[key]) * (at - cell);
   ctx.save();
-  trackingPitch(ctx, backdrop, t * 0.5, -0.12);
+  trackingPitch(ctx, backdrop, t * 0.5, -0.12 * heading, heading);
   ctx.translate(640, 560);
   drawStripCell(ctx, strip.src, strip, cell);
   // Source pixels to screen pixels. The ball rests on the boot line, as in test-animations.
   const scale = runnerHeight(1) / strip.height;
-  const ball = { lead: 0, side: 0, lift: between('lift') * scale, roll: t * 12 };
+  const ball = { lead: 0, side: 0, lift: between('lift') * scale, roll: t * 12 * heading };
   const size = ((between('diameter') / 2) * scale) / radius;
-  drawBall(ctx, ball, side, between('x') * scale, 0, size);
+  drawBall(ctx, ball, side, heading * between('x') * scale, 0, size);
   ctx.restore();
 }
 

@@ -31,6 +31,79 @@ const PASE_ESTADIO = {
   duracionCuadro: duracionesPase,
 };
 
+const REGATE = {
+  nombre: 'Regate',
+  frameWidth: 608,
+  frameHeight: 672,
+  fps: 12,
+  loop: true,
+  pausaEntreRepeticiones: 480,
+  interpolarPelota: true,
+  pelota: [
+    { dx: 0, dy: -62, escala: 0.63, angulo: 0 },
+    { dx: 12, dy: -63, escala: 0.64, angulo: 12 },
+    { dx: 55, dy: -143, escala: 0.66, angulo: 32 },
+    { dx: 87, dy: -130, escala: 0.67, angulo: 56 },
+    { dx: 118, dy: -92, escala: 0.68, angulo: 83 },
+    { dx: 165, dy: -65, escala: 0.70, angulo: 122 },
+    { dx: 119, dy: -66, escala: 0.72, angulo: 101 },
+    { dx: -47, dy: -68, escala: 0.73, angulo: 30 },
+    { dx: -149, dy: -68, escala: 0.75, angulo: -42 },
+    { dx: -152, dy: -70, escala: 0.78, angulo: -59 },
+    { dx: -87, dy: -76, escala: 0.82, angulo: -83 },
+    { dx: -37, dy: -72, escala: 0.85, angulo: -104 },
+  ],
+};
+const DISPARO = {
+  nombre: 'Disparo en estadio',
+  frameWidth: 624,
+  frameHeight: 624,
+  fps: 12,
+  loop: true,
+  escenario: ESTADIO,
+  duracionCuadro: duracionesDisparo,
+  actualizarEscenario: actualizarDisparo,
+};
+const INTERCEPCION = {
+  nombre: 'Interceptar pase',
+  frameWidth: 704,
+  frameHeight: 704,
+  fps: 2,
+  loop: true,
+  escenario: ESTADIO,
+  duracionCuadro: duracionesIntercepcion,
+  actualizarEscenario: actualizarIntercepcion,
+};
+const CABEZAZO = {
+  nombre: 'Cabezazo',
+  frameWidth: 656,
+  frameHeight: 632,
+  fps: 10,
+  loop: true,
+  escenario: ESTADIO,
+  impulso: 'interceptarPase',
+  duracionCuadro: duracionesCabezazo,
+  actualizarEscenario: actualizarCabezazo,
+};
+const BARRIDA = {
+  nombre: 'Barrida en estadio',
+  crearCuadros: cuadrosBarrida,
+  fps: 10,
+  loop: true,
+  escenario: ESTADIO,
+  actualizarEscenario: actualizarBarrida,
+};
+const FESTEJO = {
+  nombre: 'Festejo de gol',
+  frameWidth: 512,
+  frameHeight: 512,
+  fps: 10,
+  loop: true,
+  escenario: ESTADIO,
+  duracionCuadro: duracionesFestejo,
+  actualizarEscenario: actualizarFestejo,
+};
+
 // ─── Jugadores y sus animaciones ──────────────────────────────────────────
 // Los selectores de la página se llenan solos a partir de este objeto.
 // Para agregar un jugador o una animación, solo sumá una entrada acá.
@@ -53,6 +126,31 @@ const JUGADORES = {
     nombre: 'Riquelme (10)',
     lado: -1,
     animaciones: {
+      regate: {
+        ...REGATE,
+        archivo: 'assets/boca/riquelme/regate-2000.webp',
+      },
+      disparoEstadio: {
+        ...DISPARO,
+        archivo: 'assets/boca/riquelme/disparo-2000.webp',
+      },
+      interceptarPase: {
+        ...INTERCEPCION,
+        archivo: 'assets/boca/riquelme/intercepcion-2000.webp',
+      },
+      cabezazo: {
+        ...CABEZAZO,
+        archivo: 'assets/boca/riquelme/cabezazo-2000.webp',
+      },
+      barridaEstadio: {
+        ...BARRIDA,
+        archivo: 'assets/boca/riquelme/barrida-2000.webp',
+      },
+      festejo: {
+        ...FESTEJO,
+        archivo: 'assets/boca/riquelme/festejo-2000.webp',
+        colores: [0x0849bd, 0xffcf14],
+      },
       paseEstadio: {
         ...PASE_ESTADIO,
         archivo: 'assets/boca/riquelme/pase-2000.webp',
@@ -70,58 +168,24 @@ const JUGADORES = {
     nombre: 'Francescoli (9)',
     animaciones: {
       cabezazo: {
-        nombre: 'Cabezazo',
+        ...CABEZAZO,
         archivo: 'assets/francescoli/francescoli_cabezazo_1h12m04.webp',
-        frameWidth: 656,
-        frameHeight: 632,
-        fps: 10,
-        loop: true,
-        escenario: ESTADIO,
-        impulso: 'interceptarPase',
-        duracionCuadro: duracionesCabezazo,
-        actualizarEscenario: actualizarCabezazo,
       },
       festejo: {
-        nombre: 'Festejo de gol',
+        ...FESTEJO,
         archivo: 'assets/francescoli/francescoli_festejo.webp',
-        frameWidth: 512,
-        frameHeight: 512,
-        fps: 10,
-        loop: true,
-        escenario: ESTADIO,
-        duracionCuadro: duracionesFestejo,
-        actualizarEscenario: actualizarFestejo,
       },
       interceptarPase: {
-        nombre: 'Interceptar pase',
+        ...INTERCEPCION,
         archivo: 'assets/francescoli/francescoli_intercepcion_38m26.webp',
-        frameWidth: 704,
-        frameHeight: 704,
-        fps: 2,
-        loop: true,
-        escenario: ESTADIO,
-        duracionCuadro: duracionesIntercepcion,
-        actualizarEscenario: actualizarIntercepcion,
       },
       barridaEstadio: {
-        nombre: 'Barrida en estadio',
+        ...BARRIDA,
         archivo: 'assets/francescoli/francescoli_barrida_estadio.webp',
-        crearCuadros: cuadrosBarrida,
-        fps: 10,
-        loop: true,
-        escenario: ESTADIO,
-        actualizarEscenario: actualizarBarrida,
       },
       disparoEstadio: {
-        nombre: 'Disparo en estadio',
+        ...DISPARO,
         archivo: 'assets/francescoli/francescoli_disparo_1h10m32.webp',
-        frameWidth: 624,
-        frameHeight: 624,
-        fps: 12,
-        loop: true,
-        escenario: ESTADIO,
-        duracionCuadro: duracionesDisparo,
-        actualizarEscenario: actualizarDisparo,
       },
       paseEstadio: {
         ...PASE_ESTADIO,
@@ -132,28 +196,8 @@ const JUGADORES = {
         archivo: 'assets/francescoli/francescoli_conduccion_37m45.webp',
       },
       regate: {
-        nombre: 'Regate',
+        ...REGATE,
         archivo: 'assets/francescoli/francescoli_regate_37m57_delgado.webp',
-        frameWidth: 608,
-        frameHeight: 672,
-        fps: 12,
-        loop: true,
-        pausaEntreRepeticiones: 480,
-        interpolarPelota: true,
-        pelota: [
-          { dx: 0, dy: -62, escala: 0.63, angulo: 0 },
-          { dx: 12, dy: -63, escala: 0.64, angulo: 12 },
-          { dx: 55, dy: -143, escala: 0.66, angulo: 32 },
-          { dx: 87, dy: -130, escala: 0.67, angulo: 56 },
-          { dx: 118, dy: -92, escala: 0.68, angulo: 83 },
-          { dx: 165, dy: -65, escala: 0.70, angulo: 122 },
-          { dx: 119, dy: -66, escala: 0.72, angulo: 101 },
-          { dx: -47, dy: -68, escala: 0.73, angulo: 30 },
-          { dx: -149, dy: -68, escala: 0.75, angulo: -42 },
-          { dx: -152, dy: -70, escala: 0.78, angulo: -59 },
-          { dx: -87, dy: -76, escala: 0.82, angulo: -83 },
-          { dx: -37, dy: -72, escala: 0.85, angulo: -104 },
-        ],
       },
       barrida: {
         nombre: 'Barrida',
@@ -330,6 +374,10 @@ class AnimScene extends Phaser.Scene {
     };
     this.jugador.on('animationstart', sync);
     this.jugador.on('animationupdate', sync);
+    // Cambiar en el próximo update evita interrumpir la repetición dentro de Phaser.
+    this.jugador.on('animationrepeat', () => {
+      if (recorrido && this.time.now - this.inicioAnimacion >= 1900) this.avanzar = true;
+    });
 
     actualizar(); // muestra lo que está elegido en los selectores de la página
   }
@@ -343,14 +391,16 @@ class AnimScene extends Phaser.Scene {
     this.jugador.setVisible(true).setPosition(centro - 60 * this.lado, alto - 12).setScale(escala);
     this.pelota.setTexture('pelotaRodando').setVisible(true);
     this.cesped.setVisible(true);
-    this.sombraJugador.setVisible(true);
-    this.sombraPelota.setVisible(true);
+    this.sombraJugador.setAlpha(1).setVisible(true);
+    this.sombraPelota.setAlpha(1).setVisible(true);
   }
 
   mostrar(jugador, tipo, espejo = false) {
     if (!this.jugador) return; // todavía cargando: create() lo llama al terminar
     const a = JUGADORES[jugador].animaciones[tipo];
     this.actual = a;
+    this.avanzar = false;
+    this.inicioAnimacion = this.time.now;
     // El sprite de Boca ya mira a la izquierda. La pelota y el césped
     // siguen el sentido de la carrera sin invertir el dibujo original.
     this.lado = (JUGADORES[jugador].lado ?? 1) * (espejo ? -1 : 1);
@@ -396,6 +446,11 @@ class AnimScene extends Phaser.Scene {
   }
 
   update(time, delta) {
+    if (this.avanzar && recorrido) {
+      selTipo.selectedIndex = (selTipo.selectedIndex + 1) % selTipo.length;
+      actualizar();
+      return;
+    }
     if (!this.actual?.escenario) return;
     this.tiempoConduccion += delta;
     this.actualizarEscenario(this, this.tiempoConduccion);
@@ -462,6 +517,14 @@ class AnimScene extends Phaser.Scene {
 const selJugador = document.getElementById('jugador');
 const selTipo = document.getElementById('tipo');
 const selDireccion = document.getElementById('direccion');
+const btnTodas = document.getElementById('todas');
+let recorrido = false;
+
+function activarRecorrido(activo) {
+  recorrido = activo;
+  btnTodas.setAttribute('aria-pressed', String(activo));
+  btnTodas.textContent = activo ? 'Detener' : 'Ver todas';
+}
 
 for (const [j, jug] of Object.entries(JUGADORES)) {
   selJugador.add(new Option(jug.nombre, j));
@@ -496,11 +559,15 @@ const actualizar = () =>
 
 if (game) {
   llenarTipos();
-  selJugador.addEventListener('change', () => { llenarTipos(); actualizar(); });
-  selTipo.addEventListener('change', actualizar);
+  btnTodas.addEventListener('click', () => {
+    activarRecorrido(!recorrido);
+    if (recorrido) actualizar();
+  });
+  selJugador.addEventListener('change', () => { activarRecorrido(false); llenarTipos(); actualizar(); });
+  selTipo.addEventListener('change', () => { activarRecorrido(false); actualizar(); });
   selDireccion.addEventListener('change', actualizar);
 } else {
-  selJugador.disabled = selTipo.disabled = selDireccion.disabled = true;
+  btnTodas.disabled = selJugador.disabled = selTipo.disabled = selDireccion.disabled = true;
   selTipo.add(new Option('Sin animaciones disponibles', ''));
 }
 

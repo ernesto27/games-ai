@@ -22,10 +22,12 @@ const bootMargin = 24;
 const standGrowth = 1.63;
 const turfY = 501;
 
-/** Red and white paper falling and turning. test-animations spreads 95 pieces over 800 px;
- * 154 over 1300 px keep that density across the wider frame.
- * @param {Context} ctx @param {number} seconds Since the arms went up. */
-function confetti(ctx, seconds) {
+/** Paper falling and turning, in the team's two colours (River's red and white by default).
+ * test-animations spreads 95 pieces over 800 px; 154 over 1300 px keep that density across the
+ * wider frame.
+ * @param {Context} ctx @param {number} seconds Since the arms went up.
+ * @param {[string, string]} colours */
+function confetti(ctx, seconds, colours) {
   for (let i = 0; i < 154; i++) {
     const t = seconds - ((i * 137) % 1300) / 1000;
     if (t < 0) continue;
@@ -34,17 +36,19 @@ function confetti(ctx, seconds) {
     const x = ((i * 317) % 1300) - 250 + 25 * Math.sin(4 * t + i) + 20 * t;
     const width = 1 + 6 * Math.abs(Math.sin(i + t * 8));
     const twist = Math.cos(i + t * 5) * 5;
-    ctx.fillStyle = i % 2 ? 'rgba(243,34,57,0.92)' : 'rgba(255,255,255,0.92)';
+    ctx.fillStyle = colours[i % 2];
+    ctx.globalAlpha = 0.92;
     ctx.beginPath();
     ctx.moveTo(screenX(x), y * fit);
     ctx.lineTo(screenX(x + width), y * fit);
     ctx.lineTo(screenX(x + twist + width), (y + 10) * fit);
     ctx.lineTo(screenX(x + twist), (y + 10) * fit);
     ctx.fill();
+    ctx.globalAlpha = 1;
   }
 }
 
-/** A River scorer celebrates in front of the Monumental. The last drawing holds for the rest
+/** A scorer celebrates in front of the Monumental. The last drawing holds for the rest
  * of the clip.
  * @param {Context} ctx @param {Kit} kit @param {number} t */
 export function drawStadiumCelebration(ctx, kit, t) {
@@ -57,7 +61,7 @@ export function drawStadiumCelebration(ctx, kit, t) {
   ctx.drawImage(art.stadium, screenX(400) - width / 2, standY - height / 2, width, height);
 
   // test-animations draws the confetti behind him.
-  confetti(ctx, (ms - armsUpMs) / 1000);
+  confetti(ctx, (ms - armsUpMs) / 1000, art.confetti ?? ['#f32239', '#ffffff']);
   ctx.fillStyle = 'rgba(23,41,23,0.29)';
   ctx.beginPath();
   ctx.ellipse(screenX(footX), footY * fit, 74 * 1.65 * fit, 11 * 0.8 * fit, 0, 0, 2 * Math.PI);

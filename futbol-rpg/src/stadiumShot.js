@@ -19,13 +19,15 @@ const turfY = 460;
 export function drawStadiumShot(ctx, kit, t) {
   const art = kit.stadiumShot;
   if (!art) return;
+  // Boca's drawings face left: only the positions are mirrored, never the drawing or the stand.
+  const heading = art.facesLeft ? -1 : 1;
   const ms = t * stadiumShotMs;
   const back = smoothstep((ms - starts[4]) / (stadiumShotMs - 110 - starts[4]));
 
   const standScale = (0.94 - 0.26 * back) * standGrowth * fit;
   const standWidth = art.stadium.naturalWidth * standScale;
   const standHeight = art.stadium.naturalHeight * standScale;
-  const standX = screenX(400 + standGrowth * (345 + 55 * back - 400));
+  const standX = screenX(400 + standGrowth * (345 + 55 * back - 400), heading);
   const standY = (turfY + standGrowth * (202 + 98 * back - turfY)) * fit;
   ctx.drawImage(
     art.stadium,
@@ -37,7 +39,7 @@ export function drawStadiumShot(ctx, kit, t) {
 
   // Following the ball, the shooter shrinks toward the side of the frame.
   const scale = 0.93 - 0.46 * back;
-  const footX = screenX(512 - 212 * back);
+  const footX = screenX(512 - 212 * back, heading);
   const footY = (560 - 24 * back) * fit;
   ctx.fillStyle = 'rgba(23,41,23,0.29)';
   ctx.beginPath();
@@ -48,7 +50,7 @@ export function drawStadiumShot(ctx, kit, t) {
   const drop = Math.min(ms / starts[3], 1);
   const out = Math.max(0, ms - (starts[3] + 42));
   const flight = Math.min(out / 250, 1);
-  const x = screenX(371 - 36 * drop + 120 * flight);
+  const x = screenX(371 - 36 * drop + 120 * flight, heading);
   if (out < 100) {
     const shadow = 0.7 + 0.45 * drop;
     ctx.fillStyle = `rgba(23,41,23,${0.25 * (0.3 + 0.7 * drop) * (1 - out / 100)})`;
@@ -91,6 +93,6 @@ export function drawStadiumShot(ctx, kit, t) {
     y,
     (radius / aerialRadius) * (1 + stretch),
     stretch / (1 + stretch),
-    -9 * lunge * (1 - near),
+    -9 * lunge * (1 - near) * heading,
   );
 }

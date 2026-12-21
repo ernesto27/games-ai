@@ -201,7 +201,7 @@ export async function loadAppearances(designs) {
         // stadiumSlide.js cuts its drawings from this exact 1728 × 1860 layout.
         if (slide.naturalWidth !== 1728 || slide.naturalHeight !== 1860)
           throw new Error('Invalid slide sheet ' + slide.src);
-        slideAnimation = { src: slide, stadium };
+        slideAnimation = { ...design.slideAnimation, src: slide, stadium };
       }
       let beatAnimation;
       if (design.beatAnimation) {
@@ -251,7 +251,7 @@ export async function loadAppearances(designs) {
         // stadiumCelebration.js cuts its drawings from this exact 1536 × 1024 layout.
         if (sheet.naturalWidth !== 1536 || sheet.naturalHeight !== 1024)
           throw new Error('Invalid celebration sheet ' + sheet.src);
-        celebration = { src: sheet, stadium };
+        celebration = { ...design.celebration, src: sheet, stadium };
       }
       let interceptAnimation;
       if (design.interceptAnimation) {

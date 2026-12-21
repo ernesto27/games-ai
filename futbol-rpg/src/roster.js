@@ -20,19 +20,20 @@
  * @template T @typedef {{src:T, frames:number, frameStarts:number[], contact:number, ball:{x:number,y:number}, sole:number, height:number}} ReceiveAnimation */
 /** test-animations' "Barrida en estadio", which opens a rival's dribble: a sheet of the run,
  * jump and slide drawings that stadiumSlide.js cuts up, and the stadium behind the jump.
- * @template T @typedef {{src:T, stadium:T}} SlideAnimation */
+ * @template T @typedef {{src:T, stadium:T, facesLeft?:boolean}} SlideAnimation */
 /** test-animations' "Interceptar pase": a strip of square drawings, the close-up of the jump
  * and the low-angle stretch, with the stadium behind the stretch and an aerial ball in square
  * cells that meets the boot.
- * @template T @typedef {{src:T, frames:number, stadium:T, ball:T, ballSize:number, ballCells:number}} InterceptAnimation */
+ * @template T @typedef {{src:T, frames:number, stadium:T, ball:T, ballSize:number, ballCells:number, facesLeft?:boolean}} InterceptAnimation */
 /** test-animations' "Festejo de gol": a sheet of the celebration drawings that
- * stadiumCelebration.js cuts up, and the stadium behind them.
- * @template T @typedef {{src:T, stadium:T}} Celebration */
+ * stadiumCelebration.js cuts up, and the stadium behind them. `confetti` is the two colours of the
+ * paper, River's red and white when missing.
+ * @template T @typedef {{src:T, stadium:T, confetti?:[string,string]}} Celebration */
 /** A dribbler's drawn move past the defenders, one ball-less strip of equal cells. `ball`
  * places the ball in each cell, in source pixels: `x` is its centre from the cell's centre,
  * `lift` the gap between its underside and the boot line, and `diameter` its size, which
  * grows as the move brings it toward the camera. `sole` and `height` as in RunAnimation.
- * @template T @typedef {{src:T, frames:number, ball:{x:number,lift:number,diameter:number}[], sole:number, height:number}} BeatAnimation */
+ * @template T @typedef {{src:T, frames:number, ball:{x:number,lift:number,diameter:number}[], sole:number, height:number, facesLeft?:boolean}} BeatAnimation */
 /** A side-on tracking shot for the live view, from test-animations: a strip of equal cells,
  * and a separate rolling ball in square cells. `contact` is the drawing
  * at which the boot pushes the ball, once every two strides. `sole` as in RunAnimation.
@@ -40,15 +41,35 @@
  * screen, as Boca attacks, with the ball ahead of him and the grass streaming that way.
  * @template T @typedef {{src:T, frames:number, fps:number, sole:number, contact:number, facesLeft?:boolean, ball:T, ballSize:number, ballCells:number}} SideRun */
 /** A pass from test-animations' "Pase en estadio": a strip of square kick drawings and an
- * aerial ball in square cells. The run-up borrows the passer's SideRun.
- * @template T @typedef {{src:T, frames:number, ball:T, ballSize:number, ballCells:number}} StadiumPass */
+ * aerial ball in square cells. The run-up borrows the passer's SideRun. `facesLeft` as in SideRun:
+ * the whole pass is then framed mirrored, toward the left of the screen.
+ * @template T @typedef {{src:T, frames:number, ball:T, ballSize:number, ballCells:number, facesLeft?:boolean}} StadiumPass */
 /** A shot from test-animations' "Disparo en estadio": a strip of square volley drawings, the
  * stadium behind the shooter and an aerial ball in square cells.
- * @template T @typedef {{src:T, frames:number, stadium:T, ball:T, ballSize:number, ballCells:number}} StadiumShot */
+ * @template T @typedef {{src:T, frames:number, stadium:T, ball:T, ballSize:number, ballCells:number, facesLeft?:boolean}} StadiumShot */
 /** A header from test-animations' "Cabezazo": a 2 × 2 grid of drawings, the stadium behind the
  * heading player and an aerial ball in square cells. The jump borrows the interception's first drawing.
- * @template T @typedef {{src:T, stadium:T, ball:T, ballSize:number, ballCells:number}} HeaderAnimation */
+ * @template T @typedef {{src:T, stadium:T, ball:T, ballSize:number, ballCells:number, facesLeft?:boolean}} HeaderAnimation */
 /** @typedef {{runner?:RunnerSheets<string>,body?:Body,concept?:{name:string,src:string,teamLabel?:string}, captain?:boolean, river97?:'short'|'long'|'keeper', menu?:{avatar:string,portrait:string}, portrait?:'luna'|'rivera'|{src:string,turn?:string}, strideMetres?:number, animations?:Partial<Record<Motion,Strip>>, possessionArt?:string, runAnimation?:RunAnimation<string>, shotAnimation?:ShotAnimation<string>, receiveAnimation?:ReceiveAnimation<string>, slideAnimation?:SlideAnimation<string>, beatAnimation?:BeatAnimation<string>, sideRun?:SideRun<string>, stadiumPass?:StadiumPass<string>, stadiumShot?:StadiumShot<string>, interceptAnimation?:InterceptAnimation<string>, headerAnimation?:HeaderAnimation<string>, celebration?:Celebration<string>}} Profile */
+
+// Ball positions on each drawing of the "Regate" strip, shared by Francescoli's and Riquelme's, whose
+// sheets have the same layout. The ball follows the viewer's positions: lifted on cells 2 to 4,
+// then carried across the body in the cut back.
+/** @type {BeatAnimation<string>['ball']} */
+const regateBall = [
+  { x: 0, lift: 0, diameter: 59 },
+  { x: 12, lift: 1, diameter: 60 },
+  { x: 55, lift: 80, diameter: 62 },
+  { x: 87, lift: 67, diameter: 63 },
+  { x: 118, lift: 28, diameter: 64 },
+  { x: 165, lift: 0, diameter: 66 },
+  { x: 119, lift: 0, diameter: 68 },
+  { x: -47, lift: 2, diameter: 69 },
+  { x: -149, lift: 1, diameter: 70 },
+  { x: -152, lift: 1, diameter: 73 },
+  { x: -87, lift: 5, diameter: 77 },
+  { x: -37, lift: 0, diameter: 80 },
+];
 
 // Hold the two support drawings longer than the swing and reach.
 const eightFrameStride = [1, 1, 2, 2, 3, 4, 5, 5, 6, 6, 7, 8];
@@ -222,20 +243,7 @@ export const roster = {
       beatAnimation: {
         src: '/players/river/francescoli/dribble-beat-v2.webp',
         frames: 12,
-        ball: [
-          { x: 0, lift: 0, diameter: 59 },
-          { x: 12, lift: 1, diameter: 60 },
-          { x: 55, lift: 80, diameter: 62 },
-          { x: 87, lift: 67, diameter: 63 },
-          { x: 118, lift: 28, diameter: 64 },
-          { x: 165, lift: 0, diameter: 66 },
-          { x: 119, lift: 0, diameter: 68 },
-          { x: -47, lift: 2, diameter: 69 },
-          { x: -149, lift: 1, diameter: 70 },
-          { x: -152, lift: 1, diameter: 73 },
-          { x: -87, lift: 5, diameter: 77 },
-          { x: -37, lift: 0, diameter: 80 },
-        ],
+        ball: regateBall,
         sole: 640,
         height: 530,
       },
@@ -334,6 +342,16 @@ export const roster = {
         block: { src: '/players/boca/palermo/block.webp', frames: 6, view: 'side' },
         celebrate: { src: '/players/boca/palermo/celebrate.webp', frames: 6 },
       },
+      // Riquelme's "Pase en estadio" from test-animations, for every ordinary Boca pass: River's
+      // shot framed the other way round, toward the left of the screen.
+      stadiumPass: {
+        src: '/players/boca/riquelme/pass-stadium.webp',
+        frames: 6,
+        ball: '/scenes/aerial-ball.webp',
+        ballSize: 480,
+        ballCells: 12,
+        facesLeft: true,
+      },
       // Riquelme's "Correr" from test-animations, for every Boca outfielder. It is River's
       // side-on shot drawn facing left, so Boca runs toward the left of the screen.
       sideRun: {
@@ -346,6 +364,57 @@ export const roster = {
         ball: '/scenes/rolling-ball.webp',
         ballSize: 144,
         ballCells: 40,
+      },
+      // Riquelme's "Regate" from test-animations, the same strip as Francescoli's drawn facing left.
+      beatAnimation: {
+        src: '/players/boca/riquelme/dribble-beat.webp',
+        frames: 12,
+        ball: regateBall,
+        sole: 640,
+        height: 530,
+        facesLeft: true,
+      },
+      // Riquelme's "Barrida en estadio", for every Boca defender who sets up a rival's duels.
+      slideAnimation: {
+        src: '/players/boca/riquelme/slide-stadium.webp',
+        stadium: '/scenes/monumental.webp',
+        facesLeft: true,
+      },
+      // Riquelme's "Interceptar pase", for every Boca outfielder who cuts out a rival's pass.
+      interceptAnimation: {
+        src: '/players/boca/riquelme/intercept-stadium.webp',
+        frames: 2,
+        stadium: '/scenes/monumental.webp',
+        ball: '/scenes/aerial-ball.webp',
+        ballSize: 480,
+        ballCells: 12,
+        facesLeft: true,
+      },
+      // Riquelme's "Cabezazo", for every Boca outfielder who heads a pass received in the area.
+      headerAnimation: {
+        src: '/players/boca/riquelme/header-stadium.webp',
+        stadium: '/scenes/monumental.webp',
+        ball: '/scenes/aerial-ball.webp',
+        ballSize: 480,
+        ballCells: 12,
+        facesLeft: true,
+      },
+      // Riquelme's "Disparo en estadio", for every Boca outfielder's shot. Its 4 × 2 grid is
+      // laid out here as one strip.
+      stadiumShot: {
+        src: '/players/boca/riquelme/shot-stadium.webp',
+        frames: 8,
+        stadium: '/scenes/monumental.webp',
+        ball: '/scenes/aerial-ball.webp',
+        ballSize: 480,
+        ballCells: 12,
+        facesLeft: true,
+      },
+      // Riquelme's "Festejo de gol", with Boca's blue and gold paper instead of River's red and white.
+      celebration: {
+        src: '/players/boca/riquelme/celebrate-stadium.webp',
+        stadium: '/scenes/monumental.webp',
+        confetti: ['#0849bd', '#ffcf14'],
       },
       portrait: {
         src: '/players/boca/palermo/head.webp',

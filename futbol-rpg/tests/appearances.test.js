@@ -134,6 +134,40 @@ test("every Boca outfielder shares Riquelme's mirrored side-on run, but not the 
   }
 });
 
+test("every Boca outfielder shares Riquelme's pass, framed toward the left, but not the keeper", () => {
+  const match = createMatch(initial);
+  for (const player of match.players.filter((p) => p.team === 'away')) {
+    const { stadiumPass } = appearance(kit, match, player);
+    if (player.role === 'keeper') expect(stadiumPass).toBeUndefined();
+    else {
+      expect(stadiumPass?.src).toBe('/players/boca/riquelme/pass-stadium.webp');
+      expect(stadiumPass?.facesLeft).toBe(true);
+    }
+  }
+});
+
+test("every Boca outfielder shares Riquelme's drawn moves, facing left, but not the keeper", () => {
+  const match = createMatch(initial);
+  const names = /** @type {const} */ ([
+    'beatAnimation',
+    'slideAnimation',
+    'interceptAnimation',
+    'headerAnimation',
+    'stadiumShot',
+  ]);
+  for (const player of match.players.filter((p) => p.team === 'away')) {
+    const art = appearance(kit, match, player);
+    if (player.role === 'keeper') {
+      for (const name of names) expect(art[name]).toBeUndefined();
+      expect(art.celebration).toBeUndefined();
+    } else {
+      for (const name of names) expect(art[name]?.facesLeft).toBe(true);
+      expect(art.stadiumShot?.src).toBe('/players/boca/riquelme/shot-stadium.webp');
+      expect(art.celebration?.confetti).toEqual(['#0849bd', '#ffcf14']);
+    }
+  }
+});
+
 test('River and Boca share field sprites and Francescoli keeps his own shot', () => {
   const river = createMatch(initial);
   const gallardo = appearance(kit, river, river.players[9]);

@@ -11,15 +11,28 @@
         padding: 0 16px; color: #eee; background: #14141a;
       }
       #barra select { font-size: 15px; padding: 4px 8px; }
+      #todas {
+        background: #30303f; color: #fff; border: 1px solid #616178;
+        border-radius: 5px; font: 600 14px system-ui; cursor: pointer;
+        height: 30px; width: 100px;
+      }
+      #todas:hover { background: #45455a; }
+      #todas[aria-pressed="true"] { background: #ffcf14; color: #151523; }
       #game { width: 100%; height: calc(100% - 48px); }
-      @media (max-width: 740px) {
+      @media (max-width: 860px) {
         #barra {
-          display: grid; grid-template-columns: 1.3fr 1.8fr 1fr;
+          display: grid; grid-template-columns: 1.3fr 1.8fr 1fr auto;
           gap: 3px 8px; padding: 0 10px; height: 66px; align-content: center;
         }
         #barra label { grid-row: 1; font-size: 13px; }
         #barra select { grid-row: 2; min-width: 0; width: 100%; padding: 4px; }
+        #todas { grid-row: 2; }
         #game { height: calc(100% - 66px); }
+      }
+      @media (max-width: 565px) {
+        #barra { grid-template-columns: 1.3fr 1.8fr 1fr; height: 102px; }
+        #todas { grid-area: 3 / 1 / 4 / -1; width: 100%; }
+        #game { height: calc(100% - 102px); }
       }
     </style>
   </head>
@@ -34,6 +47,7 @@
         <option value="normal">Normal</option>
         <option value="espejo">Espejada</option>
       </select>
+      <button type="button" id="todas" aria-pressed="false">Ver todas</button>
     </div>
     <div id="game"></div>
     <script type="module" src="/src/main.js"></script>

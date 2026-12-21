@@ -10,8 +10,9 @@ import { trackingPitch } from './trackingShot.js';
 // Ported from test-animations' paseEstadio.js, which frames an 800 × 600 view. `fit` scales
 // its height to the 592 px scene and `screenX` centres its width in the 1280 px one.
 export const fit = 592 / 600;
-/** @param {number} x */
-export const screenX = (x) => 640 + (x - 400) * fit;
+/** @param {number} x @param {number} [heading] -1 frames the whole shot mirrored, as for a
+ * runner who faces left. */
+export const screenX = (x, heading = 1) => 640 + heading * (x - 400) * fit;
 
 // Kick drawings: when each starts after the cut to the passer, and where the bottom centre
 // of its cell stands in the 800 × 600 frame. The boot meets the ball on the third.
@@ -56,16 +57,17 @@ export function drawBallCell(ctx, sheet, size, cell, x, y, scale, stretch = 0, a
 export function drawRunUp(ctx, kit, t, backdrop) {
   const run = kit.sideRun;
   if (!run) return;
+  const heading = run.facesLeft ? -1 : 1;
   const drawings = (t * runUpMs * run.fps) / 1000;
   ctx.save();
-  trackingPitch(ctx, backdrop, t, 0);
+  trackingPitch(ctx, backdrop, t, 0, heading);
   ctx.restore();
   // test-animations stands the runner's cell on y 588 with his boots 40 px above it.
-  const x = screenX(340);
+  const x = screenX(340, heading);
   const feet = (588 - (run.src.naturalHeight - run.sole)) * fit;
   ctx.fillStyle = 'rgba(23,41,23,0.29)';
   ctx.beginPath();
-  ctx.ellipse(x - 9 * fit, feet, 74 * fit, 9.4 * fit, 0, 0, 2 * Math.PI);
+  ctx.ellipse(x - heading * 9 * fit, feet, 74 * fit, 9.4 * fit, 0, 0, 2 * Math.PI);
   ctx.fill();
   const width = run.src.naturalWidth / run.frames;
   const height = run.src.naturalHeight;
@@ -82,7 +84,7 @@ export function drawRunUp(ctx, kit, t, backdrop) {
     height * fit,
   );
   const ball = pushedBall(drawings, run);
-  const ballX = x + ball.ahead * fit;
+  const ballX = x + heading * ball.ahead * fit;
   const ground = feet + ball.ground * fit;
   ctx.fillStyle = `rgba(23,41,23,${0.25 * (1 - ball.bounce / 20)})`;
   ctx.beginPath();
@@ -113,19 +115,21 @@ export function drawStadiumKick(ctx, kit, t, { sky, cloud, stands }) {
   const art = kit.stadiumPass;
   if (!art) return;
   const ms = t * stadiumKickMs;
+  const heading = art.facesLeft ? -1 : 1;
   ctx.save();
   if (stands) {
     // test-animations' stand, tilted 10° and sliding left through the kick. Enlarged ×1.3 so
     // its corners stay outside the wider frame, and not mirrored so the River lettering reads.
-    ctx.translate(screenX(400 - 28 * t), 318 * fit);
-    ctx.rotate((10 * Math.PI) / 180);
+    ctx.translate(screenX(400 - 28 * t, heading), 318 * fit);
+    ctx.rotate((heading * 10 * Math.PI) / 180);
     const width = 1120 * fit * 1.3;
     const height = 840 * fit * 1.3;
     ctx.drawImage(stands, -width / 2, -height / 2, width, height);
   } else {
     // Without the Monumental, the game's sky and clouds take the stand's place.
     ctx.translate(640, 314);
-    ctx.rotate((10 * Math.PI) / 180);
+    ctx.rotate((heading * 10 * Math.PI) / 180);
+    ctx.scale(heading, 1);
     ctx.drawImage(sky, -950 - 40 * t, -520, 1900, 1040);
     ctx.drawImage(cloud, -760 - 90 * t, -300, 900, 450);
     ctx.drawImage(cloud, 160 - 50 * t, -170, 560, 280);
@@ -145,7 +149,7 @@ export function drawStadiumKick(ctx, kit, t, { sky, cloud, stands }) {
     0,
     cell,
     cell,
-    screenX(pose.x - drift) - size / 2,
+    screenX(pose.x - drift, heading) - size / 2,
     pose.y * fit - size,
     size,
     size,
@@ -157,7 +161,7 @@ export function drawStadiumKick(ctx, kit, t, { sky, cloud, stands }) {
   if (out < 0) {
     const step = smoothstep(ms / contactMs);
     const radius = (51 + 5 * step) * fit;
-    const x = screenX(433 - 38 * step);
+    const x = screenX(433 - 38 * step, heading);
     drawBallCell(
       ctx,
       art.ball,
@@ -177,11 +181,11 @@ export function drawStadiumKick(ctx, kit, t, { sky, cloud, stands }) {
     art.ball,
     art.ballSize,
     spin,
-    screenX(597 + 435 * u),
+    screenX(597 + 435 * u, heading),
     (473 - 560 * u + 90 * u * u) * fit,
     radius / aerialRadius,
     0.16 * (1 - u),
-    -32 * (1 - u),
+    -32 * (1 - u) * heading,
   );
 }
 
@@ -190,11 +194,12 @@ export function drawStadiumKick(ctx, kit, t, { sky, cloud, stands }) {
 export function drawStadiumFlight(ctx, kit, t, backdrop) {
   const art = kit.stadiumPass;
   if (!art) return;
+  const heading = art.facesLeft ? -1 : 1;
   if (backdrop.stands) {
     // test-animations' stadium behind the flight, panning left as the ball crosses it.
     const width = 2300 * fit;
     const height = 1725 * fit;
-    const x = screenX(645 - 270 * t);
+    const x = screenX(645 - 270 * t, heading);
     const y = (87 + 22 * Math.sin(Math.PI * t)) * fit;
     ctx.drawImage(backdrop.stands, x - width / 2, y - height / 2, width, height);
   } else skyPan(ctx, backdrop, t);
@@ -202,5 +207,13 @@ export function drawStadiumFlight(ctx, kit, t, backdrop) {
   const y = 420 - 210 * Math.sin(Math.PI * t) + 44 * t;
   const radius = 30 * 10 ** t * fit;
   const cell = Math.floor(t * 2 * art.ballCells) % art.ballCells;
-  drawBallCell(ctx, art.ball, art.ballSize, cell, screenX(x), y * fit, radius / aerialRadius);
+  drawBallCell(
+    ctx,
+    art.ball,
+    art.ballSize,
+    cell,
+    screenX(x, heading),
+    y * fit,
+    radius / aerialRadius,
+  );
 }

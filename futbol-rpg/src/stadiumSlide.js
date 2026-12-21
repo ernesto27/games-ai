@@ -35,8 +35,9 @@ const turfY = 501;
 
 /** Speed streaks over a gradient: diagonal across the sky while he runs, flat along the turf
  * while he slides. test-animations spreads them over 1350 px; 1850 covers the wider frame.
- * @param {Context} ctx @param {number} ms @param {boolean} grass */
-function speedStreaks(ctx, ms, grass) {
+ * Facing left, the streaks run the other way; the gradient stays put.
+ * @param {Context} ctx @param {number} ms @param {boolean} grass @param {number} heading */
+function speedStreaks(ctx, ms, grass, heading) {
   const fill = ctx.createLinearGradient(0, 0, 0, 592);
   fill.addColorStop(0, grass ? '#256726' : '#398aca');
   fill.addColorStop(1, grass ? '#75ae22' : '#c8eac6');
@@ -52,16 +53,16 @@ function speedStreaks(ctx, ms, grass) {
     ctx.strokeStyle = i % 2 ? `rgba(255,255,255,${alpha})` : `rgba(8,43,67,${alpha})`;
     ctx.lineWidth = (1 + (i % 9)) * fit;
     ctx.beginPath();
-    ctx.moveTo(screenX(start), y * fit);
-    ctx.lineTo(screenX(start - length), (y + length * slope) * fit);
+    ctx.moveTo(screenX(start, heading), y * fit);
+    ctx.lineTo(screenX(start - length, heading), (y + length * slope) * fit);
     ctx.stroke();
   }
 }
 
 /** One drawing with the bottom centre of its cell at (x, y) in the 800 × 600 frame.
  * @param {Context} ctx @param {HTMLImageElement} sheet @param {number} index
- * @param {number} x @param {number} y @param {number} scale */
-function drawCell(ctx, sheet, index, x, y, scale) {
+ * @param {number} x @param {number} y @param {number} scale @param {number} heading */
+function drawCell(ctx, sheet, index, x, y, scale, heading) {
   const cell = cells[index];
   const width = cell.width * scale * fit;
   const height = cell.height * scale * fit;
@@ -71,26 +72,27 @@ function drawCell(ctx, sheet, index, x, y, scale) {
     cell.y,
     cell.width,
     cell.height,
-    screenX(x) - width / 2,
+    screenX(x, heading) - width / 2,
     y * fit - height,
     width,
     height,
   );
 }
 
-/** A River defender's run, jump and slide before a rival's duels.
+/** A defender's run, jump and slide before a rival's duels.
  * @param {Context} ctx @param {Kit} kit @param {number} t */
 export function drawStadiumSlide(ctx, kit, t) {
   const art = kit.slideAnimation;
   if (!art) return;
+  const heading = art.facesLeft ? -1 : 1;
   const ms = t * stadiumSlideMs;
   if (ms < runMs) {
     // A bobbing close-up, the camera running alongside him.
-    speedStreaks(ctx, ms, false);
+    speedStreaks(ctx, ms, false, heading);
     const phase = (ms * Math.PI) / 250;
     const x = 325 + 10 * Math.sin(phase);
     const y = 724 - 10 * Math.cos(2 * phase);
-    drawCell(ctx, art.src, run[Math.floor(ms / runCellMs)], x, y, 1.2);
+    drawCell(ctx, art.src, run[Math.floor(ms / runCellMs)], x, y, 1.2, heading);
     return;
   }
   if (ms < runMs + jumpMs) {
@@ -109,15 +111,23 @@ export function drawStadiumSlide(ctx, kit, t) {
     // The shadow stays on the turf and fades as he leaves the ground.
     ctx.fillStyle = `rgba(23,41,23,${0.29 * (index < 2 ? 0.85 : 0.45)})`;
     ctx.beginPath();
-    ctx.ellipse(screenX(x), 534 * fit, 74 * (1 + index * 0.14) * fit, 7.7 * fit, 0, 0, 2 * Math.PI);
+    ctx.ellipse(
+      screenX(x, heading),
+      534 * fit,
+      74 * (1 + index * 0.14) * fit,
+      7.7 * fit,
+      0,
+      0,
+      2 * Math.PI,
+    );
     ctx.fill();
-    drawCell(ctx, art.src, 3 + index, x, y, 0.94);
+    drawCell(ctx, art.src, 3 + index, x, y, 0.94, heading);
     return;
   }
   // The slide starts on the studs and brakes as it reaches his gaze.
   const slid = ms - runMs - jumpMs;
   const u = Math.min(1, slid / slideMs);
   const advance = u < 0.8 ? u : 0.9 - 2.5 * (1 - u) ** 2;
-  speedStreaks(ctx, slid, true);
-  drawCell(ctx, art.src, 7, -103 + 864 * advance, 584 + 66 * advance, 0.82);
+  speedStreaks(ctx, slid, true, heading);
+  drawCell(ctx, art.src, 7, -103 + 864 * advance, 584 + 66 * advance, 0.82, heading);
 }

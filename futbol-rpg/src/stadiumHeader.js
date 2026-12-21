@@ -12,8 +12,8 @@ const contactMs = cuts[2];
 
 /** One drawing of the 2 × 2 grid, with the bottom centre of its cell at (x, y).
  * @param {Context} ctx @param {HTMLImageElement} grid @param {number} cell
- * @param {number} x @param {number} y @param {number} scale */
-function drawGridCell(ctx, grid, cell, x, y, scale) {
+ * @param {number} x @param {number} y @param {number} scale @param {number} heading */
+function drawGridCell(ctx, grid, cell, x, y, scale, heading) {
   const width = grid.naturalWidth / 2;
   const height = grid.naturalHeight / 2;
   ctx.drawImage(
@@ -22,7 +22,7 @@ function drawGridCell(ctx, grid, cell, x, y, scale) {
     Math.floor(cell / 2) * height,
     width,
     height,
-    screenX(x) - (width * scale * fit) / 2,
+    screenX(x, heading) - (width * scale * fit) / 2,
     y * fit - height * scale * fit,
     width * scale * fit,
     height * scale * fit,
@@ -31,8 +31,8 @@ function drawGridCell(ctx, grid, cell, x, y, scale) {
 
 /** The ball drops onto the forehead, squashes against it and flies off toward the camera.
  * @param {Context} ctx @param {NonNullable<Kit['headerAnimation']>} art @param {number} ms
- * Milliseconds from the contact. */
-function drawBall(ctx, art, ms) {
+ * Milliseconds from the contact. @param {number} heading */
+function drawBall(ctx, art, ms, heading) {
   const arrive = Math.max(0, -ms);
   const touch = Math.min(25, Math.max(0, ms));
   const leave = Math.max(0, ms - 25);
@@ -52,20 +52,22 @@ function drawBall(ctx, art, ms) {
     art.ball,
     art.ballSize,
     ((spin % art.ballCells) + art.ballCells) % art.ballCells,
-    screenX(x),
+    screenX(x, heading),
     y * fit,
     ((wide + tall) / 2 / aerialRadius) * fit,
     (wide - tall) / (wide + tall),
   );
 }
 
-/** A River outfielder leaps and heads the ball he has just received in the area: the jump
+/** An outfielder leaps and heads the ball he has just received in the area: the jump
  * against streaks, then four low-angle drawings in front of the stand.
  * @param {Context} ctx @param {Kit} kit @param {number} t */
 export function drawStadiumHeader(ctx, kit, t) {
   const art = kit.headerAnimation;
   const jump = kit.interceptAnimation;
   if (!art || !jump) return;
+  // Boca's drawings face left: positions are mirrored, the drawings and the stand are not.
+  const heading = art.facesLeft ? -1 : 1;
   const time = t * stadiumHeaderMs;
   let drawing = 0;
   while (drawing < cuts.length - 2 && cuts[drawing + 1] <= time) drawing++;
@@ -73,8 +75,8 @@ export function drawStadiumHeader(ctx, kit, t) {
   const u = ms / (cuts[drawing + 1] - cuts[drawing]);
 
   if (drawing === 0) {
-    jumpStreaks(ctx, ms);
-    drawCell(ctx, jump.src, 0, 345 + 25 * u, 837 - 136 * u, 0.98);
+    jumpStreaks(ctx, ms, heading);
+    drawCell(ctx, jump.src, 0, 345 + 25 * u, 837 - 136 * u, 0.98, heading);
     return;
   }
 
@@ -87,10 +89,20 @@ export function drawStadiumHeader(ctx, kit, t) {
   const cell = drawing - 1;
   if (drawing === 1) {
     const rise = Math.max(0, 1 - ms / 340) ** 2;
-    drawGridCell(ctx, art.src, cell, 148 - 78 * rise + 12 * u, 648 + 210 * rise - 16 * u, 1);
-  } else if (drawing === 2) drawGridCell(ctx, art.src, cell, 122 + 37 * u, 614 + 30 * u, 1.14);
-  else if (drawing === 3) drawGridCell(ctx, art.src, cell, 130 + 94 * u, 645 + 28 * u, 1.13);
-  else drawGridCell(ctx, art.src, cell, 322 + 24 * u, 644 + 29 * u * u, 1.13);
+    drawGridCell(
+      ctx,
+      art.src,
+      cell,
+      148 - 78 * rise + 12 * u,
+      648 + 210 * rise - 16 * u,
+      1,
+      heading,
+    );
+  } else if (drawing === 2)
+    drawGridCell(ctx, art.src, cell, 122 + 37 * u, 614 + 30 * u, 1.14, heading);
+  else if (drawing === 3)
+    drawGridCell(ctx, art.src, cell, 130 + 94 * u, 645 + 28 * u, 1.13, heading);
+  else drawGridCell(ctx, art.src, cell, 322 + 24 * u, 644 + 29 * u * u, 1.13, heading);
 
-  if (time >= 925 && time < 1690) drawBall(ctx, art, time - contactMs);
+  if (time >= 925 && time < 1690) drawBall(ctx, art, time - contactMs, heading);
 }

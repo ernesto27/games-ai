@@ -5,14 +5,17 @@ import { monumentalTurf } from './environment.js';
  * lines. It leaves the tilt applied so the players stand on the grass; the caller saves and
  * restores.
  * @param {CanvasRenderingContext2D} ctx @param {import('./passArt.js').Backdrop} backdrop
- * @param {number} travel @param {number} tilt Radians. */
-export function trackingPitch(ctx, { sky, stands }, travel, tilt) {
+ * @param {number} travel @param {number} tilt Radians.
+ * @param {number} [heading] 1 when the camera tracks toward the right of the screen, -1 toward the left. */
+export function trackingPitch(ctx, { sky, stands }, travel, tilt, heading = 1) {
+  // Toward the left the backdrop slides the other way: the same 200 px, from the other end.
+  const slide = heading > 0 ? -200 * travel : -200 + 200 * travel;
   if (stands) {
     // As wide as the sky it replaces, with its turf line just below the grass edge.
     const scale = 1700 / stands.naturalWidth;
     const top = 300 - monumentalTurf * scale;
-    ctx.drawImage(stands, -200 * travel, top, 1700, stands.naturalHeight * scale);
-  } else ctx.drawImage(sky, -200 * travel, -86, 1700, 790);
+    ctx.drawImage(stands, slide, top, 1700, stands.naturalHeight * scale);
+  } else ctx.drawImage(sky, slide, -86, 1700, 790);
   ctx.translate(640, 390);
   ctx.rotate(tilt);
   ctx.translate(-640, -390);
@@ -26,6 +29,11 @@ export function trackingPitch(ctx, { sky, stands }, travel, tilt) {
   }
   ctx.fillStyle = '#fcffe6';
   ctx.fillRect(-100, 298, 1500, 5);
+  // The streaks fly past the other way when he runs to the left.
+  if (heading < 0) {
+    ctx.translate(1280, 0);
+    ctx.scale(-1, 1);
+  }
   for (let i = 0; i < 38; i++) {
     const y = 36 + ((i * 109) % 560);
     const start = 1400 - ((i * 239 + travel * 820) % 1850);
