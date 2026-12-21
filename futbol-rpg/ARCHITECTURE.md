@@ -21,51 +21,51 @@ While the carrier is stationary in practice, the AI spaces out the other
 players' destinations before the simulation moves them.
 The scoreboard reveals goals when playback ends.
 
-| File | Responsibility |
-| --- | --- |
-| [index.html](index.html) | Page structure, HUD elements, SVG pitch, status and controls |
-| [src/layout.css](src/layout.css) | Responsive 8:7 stage, typography, meter and canvas sizing |
-| [src/main.js](src/main.js) | Startup, asset imports, Phaser configuration, `Pitch` scene, retry and diagnostics |
-| [src/preview.js](src/preview.js) | Movement-driven player animation, environment controls and scene update lifecycle |
-| [src/stadiumPass.js](src/stadiumPass.js) | Run-up, low-angle kick and flight of River's stadium pass from test-animations |
-| [src/stadiumShot.js](src/stadiumShot.js) | Volley, camera pull-back and ball of River's stadium shot from test-animations |
-| [src/stadiumCelebration.js](src/stadiumCelebration.js) | Celebration drawings and confetti of River's goal celebration from test-animations |
-| [src/stadiumIntercept.js](src/stadiumIntercept.js) | Jump close-up, low-angle stretch and deflected ball of River's interception from test-animations |
-| [src/stadiumHeader.js](src/stadiumHeader.js) | Jump, low-angle header drawings and ball of River's header from test-animations |
-| [src/stadiumSlide.js](src/stadiumSlide.js) | Run, jump and slide of River's stadium slide from test-animations, over speed streaks and the Monumental |
-| [src/trackingShot.js](src/trackingShot.js) | The duel's sky or Monumental stands, tilted grass and speed lines, shared by dribble scenes and the run-up |
-| [src/sideRun.js](src/sideRun.js) | Side-on live tracking shot from test-animations over the still stadium: grass blades, shadows and the pushed ball |
-| [src/mapControls.js](src/mapControls.js) | Held keys, input axes, directional receiver selection and focus loss |
-| [src/actions.js](src/actions.js) | Receiver selection, contested actions, defensive counters, possession outcomes and scoring |
-| [src/techniques.js](src/techniques.js) | Special moves, rating bonuses, costs and role requirements |
-| [src/encounters.js](src/encounters.js) | Opponent proximity, repeat contact, possession checks, command costs and confirmation |
-| [src/director.js](src/director.js) | Converts a resolved play to timed clips and advances the playback clock |
-| [src/cinema.js](src/cinema.js) | Phaser overlay texture, speed and skip controls, and shutdown cleanup |
-| [src/cinematicArt.js](src/cinematicArt.js) | Draws each camera view, player poses, ball flight and effects |
-| [src/passArt.js](src/passArt.js) | Draws the strike, flight and first touch for completed ordinary passes |
-| [src/passMap.js](src/passMap.js) | Temporary pass target, map highlight, confirmation and return to the command menu |
-| [src/commandMenu.js](src/commandMenu.js) | Player preview dialog, keyboard navigation, command button and cancellation |
-| [src/ai.js](src/ai.js) | Team tactics, movement targets, command selection and difficulty |
-| [src/competition.js](src/competition.js) | Period boundaries, restarts, substitutions, shootout and winner |
-| [src/spectator.js](src/spectator.js) | Format and speed controls, tactical display, event log and final scorecard |
-| [src/simulation.js](src/simulation.js) | Match state, fixed ticks, movement, possession, energy, clock, events and snapshots |
-| [src/environment.js](src/environment.js) | Cloud parallax or the Monumental, grass projection and scene texture lifetime |
-| [src/kits.js](src/kits.js) | Opening player, home kit colours and default stride length |
-| [src/roster.js](src/roster.js) | Optional names, heads, body proportions, strides and animation files by team and shirt number |
-| [src/appearances.js](src/appearances.js) | Combines each profile with the uniform, loads images once per URL and checks frame widths |
-| [src/gait.js](src/gait.js) | Pure stride, joint positions, idle breathing and contact timing |
-| [src/dribble.js](src/dribble.js) | Ball position, rebound height and roll from gait and distance |
-| [src/ball.js](src/ball.js) | Football panel geometry, projected rotation, shading and ground shadow |
-| [src/runnerSprites.js](src/runnerSprites.js) | Selects a full-player sprite by stride phase and aligns the boots with the pitch |
-| [src/spriteAnimations.js](src/spriteAnimations.js) | Adds loaded strips as Phaser sprite sheets and animations, and removes them on shutdown |
-| [src/player.js](src/player.js) and [src/portrait.js](src/portrait.js) | Projected body, kit, shadow, hair and expressions |
-| [src/luna.js](src/luna.js) | Luna’s inked curls, headband, side and rear views and facial expressions |
-| [src/sheet.js](src/sheet.js) | Character references and frame inspection in [sheet.html](sheet.html) |
-| [src/stadium.js](src/stadium.js) | One-time drawing of stands, spectators, flags, floodlights and boards |
-| [src/scroll.js](src/scroll.js) | Browser-independent preview speed and distance calculation |
-| [src/hud.js](src/hud.js) | DOM updates, accessible energy meter and numbered SVG markers (spread apart on the map only, so none overlap), ball and formation debug lines |
-| [src/match.js](src/match.js) | Pitch size, preview ratings, seeded randomness, elapsed time and energy limits |
-| [src/metrics.js](src/metrics.js) | Pure formatting of loading progress and frame diagnostics |
+| File                                                                  | Responsibility                                                                                                                                |
+| --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| [index.html](index.html)                                              | Page structure, HUD elements, SVG pitch, status and controls                                                                                  |
+| [src/layout.css](src/layout.css)                                      | Responsive 8:7 stage, typography, meter and canvas sizing                                                                                     |
+| [src/main.js](src/main.js)                                            | Startup, asset imports, Phaser configuration, `Pitch` scene, retry and diagnostics                                                            |
+| [src/preview.js](src/preview.js)                                      | Movement-driven player animation, environment controls and scene update lifecycle                                                             |
+| [src/stadiumPass.js](src/stadiumPass.js)                              | Run-up, low-angle kick and flight of River's and Boca's stadium pass from test-animations                                                     |
+| [src/stadiumShot.js](src/stadiumShot.js)                              | Volley, camera pull-back and ball of River's stadium shot from test-animations                                                                |
+| [src/stadiumCelebration.js](src/stadiumCelebration.js)                | Celebration drawings and confetti of River's goal celebration from test-animations                                                            |
+| [src/stadiumIntercept.js](src/stadiumIntercept.js)                    | Jump close-up, low-angle stretch and deflected ball of River's interception from test-animations                                              |
+| [src/stadiumHeader.js](src/stadiumHeader.js)                          | Jump, low-angle header drawings and ball of River's header from test-animations                                                               |
+| [src/stadiumSlide.js](src/stadiumSlide.js)                            | Run, jump and slide of River's stadium slide from test-animations, over speed streaks and the Monumental                                      |
+| [src/trackingShot.js](src/trackingShot.js)                            | The duel's sky or Monumental stands, tilted grass and speed lines, shared by dribble scenes and the run-up                                    |
+| [src/sideRun.js](src/sideRun.js)                                      | Side-on live tracking shot from test-animations over the still stadium: grass blades, shadows and the pushed ball                             |
+| [src/mapControls.js](src/mapControls.js)                              | Held keys, input axes, directional receiver selection and focus loss                                                                          |
+| [src/actions.js](src/actions.js)                                      | Receiver selection, contested actions, defensive counters, possession outcomes and scoring                                                    |
+| [src/techniques.js](src/techniques.js)                                | Special moves, rating bonuses, costs and role requirements                                                                                    |
+| [src/encounters.js](src/encounters.js)                                | Opponent proximity, repeat contact, possession checks, command costs and confirmation                                                         |
+| [src/director.js](src/director.js)                                    | Converts a resolved play to timed clips and advances the playback clock                                                                       |
+| [src/cinema.js](src/cinema.js)                                        | Phaser overlay texture, speed and skip controls, and shutdown cleanup                                                                         |
+| [src/cinematicArt.js](src/cinematicArt.js)                            | Draws each camera view, player poses, ball flight and effects                                                                                 |
+| [src/passArt.js](src/passArt.js)                                      | Draws the strike, flight and first touch for completed ordinary passes                                                                        |
+| [src/passMap.js](src/passMap.js)                                      | Temporary pass target, map highlight, confirmation and return to the command menu                                                             |
+| [src/commandMenu.js](src/commandMenu.js)                              | Player preview dialog, keyboard navigation, command button and cancellation                                                                   |
+| [src/ai.js](src/ai.js)                                                | Team tactics, movement targets, command selection and difficulty                                                                              |
+| [src/competition.js](src/competition.js)                              | Period boundaries, restarts, substitutions, shootout and winner                                                                               |
+| [src/spectator.js](src/spectator.js)                                  | Format and speed controls, tactical display, event log and final scorecard                                                                    |
+| [src/simulation.js](src/simulation.js)                                | Match state, fixed ticks, movement, possession, energy, clock, events and snapshots                                                           |
+| [src/environment.js](src/environment.js)                              | Cloud parallax or the Monumental, grass projection and scene texture lifetime                                                                 |
+| [src/kits.js](src/kits.js)                                            | Opening player, home kit colours and default stride length                                                                                    |
+| [src/roster.js](src/roster.js)                                        | Optional names, heads, body proportions, strides and animation files by team and shirt number                                                 |
+| [src/appearances.js](src/appearances.js)                              | Combines each profile with the uniform, loads images once per URL and checks frame widths                                                     |
+| [src/gait.js](src/gait.js)                                            | Pure stride, joint positions, idle breathing and contact timing                                                                               |
+| [src/dribble.js](src/dribble.js)                                      | Ball position, rebound height and roll from gait and distance                                                                                 |
+| [src/ball.js](src/ball.js)                                            | Football panel geometry, projected rotation, shading and ground shadow                                                                        |
+| [src/runnerSprites.js](src/runnerSprites.js)                          | Selects a full-player sprite by stride phase and aligns the boots with the pitch                                                              |
+| [src/spriteAnimations.js](src/spriteAnimations.js)                    | Adds loaded strips as Phaser sprite sheets and animations, and removes them on shutdown                                                       |
+| [src/player.js](src/player.js) and [src/portrait.js](src/portrait.js) | Projected body, kit, shadow, hair and expressions                                                                                             |
+| [src/luna.js](src/luna.js)                                            | Luna’s inked curls, headband, side and rear views and facial expressions                                                                      |
+| [src/sheet.js](src/sheet.js)                                          | Character references and frame inspection in [sheet.html](sheet.html)                                                                         |
+| [src/stadium.js](src/stadium.js)                                      | One-time drawing of stands, spectators, flags, floodlights and boards                                                                         |
+| [src/scroll.js](src/scroll.js)                                        | Browser-independent preview speed and distance calculation                                                                                    |
+| [src/hud.js](src/hud.js)                                              | DOM updates, accessible energy meter and numbered SVG markers (spread apart on the map only, so none overlap), ball and formation debug lines |
+| [src/match.js](src/match.js)                                          | Pitch size, preview ratings, seeded randomness, elapsed time and energy limits                                                                |
+| [src/metrics.js](src/metrics.js)                                      | Pure formatting of loading progress and frame diagnostics                                                                                     |
 
 On startup, `main.js` creates a match from the preview and selected kit.
 `drawFormation` replaces the SVG markers from that state. Player previews and AI matches
@@ -190,6 +190,20 @@ side-on run, pushing the ball with `pushedBall` from `sideRun.js`, then the
 [kick](public/players/river/francescoli/pass-stadium.webp) under a tilted sky and, on a
 completed pass, the [ball](public/scenes/aerial-ball.webp) flying toward the camera across
 the pass sky.
+Boca outfielders play the same pass with Riquelme's
+[kick](public/players/boca/riquelme/pass-stadium.webp), framed the other way round: the profile's
+`facesLeft` mirrors the run-up, the tilt and slide of the stands, the kick's positions and the
+ball's flight about the middle of the frame, while the drawings keep their own direction.
+Boca outfielders also share Riquelme's other drawn moves: the dribble
+[regate](public/players/boca/riquelme/dribble-beat.webp), the
+[slide](public/players/boca/riquelme/slide-stadium.webp), the
+[interception](public/players/boca/riquelme/intercept-stadium.webp), the
+[header](public/players/boca/riquelme/header-stadium.webp), the
+[shot](public/players/boca/riquelme/shot-stadium.webp) and the
+[celebration](public/players/boca/riquelme/celebrate-stadium.webp) with blue and gold paper.
+Each art entry carries `facesLeft` and its scene computes `heading = -1`, mirroring only positions
+(player, ball, shadows, streaks, the pan of the stand) through `screenX(x, heading)`. The drawing
+and the Monumental backdrop are never flipped. The keeper has none of this art.
 
 When a River outfielder scores, the `celebrate` clip plays test-animations' "Festejo de gol"
 instead of the drawn strip and the GOAL! lettering. `stadiumCelebration.js` plays the six
@@ -546,10 +560,10 @@ leaves the shot as a pending encounter with `shot: true`, so the match freezes b
 roll. The command menu puts the keeper's portrait against the shooter's and offers two
 saves, picked with a direction as on the NES:
 
-| Keys | Save | Effect |
-| --- | --- | --- |
-| ← or → | Catch | Normal keeper rating. Holds the ball, then the keeper distributes. A near tie spills it. |
-| ↑ | Punch | +15 save rating. Never holds: the ball lands loose 13 m out, away from the shooter's side. |
+| Keys   | Save  | Effect                                                                                     |
+| ------ | ----- | ------------------------------------------------------------------------------------------ |
+| ← or → | Catch | Normal keeper rating. Holds the ball, then the keeper distributes. A near tie spills it.   |
+| ↑      | Punch | +15 save rating. Never holds: the ball lands loose 13 m out, away from the shooter's side. |
 
 `answerShot` in [simulation.js](src/simulation.js) resolves the shot through
 `finishEncounter`, which passes the save to `resolveAction`. Control then returns as after
@@ -615,11 +629,11 @@ matches with Specials turned on still use the techniques below. Shoot costs
 12 energy and always follows the standard block and goalkeeper checks. Special
 shots and the keeper's special counter are deferred.
 
-| Move | Eligible player | Energy | Rating bonus |
-| --- | --- | ---: | ---: |
-| Ghost Step | Outfield ball carrier | 16 | +22 dribble |
-| Laser Thread | Outfield passer | 12 | +16 pass |
-| Iron Slide | First eligible outfield tackler facing Ghost Step | 10 | +11 tackle |
+| Move         | Eligible player                                   | Energy | Rating bonus |
+| ------------ | ------------------------------------------------- | -----: | -----------: |
+| Ghost Step   | Outfield ball carrier                             |     16 |  +22 dribble |
+| Laser Thread | Outfield passer                                   |     12 |     +16 pass |
+| Iron Slide   | First eligible outfield tackler facing Ghost Step |     10 |   +11 tackle |
 
 The menu and AI use `canUseTechnique` to check eligibility. `finishEncounter`
 validates the command again before spending energy or drawing randomness.
@@ -692,12 +706,12 @@ on shutdown. Cancelled commands never start a sequence. See the
 
 ## Where changes belong
 
-| Change | Implementation and verification |
-| --- | --- |
-| Adjust stadium parallax | Keep layer offsets in the scene. Check seams during acceleration and stopping. |
-| Change energy recovery | Compute recovery in the simulation. Test exhaustion and capacity in Vitest. Check that HUD text, fill and ARIA values agree in Playwright. |
-| Change tactical projection | Test the transform at the pitch corners and centre. Render twice and verify 22 markers remain. |
-| Change match timing | Replay identical commands and seed with different render schedules. Compare state and ordered events after the same number of ticks. |
+| Change                     | Implementation and verification                                                                                                            |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Adjust stadium parallax    | Keep layer offsets in the scene. Check seams during acceleration and stopping.                                                             |
+| Change energy recovery     | Compute recovery in the simulation. Test exhaustion and capacity in Vitest. Check that HUD text, fill and ARIA values agree in Playwright. |
+| Change tactical projection | Test the transform at the pitch corners and centre. Render twice and verify 22 markers remain.                                             |
+| Change match timing        | Replay identical commands and seed with different render schedules. Compare state and ordered events after the same number of ticks.       |
 
 Keep [unit tests](tests/match.test.js) independent of rendering and exercise browser
 integration in [game.spec.js](tests/game.spec.js). The [roadmap](PLAN.md#engineering-and-testing)
