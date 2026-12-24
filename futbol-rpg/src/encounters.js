@@ -1,7 +1,8 @@
 import { placeKickoff } from './competition.js';
+import { cornerChance, startCorner } from './corners.js';
 import { specials, canUseTechnique } from './techniques.js';
 import { passTargets, resolveAction } from './actions.js';
-import { inPenaltyArea, recoveringFromDribble } from './match.js';
+import { inPenaltyArea, random, recoveringFromDribble } from './match.js';
 /** @typedef {ReturnType<typeof import('./simulation.js').createMatch>} Match */
 /** `shot`: a rival shot waits for the user's keeper to choose Catch or Punch.
  * @typedef {{defenderIds: number[], manual: boolean, shot?: boolean}} Encounter */
@@ -77,6 +78,10 @@ export function finishEncounter(match, choice, targetId, save) {
   if (!match.encounter) return false;
   // A pending rival shot can only be resolved as that shot, never cancelled.
   if (match.encounter.shot && choice?.name !== 'Shoot') return false;
+  // A corner must be taken. Its receiver then heads the ball or, with null, brings it down.
+  const { corner } = match;
+  if (corner === 'kick' && choice?.name !== 'Pass') return false;
+  if (corner === 'control' && choice && choice.name !== 'Header') return false;
   if (choice) {
     const player = match.players[match.controlledId];
     if (
@@ -109,7 +114,11 @@ export function finishEncounter(match, choice, targetId, save) {
       save,
       player.energy < choice.cost ? tiredPassPenalty : 0,
     );
-    match.lastAction = header ? { ...resolved, header: true } : resolved;
+    match.lastAction = {
+      ...resolved,
+      ...(header && { header: true }),
+      ...(corner === 'kick' && { corner: true }),
+    };
     player.energy = Math.max(0, player.energy - choice.cost);
     if (match.cpu && match.lastAction.outcome === 'Goal') {
       placeKickoff(match, player.team === 'home' ? 'away' : 'home');
@@ -127,5 +136,36 @@ export function finishEncounter(match, choice, targetId, save) {
     }
   }
   match.encounter = null;
+  match.corner = null;
+  if (match.cpu && choice) followCorner(match, corner === 'kick');
   return true;
+}
+
+/** Debug tool: give a team a corner now, on the side of the pitch where the ball is.
+ * Unlike the other debug scenes this is a real one: it moves both teams and can end in a goal.
+ * @param {Match} match @param {'home'|'away'} side */
+export function forceCorner(match, side) {
+  if (!match.cpu || match.encounter || match.half === 'FT') return;
+  match.lastAction = null;
+  // A pending kickoff gives way to the corner.
+  match.kickoffPass = false;
+  startCorner(match, side, match.ball.y);
+  // The rival takes his own; the user's opens the receiver map.
+  if (side === 'home') checkEncounter(match, true);
+}
+
+/** Open the next step of a corner: his choice for a receiver in the area, or a new corner after
+ * a blocked shot. The user's steps stop play with their own menu; the CPU plays its own.
+ * @param {Match} match @param {boolean} crossed Whether this action was the corner kick. */
+function followCorner(match, crossed) {
+  const { lastAction: action, players } = match;
+  if (!action) return;
+  const { team, y } = players[action.actorId];
+  const side = team === 'home' ? 'home' : 'away';
+  const receiver = players[action.playerId];
+  if (crossed && action.outcome === 'Pass complete' && inPenaltyArea(receiver, side))
+    match.corner = 'control';
+  else if (action.outcome === 'Blocked' && random(match) < cornerChance)
+    startCorner(match, side, y);
+  if (match.corner && side === 'home') checkEncounter(match, true);
 }

@@ -121,8 +121,11 @@ export function createCinema(scene, kits) {
     stadiumShot: (id) => Boolean(kits[id].stadiumShot),
     // The header's jump borrows the first drawing of the interception.
     header: (id) => Boolean(kits[id].headerAnimation && kits[id].interceptAnimation),
-    intercept: (id) => Boolean(kits[id].interceptAnimation),
+    // It also covers a blocked shot for players without a drawn block, such as Boca's.
+    intercept: (id, action) =>
+      Boolean(kits[id].interceptAnimation) && (action === 'Pass' || !kits[id].animations.block),
     sideRun: (id) => Boolean(kits[id].sideRun),
+    corner: (id) => Boolean(kits[id].cornerAnimation),
   };
   return {
     get playing() {
@@ -149,7 +152,7 @@ export function createCinema(scene, kits) {
     /** Show a pending rival shot flying in before the keeper picks a save.
      * @param {ReturnType<typeof import('./simulation.js').createMatch>} match */
     playShot(match) {
-      start(playback(shotWindup(match.controlledId, match.players)), false);
+      start(playback(shotWindup(match.controlledId, match.players, art)), false);
     },
     /** @param {number} deltaMs */
     update(deltaMs) {

@@ -5,7 +5,6 @@ import { preview } from '../src/match.js';
 import { createMatch } from '../src/simulation.js';
 import { checkEncounter, commands, finishEncounter } from '../src/encounters.js';
 import { sequence } from '../src/director.js';
-import { roster } from '../src/roster.js';
 
 const kit = selectKit('?kit=river');
 const initial = { ...preview, player: kit.player, home: { ...preview.home, name: kit.team } };
@@ -15,8 +14,6 @@ test('equal numbers on opposing teams have independent portraits and uniforms', 
   const players = match.players.map((player) => appearance(kit, match, player));
   expect(players[0]).toMatchObject({
     player: { number: 1, name: 'Burgos' },
-    portrait: { src: '/players/river/burgos/head.png', turn: '/players/river/burgos/turn.png' },
-    river97: 'keeper',
   });
   expect(players[8]).toMatchObject({
     player: { number: 9, name: 'Francescoli' },
@@ -50,9 +47,7 @@ test('equal numbers on opposing teams have independent portraits and uniforms', 
   expect(players[11]).toMatchObject({
     team: 'BOC',
     player: { name: 'Córdoba' },
-    portrait: 'luna',
-    shirt: '#ffb428',
-    band: false,
+    goalKickAnimation: { src: '/players/boca/cordoba/goal-kick-stadium.webp' },
   });
   expect(players[12]).toMatchObject({
     team: 'BOC',
@@ -103,6 +98,9 @@ test('every River outfielder but the keeper shares the slide, beat, side run, in
       expect(appearance(kit, match, player).headerAnimation).toBeUndefined();
     } else {
       expect(sideRun?.src).toBe('/players/river/francescoli/run-side-stadium.webp');
+      expect(appearance(kit, match, player).cornerAnimation?.src).toBe(
+        '/players/river/francescoli/corner-stadium.webp',
+      );
       expect(appearance(kit, match, player).stadiumPass?.src).toBe(
         '/players/river/francescoli/pass-stadium.webp',
       );
@@ -154,6 +152,7 @@ test("every Boca outfielder shares Riquelme's drawn moves, facing left, but not 
     'interceptAnimation',
     'headerAnimation',
     'stadiumShot',
+    'cornerAnimation',
   ]);
   for (const player of match.players.filter((p) => p.team === 'away')) {
     const art = appearance(kit, match, player);
@@ -163,8 +162,28 @@ test("every Boca outfielder shares Riquelme's drawn moves, facing left, but not 
     } else {
       for (const name of names) expect(art[name]?.facesLeft).toBe(true);
       expect(art.stadiumShot?.src).toBe('/players/boca/riquelme/shot-stadium.webp');
+      expect(art.cornerAnimation?.src).toBe('/players/boca/riquelme/corner-stadium.webp');
       expect(art.celebration?.confetti).toEqual(['#0849bd', '#ffcf14']);
     }
+  }
+});
+
+test('each keeper has all his own drawings and nobody else has any', () => {
+  const match = createMatch(initial);
+  const names = /** @type {const} */ ([
+    ['readyAnimation', 'ready'],
+    ['punchAnimation', 'punch'],
+    ['catchAnimation', 'catch'],
+    ['goalKickAnimation', 'goal-kick'],
+    ['concededAnimation', 'conceded'],
+  ]);
+  for (const player of match.players) {
+    const design = appearance(kit, match, player);
+    const folder = design.team === 'RIV' ? 'river/burgos' : 'boca/cordoba';
+    for (const [name, file] of names)
+      expect(design[name]?.src).toBe(
+        player.role === 'keeper' ? `/players/${folder}/${file}-stadium.webp` : undefined,
+      );
   }
 });
 
@@ -172,14 +191,19 @@ test('River and Boca share field sprites and Francescoli keeps his own shot', ()
   const river = createMatch(initial);
   const gallardo = appearance(kit, river, river.players[9]);
   const francescoli = appearance(kit, river, river.players[8]);
-  const palermo = appearance(kit, river, river.players[19]);
+  const riquelme = appearance(kit, river, river.players[20]);
   expect(gallardo.runner?.front).toBe('/players/river/francescoli/run-front-v2.webp');
   expect(gallardo.runAnimation).toBeUndefined();
   expect(gallardo.stadiumShot?.src).toBe('/players/river/francescoli/shot-stadium.webp');
   expect(gallardo.animations.shoot?.src).toBe('/players/river/gallardo/shoot-v2.webp');
   expect(francescoli.animations.shoot?.src).toBe('/players/river/francescoli/shoot-v2.webp');
-  expect(palermo.runner?.front).toBe('/players/boca/palermo/run-front.webp');
-  expect(palermo.animations.shoot?.src).toBe('/players/boca/palermo/shoot.webp');
+  expect(riquelme.runner?.front).toBe('/players/boca/riquelme/run-front.webp');
+  expect(riquelme.animations.shoot?.src).toBe('/players/boca/riquelme/shoot.webp');
+  // Palermo keeps his own face, but nobody moves with his drawings.
+  for (const player of river.players) {
+    const art = { ...appearance(kit, river, player), portrait: undefined };
+    expect(JSON.stringify(art)).not.toContain('/palermo/');
+  }
 
   const bayKit = selectKit('');
   const bay = createMatch({ ...preview, player: bayKit.player });
@@ -189,7 +213,7 @@ test('River and Boca share field sprites and Francescoli keeps his own shot', ()
   ]) {
     for (const player of match.players) {
       const design = appearance(uniform, match, player);
-      const shared = { RIV: gallardo, BOC: palermo };
+      const shared = { RIV: gallardo, BOC: riquelme };
       const teamSprites =
         player.role !== 'keeper' && (design.team === 'RIV' || design.team === 'BOC')
           ? shared[design.team]
@@ -199,13 +223,8 @@ test('River and Boca share field sprites and Francescoli keeps his own shot', ()
       expect(design.runAnimation).toEqual(
         design.team === 'RIV' ? teamSprites?.runAnimation : undefined,
       );
-      expect(design.stadiumShot).toEqual(
-        design.team === 'RIV' ? teamSprites?.stadiumShot : undefined,
-      );
-      // Keepers keep only their own strips, such as Burgos's catch and punch.
-      const own = roster[design.team]?.[player.number]?.animations;
-      const expectedAnimations =
-        teamSprites?.animations ?? (player.role === 'keeper' && own ? own : {});
+      expect(design.stadiumShot).toEqual(teamSprites?.stadiumShot);
+      const expectedAnimations = teamSprites?.animations ?? {};
       expect(design.animations).toEqual(
         design.team === 'RIV' && player.number === 9
           ? { ...expectedAnimations, shoot: francescoli.animations.shoot }

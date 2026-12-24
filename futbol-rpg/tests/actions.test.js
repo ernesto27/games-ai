@@ -121,7 +121,8 @@ test('pass resolves only defenders on the segment in travel order', () => {
 
 test.each([
   [1, 'Saved', [17, 11], 11, false],
-  [1600, 'Blocked', [17], 17, false],
+  // This block goes out for a corner, so the #10 has the ball at the flag.
+  [1600, 'Blocked', [17], 9, false],
   [8, 'Goal', [17, 11], 20, true],
   // A rebound goes at once to the nearest player other than the one who deflected it.
   [1300, 'Loose ball', [17], 20, false],
@@ -309,13 +310,13 @@ test('a caught CPU shot pauses on the save tick until the keeper picks a teammat
   run(1000);
   expect(match).toEqual(paused);
   expect(finishEncounter(match, pass, 2)).toBe(true);
-  expect(match.lastAction).toMatchObject({ delivery: 'Throw', outcome: 'Pass complete' });
+  expect(match.lastAction).toMatchObject({ delivery: 'Kick', outcome: 'Pass complete' });
   expect(match.controlledId).toBe(2);
-  // 6 for the save, then 4 for the throw.
+  // 6 for the save, then 4 for the kick.
   expect(match.players[0].energy).toBe(90);
 });
 
-test.each([25, 25.01])('keeper chooses delivery using unrounded distance at %i m', (metres) => {
+test.each([5, 25, 60])('a keeper always kicks the ball back into play, at %i m', (metres) => {
   const match = createMatch(preview);
   const keeper = match.players[0];
   match.ball = { ownerId: null, x: keeper.x, y: keeper.y };
@@ -323,7 +324,7 @@ test.each([25, 25.01])('keeper chooses delivery using unrounded distance at %i m
   expect(match.encounter).not.toBeNull();
   Object.assign(match.players[2], { x: keeper.x + metres, y: keeper.y });
   expect(finishEncounter(match, pass, 2)).toBe(true);
-  expect(match.lastAction?.delivery).toBe(metres === 25 ? 'Throw' : 'Kick');
+  expect(match.lastAction?.delivery).toBe('Kick');
 });
 
 test('a home goal resets the formation and gives the visitors a centre kickoff', () => {

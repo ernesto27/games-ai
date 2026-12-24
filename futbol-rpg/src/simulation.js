@@ -3,7 +3,14 @@ import { playerName, skillsFor } from './players.js';
 import { createAI, planPlay, clockScale, positionTeams } from './ai.js';
 import { advanceStop, afterPlay, placeKickoff } from './competition.js';
 import { checkEncounter, commands, contactMetres, finishEncounter } from './encounters.js';
-import { energyLevel, pitch, random, recoveringFromDribble, ticksPerSecond } from './match.js';
+import {
+  energyLevel,
+  inPenaltyArea,
+  pitch,
+  random,
+  recoveringFromDribble,
+  ticksPerSecond,
+} from './match.js';
 import { kickoffNumber, lineUp } from './formations.js';
 
 export { ticksPerSecond };
@@ -97,6 +104,8 @@ export function createMatch(initial, seed = 1, difficulty, knockout = false) {
     touchStartTick: null,
     /** @type {import('./encounters.js').Encounter | null} */
     encounter: null,
+    /** @type {import('./corners.js').CornerStage | null} Practice play only. */
+    corner: null,
     /** @type {import('./actions.js').ActionResult | null} */
     lastAction: null,
     /** @type {Set<number>} */
@@ -125,9 +134,7 @@ export function answerShot(match, save) {
   if (!finishEncounter(match, shoot, undefined, save)) return false;
   // A goal has already placed the home kickoff.
   if (match.lastAction?.outcome === 'Goal') return true;
-  const owner = match.ball.ownerId === null ? null : match.players[match.ball.ownerId];
-  if (owner?.team !== 'away') returnControl(match, cpu);
-  if (owner?.team === 'home' && owner.role === 'keeper') checkEncounter(match, true);
+  settlePossession(match, cpu);
   return true;
 }
 
@@ -409,6 +416,12 @@ function cpuStep(match, cpu, input, events) {
   }
   // Stop the frame on the kickoff pass so its cinematic plays before anyone moves.
   if (match.kickoffPass && takeKickoff(match)) return 'kickoff';
+  if (match.corner) {
+    cpuCorner(match);
+    settlePossession(match, cpu);
+    // Stop the frame so each step of the corner plays its cinematic.
+    return 'kickoff';
+  }
   ++match.tick;
   match.touchStartTick = null;
   const previous = match.lastAction;
@@ -425,9 +438,31 @@ function cpuStep(match, cpu, input, events) {
   }
   separate(match);
   updateBall(match, events);
+  settlePossession(match, cpu);
+}
+
+/** After a rival action: control returns if he lost the ball, and the user's keeper stops play
+ * to distribute it.
+ * @param {Match} match @param {NonNullable<Match['cpu']>} cpu */
+function settlePossession(match, cpu) {
+  // A corner or a kickoff for either team is already set up.
+  if (match.encounter || match.kickoffPass) return;
   const owner = match.ball.ownerId === null ? null : match.players[match.ball.ownerId];
   if (owner?.team !== 'away') returnControl(match, cpu);
   if (owner?.team === 'home' && owner.role === 'keeper') checkEncounter(match, true);
+}
+
+/** The rival's corner: a cross to any teammate in the area, who always heads it if he can.
+ * @param {Match} match */
+function cpuCorner(match) {
+  const pass = commands.find((command) => command.name === 'Pass');
+  const header = commands.find((command) => command.name === 'Header');
+  if (!pass || !header) throw new Error('Missing corner commands');
+  checkEncounter(match, true);
+  if (match.corner === 'kick') {
+    const targets = passTargets(match).filter((p) => inPenaltyArea(p, 'away'));
+    finishEncounter(match, pass, targets[Math.floor(random(match) * targets.length)].id);
+  } else if (!finishEncounter(match, header)) finishEncounter(match, null);
 }
 
 /** @param {Match} match @param {Vector} input @param {MatchEvent[]} events */

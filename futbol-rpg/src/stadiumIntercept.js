@@ -12,8 +12,8 @@ const contactMs = (15 * 1000) / 60;
 const stretchX = 347;
 const stretchY = 682;
 // test-animations' stadium only spans its 800 px frame on the right. Moved this far left it
-// also fills the game's 1280 px frame, at its own size.
-const standShift = 190;
+// also fills the game's 1280 px frame, at its own size, through the pan either way.
+const standShift = 240;
 
 /** @type {HTMLCanvasElement|undefined} */
 let corners;

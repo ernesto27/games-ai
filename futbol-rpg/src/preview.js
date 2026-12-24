@@ -7,6 +7,7 @@ import { drawPossessionArt, runFrameRate, runnerHeight } from './runnerSprites.j
 import { element } from './hud.js';
 import { addStripAnimation, removeStripAnimations } from './spriteAnimations.js';
 import { createSideRun } from './sideRun.js';
+import { drawKeeper } from './stadiumGoalKick.js';
 
 /** @typedef {import('./appearances.js').Appearance} Kit */
 /** @typedef {ReturnType<typeof import('./simulation.js').createMatch>} Match */
@@ -100,6 +101,18 @@ function createPlayer(scene, kits, match) {
       return;
     }
     stopRun();
+    if (kit.goalKickAnimation) {
+      // The keeper waits with the ball in his gloves, as at the start of his goal kick.
+      ctx.save();
+      ctx.translate(ctx.canvas.width / 2, standingGroundY);
+      ctx.fillStyle = 'rgba(11,33,41,0.4)';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 104, 15, 0, 0, 2 * Math.PI);
+      ctx.fill();
+      drawKeeper(ctx, kit.goalKickAnimation.src, 0, runnerHeight(0) * sharedRunnerScale(0));
+      ctx.restore();
+      return;
+    }
     const pose = gait(phase, speed, breathe ? idleSeconds : 0);
     const usesSharedRunner = kit.runner && (kit.team === 'RIV' || kit.team === 'BOC');
     const scale = usesSharedRunner ? sharedRunnerScale(pose.swing) : playerScale * 0.84;

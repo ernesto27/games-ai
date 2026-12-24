@@ -35,7 +35,7 @@ export function passMap(match, dialog, signal, confirm) {
       `#${target.number} · ${menu ? target.name : target.role} · ${metres} m`,
       menu?.avatar,
     );
-    send.textContent = `${passDelivery(carrier, target)} to #${target.number}`;
+    send.textContent = `${passDelivery(carrier)} to #${target.number}`;
     send.focus({ preventScroll: true });
   }
 
@@ -102,6 +102,9 @@ export function passMap(match, dialog, signal, confirm) {
       aim = { choice, targets, button, index: 0 };
       options.hidden = true;
       picker.hidden = false;
+      const corner = match.corner === 'kick';
+      element('pass-heading').textContent = corner ? 'Corner · Choose receiver' : 'Choose receiver';
+      element('pass-back').hidden = corner;
       dialog.setAttribute('aria-labelledby', 'pass-heading');
       dialog.setAttribute('aria-describedby', 'pass-tip');
       const name = 'title' in choice ? choice.title : choice.name;

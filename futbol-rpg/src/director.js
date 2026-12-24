@@ -3,7 +3,7 @@ import { distance } from './actions.js';
 // A goal celebration lingers so the moment can sink in. Space still skips it.
 export const celebrateMs = 3000;
 
-/** @typedef {'closeup'|'counter'|'slide'|'duel'|'beat'|'runUp'|'carry'|'strike'|'flight'|'receive'|'goalmouth'|'keeperCloseup'|'leap'|'clearance'|'celebrate'} SceneName */
+/** @typedef {'closeup'|'counter'|'slide'|'duel'|'beat'|'runUp'|'carry'|'strike'|'flight'|'receive'|'ready'|'punchDive'|'punch'|'catchDive'|'catch'|'conceded'|'goalKick'|'corner'|'celebrate'} SceneName */
 /** @typedef {{scene:SceneName, durationMs:number, playerId:number, number:number}} Clip */
 /** @typedef {ReturnType<typeof import('./simulation.js').createMatch>} Match */
 
@@ -23,9 +23,28 @@ export const stadiumSlideMs = 2700;
 // A River interception from test-animations' "Interceptar pase": the close-up of the jump,
 // cut on its 34th frame at 60 fps, then 600 ms of the low-angle stretch to the ball.
 export const stadiumInterceptMs = 1167;
+// The keeper bracing for a shot, from test-animations' "Previa de la atajada" at its own pace:
+// 500 ms with his gloves together, then a second with his arms open.
+export const stadiumReadyMs = 1500;
+// The keeper's punch, from test-animations' "Volada y despeje de puño" at its own pace: the dive,
+// then the climb, the punch and the ball in the sky.
+export const stadiumPunchDiveMs = 1200;
+export const stadiumPunchMs = 1530;
+// His catch, from "Volada y atajada a dos manos": the dive, then the stretch and the held ball.
+export const stadiumCatchDiveMs = 1250;
+export const stadiumCatchMs = 1850;
+// His goal kick, from "Saque de arquero" at its own pace: the drop, the volley and the ball
+// crossing the sky.
+export const stadiumGoalKickMs = 1700;
+// A goal he lets in, from "Gol recibido" without its short dive: the ball past his glove and
+// then into the net, seen from behind.
+export const stadiumConcededMs = 2350;
+// A corner kick from test-animations' "Tiro de esquina" at its own pace: the kick beside the
+// flag and the cross against the sky.
+export const stadiumCornerMs = 970;
 
 /** Which participants have drawn art that changes a dribble's scenes.
- * @typedef {{slide?:(id:number) => boolean, beat?:(id:number) => boolean, stadiumPass?:(id:number) => boolean, stadiumShot?:(id:number) => boolean, header?:(id:number) => boolean, intercept?:(id:number) => boolean, sideRun?:(id:number) => boolean}} DrawnArt */
+ * @typedef {{slide?:(id:number) => boolean, beat?:(id:number) => boolean, stadiumPass?:(id:number) => boolean, stadiumShot?:(id:number) => boolean, header?:(id:number) => boolean, intercept?:(id:number, action:import('./actions.js').Action) => boolean, sideRun?:(id:number) => boolean, corner?:(id:number) => boolean}} DrawnArt */
 
 /** Copy only display data. Playback has no reference to the mutable match.
  * @param {import('./actions.js').ActionResult} result @param {Match['players']} players
@@ -39,6 +58,7 @@ export function sequence(result, players, art = {}) {
       : undefined;
   /** @type {Clip[]} */
   const clips = [];
+  let interception = false;
   /** @param {SceneName} scene @param {number} durationMs @param {number} [id] */
   function add(scene, durationMs, id = result.actorId) {
     clips.push({
@@ -58,6 +78,10 @@ export function sequence(result, players, art = {}) {
     !result.technique &&
     !result.delivery &&
     Boolean(art.stadiumPass?.(result.actorId));
+  const keeps = (/** @type {number} */ id) => players[id].role === 'keeper';
+  // A keeper plays any ball with his goal kick, to a teammate or at goal.
+  const goalKick = !answered && action !== 'Dribble' && keeps(result.actorId);
+  const corner = Boolean(result.corner) && Boolean(art.corner?.(result.actorId));
   // A drawn header replaces the strike of a shot the user chose to head.
   const header =
     action === 'Shoot' &&
@@ -80,61 +104,84 @@ export function sequence(result, players, art = {}) {
     // A drawn winner shows his own move past the defenders instead of the side-on duels.
     const beat =
       outcome === 'Beat tackle' && !result.technique && Boolean(art.beat?.(result.actorId));
+    // A keeper dives at the dribbler's feet: he holds the ball, knocks it
+    // loose or is left behind.
+    const keeperLast = last !== undefined && keeps(last);
     for (const id of faced) {
       if (result.counter?.playerId === id) add('counter', 620, id);
-      if (!beat && !slide) add('duel', 1460, id);
+      if (beat || slide) continue;
+      if (id !== last || !keeperLast) add('duel', 1460, id);
+      else {
+        add('catchDive', stadiumCatchDiveMs / durationScale, id);
+        if (outcome === 'Tackled') add('catch', stadiumCatchMs / durationScale, id);
+        if (outcome === 'Loose ball') add('punch', stadiumPunchMs / durationScale, id);
+      }
     }
     if (beat) add('beat', 800);
     // A drawn move, or a drawn slide that wins the ball, ends where play resumes. Other
     // dribbles close on the winner's run.
-    else if (!(slide && outcome === 'Tackled') && outcome !== 'Loose ball')
+    else if (!((slide || keeperLast) && outcome === 'Tackled') && outcome !== 'Loose ball')
       add('carry', faced.length ? 620 : 1100, playerId);
   } else if (!answered) {
-    if (stadium) add('runUp', runUpMs);
-    add(
-      'strike',
-      stadium
-        ? stadiumKickMs
-        : header
-          ? stadiumHeaderMs
-          : stadiumShot
-            ? stadiumShotMs
-            : pass
-              ? 760
-              : action === 'Shoot'
-                ? shotStrikeMs
-                : 650,
-    );
-    // Play the sky shot at half speed while keeping the strike and first touch snappy.
-    add(
-      'flight',
-      pass
-        ? 2 * (420 + Math.min(440, Math.round(pass.metres * 9)))
-        : action === 'Shoot'
-          ? 550
-          : 440,
-    );
+    // A corner is kicked from where the ball rests.
+    if (stadium && !result.corner) add('runUp', runUpMs);
+    // The goal kick includes the ball's flight, so it replaces both scenes.
+    if (goalKick) add('goalKick', stadiumGoalKickMs);
+    // So does a drawn corner.
+    else if (corner) add('corner', stadiumCornerMs);
+    else {
+      add(
+        'strike',
+        stadium
+          ? stadiumKickMs
+          : header
+            ? stadiumHeaderMs
+            : stadiumShot
+              ? stadiumShotMs
+              : pass
+                ? 760
+                : action === 'Shoot'
+                  ? shotStrikeMs
+                  : 650,
+      );
+      // Play the sky shot at half speed while keeping the strike and first touch snappy.
+      add(
+        'flight',
+        pass
+          ? 2 * (420 + Math.min(440, Math.round(pass.metres * 9)))
+          : action === 'Shoot'
+            ? 550
+            : 440,
+      );
+    }
   }
   if (action !== 'Dribble') {
-    const keeper = action === 'Shoot' && players[faced[faced.length - 1]]?.role === 'keeper';
-    if (keeper) {
-      const keeperId = faced[faced.length - 1];
-      // As in the CT2 reference: the keeper's face, the leap against the sky, then the outcome.
-      add('keeperCloseup', 800, keeperId);
-      add('leap', 900, keeperId);
-      if (outcome === 'Punched') add('clearance', 1000, keeperId);
-      else add('goalmouth', outcome === 'Goal' ? 900 : 700, keeperId);
+    const keeperId = action === 'Shoot' ? faced.at(-1) : undefined;
+    if (keeperId !== undefined && keeps(keeperId)) {
+      // The user's keeper already braced before the save menu. The dive never gives away how
+      // it ends: he holds the ball, knocks it away or lets it in.
+      if (!answered) add('ready', stadiumReadyMs, keeperId);
+      if (result.save === 'Punch') add('punchDive', stadiumPunchDiveMs, keeperId);
+      else add('catchDive', stadiumCatchDiveMs, keeperId);
+      if (outcome === 'Saved') add('catch', stadiumCatchMs, keeperId);
+      else if (outcome === 'Goal') add('conceded', stadiumConcededMs, keeperId);
+      else if (outcome !== 'Wide') add('punch', stadiumPunchMs, keeperId);
     } else if (!(outcome === 'Pass complete' && (stadium || art.sideRun?.(playerId)))) {
       // A completed pass to a receiver who runs on in the side-on view, such as a River
       // outfielder, cuts from the ball's flight straight to live play: after a stadium pass,
       // a keeper's throw or kick, or a special pass. Other passes show the first touch, and a
-      // drawn interception plays at its own pace.
-      const drawnInterception = outcome === 'Intercepted' && Boolean(art.intercept?.(playerId));
-      add(
-        'receive',
-        drawnInterception ? stadiumInterceptMs : outcome === 'Pass complete' ? 560 : 920,
-        playerId,
-      );
+      // drawn interception plays at its own pace, whether he keeps the ball or it spills loose.
+      interception = outcome !== 'Pass complete' && Boolean(art.intercept?.(playerId, action));
+      // A keeper holds the pass he cuts out, or punches it loose.
+      if (outcome !== 'Pass complete' && keeps(playerId)) {
+        if (outcome === 'Intercepted') add('catch', stadiumCatchMs, playerId);
+        else add('punch', stadiumPunchMs, playerId);
+      } else
+        add(
+          'receive',
+          interception ? stadiumInterceptMs : outcome === 'Pass complete' ? 560 : 920,
+          playerId,
+        );
     }
     if (outcome === 'Goal') add('celebrate', celebrateMs);
   }
@@ -148,6 +195,7 @@ export function sequence(result, players, art = {}) {
     pass,
     stadium,
     stadiumShot,
+    interception,
     header,
     delivery: result.delivery,
     technique: result.technique,
@@ -156,28 +204,35 @@ export function sequence(result, players, art = {}) {
   };
 }
 
-/** A rival shot up to the moment the user's keeper must react: the strike and the ball
- * hanging in the air as long as a short pass. No roll has been made,
- * so the script carries no outcome the scenes could show.
- * @param {number} shooterId @param {Match['players']} players */
-export function shotWindup(shooterId, players) {
-  /** @param {SceneName} scene @param {number} durationMs */
-  const clip = (scene, durationMs) => ({
+/** A rival shot up to the moment the user's keeper must react: the strike, the ball hanging
+ * in the air as long as a short pass and the keeper bracing for it. No roll
+ * has been made, so the script carries no outcome the scenes could show.
+ * @param {number} shooterId @param {Match['players']} players
+ * @param {DrawnArt} [art] */
+export function shotWindup(shooterId, players, art = {}) {
+  const stadiumShot = Boolean(art.stadiumShot?.(shooterId));
+  const { team } = players[shooterId];
+  const keeper = players.find((p) => p.team !== team && p.role === 'keeper');
+  /** @param {SceneName} scene @param {number} durationMs @param {number} [id] */
+  const clip = (scene, durationMs, id = shooterId) => ({
     scene,
     durationMs,
-    playerId: shooterId,
-    number: players[shooterId].number,
+    playerId: id,
+    number: players[id].number,
   });
+  const clips = [clip('strike', stadiumShot ? stadiumShotMs : shotStrikeMs), clip('flight', 1100)];
+  if (keeper) clips.push(clip('ready', stadiumReadyMs, keeper.id));
   return {
     actorId: shooterId,
     action: /** @type {const} */ ('Shoot'),
     outcome: undefined,
     critical: false,
-    clips: [clip('strike', shotStrikeMs), clip('flight', 1100)],
+    clips,
     durationScale: 1,
     pass: undefined,
     stadium: false,
-    stadiumShot: false,
+    stadiumShot,
+    interception: false,
     header: false,
     delivery: undefined,
     technique: undefined,
@@ -201,6 +256,7 @@ export function playback(script) {
         pass: script.pass,
         stadium: script.stadium,
         stadiumShot: script.stadiumShot,
+        interception: script.interception,
         header: script.header,
         action: script.action,
         outcome: script.outcome,

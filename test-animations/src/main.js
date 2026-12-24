@@ -1,13 +1,29 @@
 import Phaser from 'phaser';
 import { actualizarConduccion, crearCesped } from './conduccion.js';
 import { duracionesPase } from './paseEstadio.js';
+import { actualizarEsquina, duracionesEsquina } from './esquina.js';
 import { actualizarDisparo, duracionesDisparo } from './disparoEstadio.js';
 import { actualizarBarrida, cuadrosBarrida } from './barridaEstadio.js';
 import { actualizarIntercepcion, duracionesIntercepcion } from './intercepcion.js';
 import { actualizarFestejo, duracionesFestejo } from './festejo.js';
 import { actualizarCabezazo, duracionesCabezazo } from './cabezazo.js';
+import { actualizarPrevia } from './previaArquero.js';
+import { actualizarPuno, duracionesPuno } from './puno.js';
+import { actualizarCatch, duracionesCatch } from './catch.js';
+import { actualizarSaque, duracionesSaque } from './saque.js';
+import { actualizarGol } from './gol.js';
 
 const ESTADIO = { fondo: 'assets/estadio_monumental.webp', alto: 600, escala: 1 };
+const ESQUINA = {
+  nombre: 'Tiro de esquina',
+  frameWidth: 512,
+  frameHeight: 512,
+  fps: 10,
+  loop: true,
+  escenario: ESTADIO,
+  duracionCuadro: duracionesEsquina,
+  actualizarEscenario: actualizarEsquina,
+};
 const CONDUCCION = {
   nombre: 'Conducción en estadio',
   frameWidth: 432,
@@ -104,6 +120,68 @@ const FESTEJO = {
   actualizarEscenario: actualizarFestejo,
 };
 
+function animacionesArquero(carpeta, id) {
+  return {
+    previa: {
+      nombre: 'Previa de la atajada',
+      archivo: `assets/${carpeta}/${id}_previa_1h20m37.webp`,
+      frameWidth: 1120,
+      frameHeight: 896,
+      fps: 2,
+      duracionCuadro: [500, 1000],
+      loop: true,
+      escenario: ESTADIO,
+      actualizarEscenario: actualizarPrevia,
+    },
+    puno: {
+      nombre: 'Volada y despeje de puño',
+      archivo: `assets/${carpeta}/${id}_puno_1h20m42.webp`,
+      frameWidth: 724,
+      frameHeight: 724,
+      fps: 2,
+      duracionCuadro: duracionesPuno,
+      loop: true,
+      escenario: ESTADIO,
+      actualizarEscenario: actualizarPuno,
+    },
+    catch: {
+      nombre: 'Volada y atajada a dos manos',
+      archivo: `assets/${carpeta}/${id}_catch_1h25m07.webp`,
+      frameWidth: 887,
+      frameHeight: 887,
+      impulso: 'puno',
+      fps: 2,
+      duracionCuadro: duracionesCatch,
+      loop: true,
+      escenario: ESTADIO,
+      actualizarEscenario: actualizarCatch,
+    },
+    saque: {
+      nombre: 'Saque de arquero',
+      archivo: `assets/${carpeta}/${id}_saque_1h25m11.webp`,
+      frameWidth: 418,
+      frameHeight: 634,
+      fps: 10,
+      duracionCuadro: duracionesSaque,
+      loop: true,
+      escenario: ESTADIO,
+      actualizarEscenario: actualizarSaque,
+    },
+    gol: {
+      nombre: 'Gol recibido',
+      archivo: `assets/${carpeta}/${id}_gol_38m59.webp`,
+      frameWidth: 1774,
+      frameHeight: 887,
+      impulso: 'puno',
+      fps: 2,
+      duracionCuadro: [420, 2350],
+      loop: true,
+      escenario: ESTADIO,
+      actualizarEscenario: actualizarGol,
+    },
+  };
+}
+
 // ─── Jugadores y sus animaciones ──────────────────────────────────────────
 // Los selectores de la página se llenan solos a partir de este objeto.
 // Para agregar un jugador o una animación, solo sumá una entrada acá.
@@ -129,6 +207,12 @@ const JUGADORES = {
       regate: {
         ...REGATE,
         archivo: 'assets/boca/riquelme/regate-2000.webp',
+      },
+      esquina: {
+        ...ESQUINA,
+        archivo: 'assets/boca/riquelme/esquina-2000.webp',
+        apoyoX: [257, 256, 253, 254, 275, 271],
+        alturaSprite: 448,
       },
       disparoEstadio: {
         ...DISPARO,
@@ -167,6 +251,12 @@ const JUGADORES = {
   francescoli: {
     nombre: 'Francescoli (9)',
     animaciones: {
+      esquina: {
+        ...ESQUINA,
+        archivo: 'assets/francescoli/francescoli_tiro_esquina_42m49.webp',
+        apoyoX: [252, 255, 258, 258, 235, 239],
+        alturaSprite: 457,
+      },
       cabezazo: {
         ...CABEZAZO,
         archivo: 'assets/francescoli/francescoli_cabezazo_1h12m04.webp',
@@ -287,6 +377,14 @@ const JUGADORES = {
       },
     },
   },
+  burgos: {
+    nombre: 'Burgos',
+    animaciones: animacionesArquero('burgos', 'burgos'),
+  },
+  cordoba: {
+    nombre: 'Óscar Córdoba',
+    animaciones: animacionesArquero('boca/cordoba', 'cordoba'),
+  },
 };
 
 // Vite enumera los archivos sin descargarlos. La precarga y los selectores
@@ -363,8 +461,8 @@ class AnimScene extends Phaser.Scene {
     this.sombraPelota = this.add.ellipse(0, 0, 70, 18, 0x172917, 0.25).setVisible(false);
 
     // Jugador anclado en los pies (0.5, 1)
-    this.jugador = this.add.sprite(0, 0, '__WHITE').setOrigin(0.5, 1);
-    this.pelota = this.add.image(0, 0, 'pelota').setVisible(false);
+    this.jugador = this.add.sprite(0, 0, '__WHITE').setOrigin(0.5, 1).setDepth(1);
+    this.pelota = this.add.image(0, 0, 'pelota').setVisible(false).setDepth(2);
 
     // El plano sigue la pelota una vez colocada en el cuadro del contacto.
     const sync = (anim, frame) => {
@@ -411,6 +509,7 @@ class AnimScene extends Phaser.Scene {
     if (this.scale.height !== alto) this.scale.setGameSize(ANCHO_PROBADOR, alto);
 
     this.fondo.setVisible(Boolean(escenario));
+    this.cesped.setDepth(0);
     this.jugador.setFlipX(espejo);
     if (escenario) {
       this.encuadrarConduccion();
@@ -530,6 +629,9 @@ for (const [j, jug] of Object.entries(JUGADORES)) {
   selJugador.add(new Option(jug.nombre, j));
 }
 
+const [jugadorInicial, tipoInicial] = location.hash.slice(1).split('/');
+if (Object.hasOwn(JUGADORES, jugadorInicial)) selJugador.value = jugadorInicial;
+
 const game = selJugador.length ? new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',
@@ -559,6 +661,7 @@ const actualizar = () =>
 
 if (game) {
   llenarTipos();
+  if (Object.hasOwn(JUGADORES[selJugador.value].animaciones, tipoInicial)) selTipo.value = tipoInicial;
   btnTodas.addEventListener('click', () => {
     activarRecorrido(!recorrido);
     if (recorrido) actualizar();

@@ -276,7 +276,12 @@ export function liveHud(match) {
         const actor = match.players[recoveryId ?? action.playerId];
         const team = actor.team === 'home' ? match.home : match.away;
         const moves = [action.technique, action.counter?.title].filter(Boolean).join(' vs ');
-        outcome.textContent = `${moves ? moves + ' · ' : ''}${action.critical ? 'Critical · ' : ''}${recoveryId !== null ? 'Recovered' : action.outcome} · ${team.name} #${actor.number}`;
+        const taker = match.players[match.controlledId];
+        const side = taker.team === 'home' ? match.home : match.away;
+        outcome.textContent =
+          match.corner === 'kick'
+            ? `Corner · ${side.name} #${taker.number}`
+            : `${moves ? moves + ' · ' : ''}${action.critical ? 'Critical · ' : ''}${recoveryId !== null ? 'Recovered' : action.outcome} · ${team.name} #${actor.number}`;
         restart.hidden =
           action.outcome !== 'Goal' &&
           action.outcome !== 'Pass complete' &&

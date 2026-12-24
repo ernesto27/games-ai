@@ -1,4 +1,4 @@
-/** @typedef {'idle'|'run'|'dribble'|'pass'|'shoot'|'receive'|'tackle'|'block'|'save'|'punch'|'celebrate'} Motion */
+/** @typedef {'idle'|'run'|'dribble'|'pass'|'shoot'|'receive'|'tackle'|'block'|'celebrate'} Motion */
 /** @typedef {{src:string, frames:number, frameStarts?:number[], view?:'side'}} Strip */
 /** @typedef {{shoulders:number,torso:number,muscle:number}} Body */
 /** Sheets for one running style. `strideMetres` is the distance one drawn cycle covers;
@@ -50,7 +50,27 @@
 /** A header from test-animations' "Cabezazo": a 2 × 2 grid of drawings, the stadium behind the
  * heading player and an aerial ball in square cells. The jump borrows the interception's first drawing.
  * @template T @typedef {{src:T, stadium:T, ball:T, ballSize:number, ballCells:number, facesLeft?:boolean}} HeaderAnimation */
-/** @typedef {{runner?:RunnerSheets<string>,body?:Body,concept?:{name:string,src:string,teamLabel?:string}, captain?:boolean, river97?:'short'|'long'|'keeper', menu?:{avatar:string,portrait:string}, portrait?:'luna'|'rivera'|{src:string,turn?:string}, strideMetres?:number, animations?:Partial<Record<Motion,Strip>>, possessionArt?:string, runAnimation?:RunAnimation<string>, shotAnimation?:ShotAnimation<string>, receiveAnimation?:ReceiveAnimation<string>, slideAnimation?:SlideAnimation<string>, beatAnimation?:BeatAnimation<string>, sideRun?:SideRun<string>, stadiumPass?:StadiumPass<string>, stadiumShot?:StadiumShot<string>, interceptAnimation?:InterceptAnimation<string>, headerAnimation?:HeaderAnimation<string>, celebration?:Celebration<string>}} Profile */
+/** A keeper bracing for a shot, from test-animations' "Previa de la atajada": two drawings side
+ * by side, gloves together and arms open, and the stadium behind his net.
+ * @template T @typedef {{src:T, stadium:T}} ReadyAnimation */
+/** A keeper's punch from test-animations' "Volada y despeje de puño": a strip of square drawings
+ * (the dive, the climb and the punch), the stadium behind him and an aerial ball in square cells.
+ * @template T @typedef {{src:T, frames:number, stadium:T, ball:T, ballSize:number, ballCells:number}} PunchAnimation */
+/** A keeper's catch from test-animations' "Volada y atajada a dos manos": a strip of two square
+ * drawings, gloves open and the ball held, the stadium and an aerial ball in square cells. Its
+ * opening dive borrows the first drawing of his PunchAnimation.
+ * @template T @typedef {{src:T, frames:number, stadium:T, ball:T, ballSize:number, ballCells:number}} CatchAnimation */
+/** A keeper's goal kick from test-animations' "Saque de arquero": a 3 × 2 sheet of the drop and
+ * the volley, the stadium behind him and an aerial ball in square cells.
+ * @template T @typedef {{src:T, stadium:T, ball:T, ballSize:number, ballCells:number}} GoalKickAnimation */
+/** A keeper beaten by a shot, from test-animations' "Gol recibido": one drawing of him at full
+ * stretch, twice as wide as tall, the stadium and an aerial ball in square cells.
+ * @template T @typedef {{src:T, stadium:T, ball:T, ballSize:number, ballCells:number}} ConcededAnimation */
+/** A corner kick from test-animations' "Tiro de esquina": a strip of square drawings of the taker
+ * beside the flag, the stadium and an aerial ball in square cells. `height` is his crown-to-boots
+ * size and `bootX` the standing boot's column in each drawing, both in source pixels.
+ * @template T @typedef {{src:T, frames:number, height:number, bootX:number[], stadium:T, ball:T, ballSize:number, ballCells:number, facesLeft?:boolean}} CornerAnimation */
+/** @typedef {{runner?:RunnerSheets<string>,body?:Body,concept?:{name:string,src:string,teamLabel?:string}, captain?:boolean, river97?:'short'|'long', menu?:{avatar:string}, portrait?:'luna'|'rivera'|{src:string,turn?:string}, strideMetres?:number, animations?:Partial<Record<Motion,Strip>>, possessionArt?:string, runAnimation?:RunAnimation<string>, shotAnimation?:ShotAnimation<string>, receiveAnimation?:ReceiveAnimation<string>, slideAnimation?:SlideAnimation<string>, beatAnimation?:BeatAnimation<string>, sideRun?:SideRun<string>, stadiumPass?:StadiumPass<string>, stadiumShot?:StadiumShot<string>, interceptAnimation?:InterceptAnimation<string>, headerAnimation?:HeaderAnimation<string>, celebration?:Celebration<string>, readyAnimation?:ReadyAnimation<string>, punchAnimation?:PunchAnimation<string>, catchAnimation?:CatchAnimation<string>, goalKickAnimation?:GoalKickAnimation<string>, concededAnimation?:ConcededAnimation<string>, cornerAnimation?:CornerAnimation<string>}} Profile */
 
 // Ball positions on each drawing of the "Regate" strip, shared by Francescoli's and Riquelme's, whose
 // sheets have the same layout. The ball follows the viewer's positions: lifted on cells 2 to 4,
@@ -74,24 +94,30 @@ const regateBall = [
 // Hold the two support drawings longer than the swing and reach.
 const eightFrameStride = [1, 1, 2, 2, 3, 4, 5, 5, 6, 6, 7, 8];
 
+/** Every scene a keeper plays, from test-animations' keeper drawings. Both keepers' sheets share
+ * one layout, so a folder with these five files is all a new keeper needs.
+ * @param {string} folder */
+function keeperArt(folder) {
+  const stadium = '/scenes/monumental.webp';
+  const scene = { stadium, ball: '/scenes/aerial-ball.webp', ballSize: 480, ballCells: 12 };
+  return {
+    readyAnimation: { src: folder + '/ready-stadium.webp', stadium },
+    // The first drawing of the punch is the dive that opens every save.
+    punchAnimation: { src: folder + '/punch-stadium.webp', frames: 3, ...scene },
+    catchAnimation: { src: folder + '/catch-stadium.webp', frames: 2, ...scene },
+    goalKickAnimation: { src: folder + '/goal-kick-stadium.webp', ...scene },
+    concededAnimation: { src: folder + '/conceded-stadium.webp', ...scene },
+  };
+}
+
 // Team code, then shirt number. Omitted actions use the joint-based renderer.
 /** @type {Record<string,Record<number,Profile>>} */
 export const roster = {
   RIV: {
     1: {
-      animations: {
-        // A diving catch, and the rising fist of a punch.
-        save: { src: '/players/river/burgos/save.webp', frames: 6, view: 'side' },
-        punch: { src: '/players/river/burgos/save-v2.webp', frames: 6, view: 'side' },
-      },
-      body: { shoulders: 1.13, torso: 1.06, muscle: 1.12 },
-      river97: 'keeper',
-      portrait: { src: '/players/river/burgos/head.png', turn: '/players/river/burgos/turn.png' },
+      ...keeperArt('/players/river/burgos'),
       concept: { name: 'Germán Burgos', src: '/players/river/burgos/portrait.png' },
-      menu: {
-        avatar: '/players/river/burgos/avatar.png',
-        portrait: '/players/river/burgos/menu.png',
-      },
+      menu: { avatar: '/players/river/burgos/avatar.png' },
     },
     3: {
       river97: 'short',
@@ -116,10 +142,7 @@ export const roster = {
         turn: '/players/river/sorin/turn.webp',
       },
       concept: { name: 'Juan Pablo Sorín', src: '/players/river/sorin/portrait.webp' },
-      menu: {
-        avatar: '/players/river/sorin/avatar.webp',
-        portrait: '/players/river/sorin/menu.webp',
-      },
+      menu: { avatar: '/players/river/sorin/avatar.webp' },
     },
     4: {
       river97: 'short',
@@ -144,10 +167,7 @@ export const roster = {
         turn: '/players/river/diaz/turn.webp',
       },
       concept: { name: 'Hernán Díaz', src: '/players/river/diaz/portrait.webp' },
-      menu: {
-        avatar: '/players/river/diaz/avatar.webp',
-        portrait: '/players/river/diaz/menu.webp',
-      },
+      menu: { avatar: '/players/river/diaz/avatar.webp' },
     },
     7: {
       animations: {
@@ -172,10 +192,7 @@ export const roster = {
       strideMetres: 4.4,
       portrait: { src: '/players/river/salas/head.png', turn: '/players/river/salas/turn.png' },
       concept: { name: 'Marcelo Salas', src: '/players/river/salas/portrait.png' },
-      menu: {
-        avatar: '/players/river/salas/avatar.png',
-        portrait: '/players/river/salas/menu.png',
-      },
+      menu: { avatar: '/players/river/salas/avatar.png' },
     },
     8: { portrait: 'rivera', strideMetres: 3.45 },
     9: {
@@ -195,10 +212,7 @@ export const roster = {
         src: '/players/river/francescoli/head.png',
         turn: '/players/river/francescoli/turn.png',
       },
-      menu: {
-        avatar: '/players/river/francescoli/avatar.png',
-        portrait: '/players/river/francescoli/menu.png',
-      },
+      menu: { avatar: '/players/river/francescoli/avatar.png' },
     },
     10: {
       animations: {
@@ -277,6 +291,17 @@ export const roster = {
         ballSize: 480,
         ballCells: 12,
       },
+      // Francescoli's "Tiro de esquina" from test-animations, for whoever takes River's corners.
+      cornerAnimation: {
+        src: '/players/river/francescoli/corner-stadium.webp',
+        frames: 6,
+        height: 457,
+        bootX: [252, 255, 258, 258, 235, 239],
+        stadium: '/scenes/monumental.webp',
+        ball: '/scenes/aerial-ball.webp',
+        ballSize: 480,
+        ballCells: 12,
+      },
       // Francescoli's "Disparo en estadio" from test-animations: a volley in front of the stand
       // while the camera pulls back, for every River outfielder's shot. Its 4 × 2 grid is laid
       // out here as one strip.
@@ -301,10 +326,7 @@ export const roster = {
         turn: '/players/river/gallardo/turn.png',
       },
       concept: { name: 'Marcelo Gallardo', src: '/players/river/gallardo/portrait.png' },
-      menu: {
-        avatar: '/players/river/gallardo/avatar.png',
-        portrait: '/players/river/gallardo/menu.png',
-      },
+      menu: { avatar: '/players/river/gallardo/avatar.png' },
       body: { shoulders: 0.9, torso: 0.94, muscle: 0.9 },
     },
     11: {
@@ -312,35 +334,49 @@ export const roster = {
       river97: 'short',
       portrait: { src: '/players/river/berti/head.png', turn: '/players/river/berti/turn.png' },
       concept: { name: 'Sergio Berti', src: '/players/river/berti/portrait.png' },
-      menu: {
-        avatar: '/players/river/berti/avatar.png',
-        portrait: '/players/river/berti/menu.png',
-      },
+      menu: { avatar: '/players/river/berti/avatar.png' },
     },
   },
   BAY: { 17: { portrait: 'rivera' } },
   // Boca Juniors' 2000 Copa Libertadores final XI. Names and ratings live in
   // data/players.json and positions in formations.js; this file holds artwork only.
   BOC: {
-    1: { portrait: 'luna' },
+    1: {
+      ...keeperArt('/players/boca/cordoba'),
+      concept: {
+        name: 'Óscar Córdoba',
+        teamLabel: 'Boca Juniors 2000',
+        src: '/players/boca/cordoba/portrait.webp',
+      },
+    },
     3: { captain: true },
     9: {
+      portrait: {
+        src: '/players/boca/palermo/head.webp',
+        turn: '/players/boca/palermo/turn.webp',
+      },
+      concept: {
+        name: 'Martín Palermo',
+        teamLabel: 'Boca Juniors 1997',
+        src: '/players/boca/palermo/portrait.webp',
+      },
+    },
+    // Every Boca outfielder moves with Riquelme's drawings (see appearance in appearances.js).
+    10: {
       runner: {
-        front: '/players/boca/palermo/run-front.webp',
-        side: '/players/boca/palermo/run-side.webp',
-        frontCycle: eightFrameStride,
-        sideCycle: eightFrameStride,
+        front: '/players/boca/riquelme/run-front.webp',
+        side: '/players/boca/riquelme/run-side.webp',
         // Match River's shared sheets so both teams run at the same cadence.
         strideMetres: 4.6,
       },
       animations: {
-        pass: { src: '/players/boca/palermo/pass-ground.webp', frames: 6 },
-        dribble: { src: '/players/boca/palermo/dribble.webp', frames: 6, view: 'side' },
-        receive: { src: '/players/boca/palermo/receive.webp', frames: 6 },
-        shoot: { src: '/players/boca/palermo/shoot.webp', frames: 6 },
-        tackle: { src: '/players/boca/palermo/tackle.webp', frames: 6, view: 'side' },
-        block: { src: '/players/boca/palermo/block.webp', frames: 6, view: 'side' },
-        celebrate: { src: '/players/boca/palermo/celebrate.webp', frames: 6 },
+        pass: { src: '/players/boca/riquelme/pass-ground.webp', frames: 6 },
+        dribble: { src: '/players/boca/riquelme/dribble.webp', frames: 6, view: 'side' },
+        shoot: {
+          src: '/players/boca/riquelme/shoot.webp',
+          frames: 6,
+          frameStarts: [0, 0.15, 0.27, 0.36, 0.47, 0.72],
+        },
       },
       // Riquelme's "Pase en estadio" from test-animations, for every ordinary Boca pass: River's
       // shot framed the other way round, toward the left of the screen.
@@ -399,6 +435,18 @@ export const roster = {
         ballCells: 12,
         facesLeft: true,
       },
+      // Riquelme's "Tiro de esquina" from test-animations, for Boca's corners.
+      cornerAnimation: {
+        src: '/players/boca/riquelme/corner-stadium.webp',
+        frames: 6,
+        height: 448,
+        bootX: [257, 256, 253, 254, 275, 271],
+        stadium: '/scenes/monumental.webp',
+        ball: '/scenes/aerial-ball.webp',
+        ballSize: 480,
+        ballCells: 12,
+        facesLeft: true,
+      },
       // Riquelme's "Disparo en estadio", for every Boca outfielder's shot. Its 4 × 2 grid is
       // laid out here as one strip.
       stadiumShot: {
@@ -416,34 +464,6 @@ export const roster = {
         stadium: '/scenes/monumental.webp',
         confetti: ['#0849bd', '#ffcf14'],
       },
-      portrait: {
-        src: '/players/boca/palermo/head.webp',
-        turn: '/players/boca/palermo/turn.webp',
-      },
-      concept: {
-        name: 'Martín Palermo',
-        teamLabel: 'Boca Juniors 1997',
-        src: '/players/boca/palermo/portrait.webp',
-      },
-      menu: {
-        avatar: '/players/boca/palermo/avatar.webp',
-        portrait: '/players/boca/palermo/menu.webp',
-      },
-    },
-    10: {
-      runner: {
-        front: '/players/boca/riquelme/run-front.webp',
-        side: '/players/boca/riquelme/run-side.webp',
-      },
-      animations: {
-        pass: { src: '/players/boca/riquelme/pass-ground.webp', frames: 6 },
-        dribble: { src: '/players/boca/riquelme/dribble.webp', frames: 6, view: 'side' },
-        shoot: {
-          src: '/players/boca/riquelme/shoot.webp',
-          frames: 6,
-          frameStarts: [0, 0.15, 0.27, 0.36, 0.47, 0.72],
-        },
-      },
       concept: {
         name: 'Juan Román Riquelme',
         teamLabel: 'Boca Juniors 2000',
@@ -451,11 +471,6 @@ export const roster = {
       },
       // The front head is cut from the portrait; the side view is drawn to match it.
       portrait: { src: '/players/boca/riquelme/head.png', turn: '/players/boca/riquelme/turn.png' },
-      menu: {
-        avatar: '/players/boca/riquelme/avatar.png',
-        portrait: '/players/boca/riquelme/portrait.png',
-      },
-      strideMetres: 3.3,
     },
   },
 };

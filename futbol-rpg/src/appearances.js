@@ -9,7 +9,7 @@ export const runCadence = 1.05;
 /** @typedef {ReturnType<typeof import('./kits.js').selectKit>} Kit */
 /** @typedef {ReturnType<typeof import('./simulation.js').createMatch>} Match */
 /** @typedef {Omit<import('./roster.js').Strip,'src'> & {image:HTMLImageElement}} AnimationStrip */
-/** @typedef {Omit<Kit,'player'|'formation'> & {runner?:import('./roster.js').RunnerSheets<HTMLImageElement>,body:import('./roster.js').Body,player:{number:number,name:string},captain:boolean,river97?:import('./roster.js').Profile['river97'],portrait:'luna'|'rivera'|{front:HTMLImageElement,turn?:HTMLImageElement}, animations:Partial<Record<Motion,AnimationStrip>>, possessionArt?:HTMLImageElement, runAnimation?:import('./roster.js').RunAnimation<HTMLImageElement>, shotAnimation?:import('./roster.js').ShotAnimation<HTMLImageElement>, receiveAnimation?:import('./roster.js').ReceiveAnimation<HTMLImageElement>, slideAnimation?:import('./roster.js').SlideAnimation<HTMLImageElement>, beatAnimation?:import('./roster.js').BeatAnimation<HTMLImageElement>, sideRun?:import('./roster.js').SideRun<HTMLImageElement>, stadiumPass?:import('./roster.js').StadiumPass<HTMLImageElement>, stadiumShot?:import('./roster.js').StadiumShot<HTMLImageElement>, interceptAnimation?:import('./roster.js').InterceptAnimation<HTMLImageElement>, headerAnimation?:import('./roster.js').HeaderAnimation<HTMLImageElement>, celebration?:import('./roster.js').Celebration<HTMLImageElement>}} Appearance */
+/** @typedef {Omit<Kit,'player'|'formation'> & {runner?:import('./roster.js').RunnerSheets<HTMLImageElement>,body:import('./roster.js').Body,player:{number:number,name:string},captain:boolean,river97?:import('./roster.js').Profile['river97'],portrait:'luna'|'rivera'|{front:HTMLImageElement,turn?:HTMLImageElement}, animations:Partial<Record<Motion,AnimationStrip>>, possessionArt?:HTMLImageElement, runAnimation?:import('./roster.js').RunAnimation<HTMLImageElement>, shotAnimation?:import('./roster.js').ShotAnimation<HTMLImageElement>, receiveAnimation?:import('./roster.js').ReceiveAnimation<HTMLImageElement>, slideAnimation?:import('./roster.js').SlideAnimation<HTMLImageElement>, beatAnimation?:import('./roster.js').BeatAnimation<HTMLImageElement>, sideRun?:import('./roster.js').SideRun<HTMLImageElement>, stadiumPass?:import('./roster.js').StadiumPass<HTMLImageElement>, stadiumShot?:import('./roster.js').StadiumShot<HTMLImageElement>, interceptAnimation?:import('./roster.js').InterceptAnimation<HTMLImageElement>, headerAnimation?:import('./roster.js').HeaderAnimation<HTMLImageElement>, celebration?:import('./roster.js').Celebration<HTMLImageElement>, readyAnimation?:import('./roster.js').ReadyAnimation<HTMLImageElement>, punchAnimation?:import('./roster.js').PunchAnimation<HTMLImageElement>, catchAnimation?:import('./roster.js').CatchAnimation<HTMLImageElement>, goalKickAnimation?:import('./roster.js').GoalKickAnimation<HTMLImageElement>, concededAnimation?:import('./roster.js').ConcededAnimation<HTMLImageElement>, cornerAnimation?:import('./roster.js').CornerAnimation<HTMLImageElement>}} Appearance */
 
 /** @param {Kit} kit @param {Match} match @param {Match['players'][number]} player */
 export function appearance(kit, match, player) {
@@ -18,17 +18,19 @@ export function appearance(kit, match, player) {
   const profile = roster[team]?.[player.number];
   const keeper = player.role === 'keeper';
   const sharedSprites =
-    team === 'BOC' ? roster.BOC?.[9] : team === 'RIV' ? roster.RIV?.[10] : undefined;
+    team === 'BOC' ? roster.BOC?.[10] : team === 'RIV' ? roster.RIV?.[10] : undefined;
   const motionProfile = keeper ? profile : (sharedSprites ?? profile);
+  // Keepers only exist as drawings. One without his own borrows Burgos's.
+  const keeperArt = keeper ? (profile?.goalKickAnimation ? profile : roster.RIV?.[1]) : undefined;
   const uniform = home
     ? kit
     : {
-        // Boca Juniors 2000: royal blue with a gold chest band. The keeper keeps a sash.
+        // Boca Juniors 2000: royal blue with a gold chest band.
         river: false,
-        band: !keeper,
-        shirt: keeper ? '#ffb428' : '#1f3c9f',
-        sash: keeper ? '#153047' : '#f7c21b',
-        fold: keeper ? '#c3c8bd' : '#162d80',
+        band: true,
+        shirt: '#1f3c9f',
+        sash: '#f7c21b',
+        fold: '#162d80',
         shorts: '#17307f',
         shadow: '#0b1645',
         strideMetres: 3.6,
@@ -40,9 +42,6 @@ export function appearance(kit, match, player) {
   if (ownShot) animations.shoot = ownShot;
   return {
     ...uniform,
-    ...(profile?.river97 === 'keeper'
-      ? { shirt: '#972982', fold: '#591349', shorts: '#842273', shadow: '#430e40' }
-      : {}),
     team,
     runner,
     body: profile?.body ?? { shoulders: 1, torso: 1, muscle: 1 },
@@ -65,6 +64,12 @@ export function appearance(kit, match, player) {
     interceptAnimation: motionProfile?.interceptAnimation,
     headerAnimation: motionProfile?.headerAnimation,
     celebration: motionProfile?.celebration,
+    cornerAnimation: motionProfile?.cornerAnimation,
+    readyAnimation: keeperArt?.readyAnimation,
+    punchAnimation: keeperArt?.punchAnimation,
+    catchAnimation: keeperArt?.catchAnimation,
+    goalKickAnimation: keeperArt?.goalKickAnimation,
+    concededAnimation: keeperArt?.concededAnimation,
   };
 }
 
@@ -253,6 +258,113 @@ export async function loadAppearances(designs) {
           throw new Error('Invalid celebration sheet ' + sheet.src);
         celebration = { ...design.celebration, src: sheet, stadium };
       }
+      let readyAnimation;
+      if (design.readyAnimation) {
+        const [sheet, stadium] = await Promise.all([
+          image(design.readyAnimation.src),
+          image(design.readyAnimation.stadium),
+        ]);
+        // stadiumReady.js cuts its two 1120 × 896 drawings from this exact layout.
+        if (sheet.naturalWidth !== 2240 || sheet.naturalHeight !== 896)
+          throw new Error('Invalid ready sheet ' + sheet.src);
+        readyAnimation = { src: sheet, stadium };
+      }
+      let punchAnimation;
+      if (design.punchAnimation) {
+        const { frames, ballSize, ballCells } = design.punchAnimation;
+        const [strip, stadium, ball] = await Promise.all([
+          image(design.punchAnimation.src),
+          image(design.punchAnimation.stadium),
+          image(design.punchAnimation.ball),
+        ]);
+        const ballGrid =
+          Math.floor(ball.naturalWidth / ballSize) * Math.floor(ball.naturalHeight / ballSize);
+        // The choreography places square cells, one per drawing.
+        if (
+          strip.naturalWidth !== frames * strip.naturalHeight ||
+          ballCells < 1 ||
+          ballCells > ballGrid
+        )
+          throw new Error('Invalid punch sheets ' + strip.src);
+        punchAnimation = { ...design.punchAnimation, src: strip, stadium, ball };
+      }
+      let catchAnimation;
+      if (design.catchAnimation) {
+        const { frames, ballSize, ballCells } = design.catchAnimation;
+        const [strip, stadium, ball] = await Promise.all([
+          image(design.catchAnimation.src),
+          image(design.catchAnimation.stadium),
+          image(design.catchAnimation.ball),
+        ]);
+        const ballGrid =
+          Math.floor(ball.naturalWidth / ballSize) * Math.floor(ball.naturalHeight / ballSize);
+        // The choreography places square cells, one per drawing.
+        if (
+          strip.naturalWidth !== frames * strip.naturalHeight ||
+          ballCells < 1 ||
+          ballCells > ballGrid
+        )
+          throw new Error('Invalid catch sheets ' + strip.src);
+        catchAnimation = { ...design.catchAnimation, src: strip, stadium, ball };
+      }
+      let goalKickAnimation;
+      if (design.goalKickAnimation) {
+        const { ballSize, ballCells } = design.goalKickAnimation;
+        const [sheet, stadium, ball] = await Promise.all([
+          image(design.goalKickAnimation.src),
+          image(design.goalKickAnimation.stadium),
+          image(design.goalKickAnimation.ball),
+        ]);
+        const ballGrid =
+          Math.floor(ball.naturalWidth / ballSize) * Math.floor(ball.naturalHeight / ballSize);
+        // stadiumGoalKick.js cuts its drawings from this exact 1254 × 1268 layout.
+        if (
+          sheet.naturalWidth !== 1254 ||
+          sheet.naturalHeight !== 1268 ||
+          ballCells < 1 ||
+          ballCells > ballGrid
+        )
+          throw new Error('Invalid goal kick sheets ' + sheet.src);
+        goalKickAnimation = { ...design.goalKickAnimation, src: sheet, stadium, ball };
+      }
+      let concededAnimation;
+      if (design.concededAnimation) {
+        const { ballSize, ballCells } = design.concededAnimation;
+        const [drawing, stadium, ball] = await Promise.all([
+          image(design.concededAnimation.src),
+          image(design.concededAnimation.stadium),
+          image(design.concededAnimation.ball),
+        ]);
+        const ballGrid =
+          Math.floor(ball.naturalWidth / ballSize) * Math.floor(ball.naturalHeight / ballSize);
+        if (
+          drawing.naturalWidth !== 2 * drawing.naturalHeight ||
+          ballCells < 1 ||
+          ballCells > ballGrid
+        )
+          throw new Error('Invalid conceded goal sheets ' + drawing.src);
+        concededAnimation = { ...design.concededAnimation, src: drawing, stadium, ball };
+      }
+      let cornerAnimation;
+      if (design.cornerAnimation) {
+        const { frames, bootX, ballSize, ballCells } = design.cornerAnimation;
+        const [strip, stadium, ball] = await Promise.all([
+          image(design.cornerAnimation.src),
+          image(design.cornerAnimation.stadium),
+          image(design.cornerAnimation.ball),
+        ]);
+        const ballGrid =
+          Math.floor(ball.naturalWidth / ballSize) * Math.floor(ball.naturalHeight / ballSize);
+        // The choreography places square cells, one per drawing.
+        if (
+          strip.naturalWidth !== frames * strip.naturalHeight ||
+          bootX.length !== frames ||
+          ballCells < 1 ||
+          ballCells > ballGrid
+        )
+          throw new Error('Invalid corner sheets ' + strip.src);
+        cornerAnimation = { ...design.cornerAnimation, src: strip, stadium, ball };
+      }
       let interceptAnimation;
       if (design.interceptAnimation) {
         const { frames, ballSize, ballCells } = design.interceptAnimation;
@@ -328,6 +440,12 @@ export async function loadAppearances(designs) {
         interceptAnimation,
         headerAnimation,
         celebration,
+        readyAnimation,
+        punchAnimation,
+        catchAnimation,
+        goalKickAnimation,
+        concededAnimation,
+        cornerAnimation,
       };
     }),
   );

@@ -3,34 +3,13 @@ import { answerShot, canCommand, newAttack, switchDefender } from './simulation.
 import { bindings } from './mapControls.js';
 import { affordable, canHeader, checkEncounter, commands, finishEncounter } from './encounters.js';
 import { element } from './hud.js';
-import { roster } from './roster.js';
 
 // The player chooses only the standard plays. AI matches can still use the techniques.
 const plays = commands.filter((command) => !('title' in command));
 const energyBlocks = 10;
-// The keeper's answers to a rival shot, with the keys that pick them, as on the NES.
-/** @type {ReadonlyArray<{save: import('./actions.js').Save, keys: string}>} */
-const saves = [
-  { save: 'Catch', keys: 'Left/Right' },
-  { save: 'Punch', keys: 'Up' },
-];
-
-/** Fill a face-off frame with the player's artwork, or his shirt number when he has none.
- * @param {string} id @param {string | undefined} src @param {number} number */
-function portraitFrame(id, src, number) {
-  const frame = element(id);
-  const fallback = document.createElement('span');
-  fallback.textContent = String(number);
-  if (!src) {
-    frame.replaceChildren(fallback);
-    return;
-  }
-  const image = new Image();
-  image.alt = '';
-  image.onerror = () => image.replaceWith(fallback);
-  image.src = src;
-  frame.replaceChildren(image);
-}
+// The keeper's answers to a rival shot.
+/** @type {ReadonlyArray<import('./actions.js').Save>} */
+const saves = ['Catch', 'Punch'];
 
 /** Movement keys the player is still holding stay held across the menu, so a carrier
  * who wins a duel keeps running without pressing the key again.
@@ -45,7 +24,7 @@ export function commandMenu(scene, match, playAction, playShot) {
     throw new Error('Missing command controls');
   const changePlayer = element('switch-player');
   const choices = element('choices');
-  const rival = element('rival-art').parentElement;
+  const rival = element('rival-name').parentElement;
   const vs = dialog.querySelector('.vs');
   if (!(rival instanceof HTMLElement) || !(vs instanceof HTMLElement))
     throw new Error('Missing face-off layout');
@@ -92,18 +71,21 @@ export function commandMenu(scene, match, playAction, playShot) {
     dialog.close();
     playAction();
   };
-  const saveButtons = saves.map(({ save, keys }) => {
+  const saveButtons = saves.map((save) => {
     const button = document.createElement('button');
     const cursor = document.createElement('span');
     cursor.className = 'cursor';
-    const hint = document.createElement('span');
-    hint.className = 'cost';
-    hint.textContent = keys;
-    button.append(cursor, save, hint);
+    button.append(cursor, save);
     button.addEventListener('click', () => answer(save), { signal });
     return button;
   });
-  choices.replaceChildren(...buttons, ...saveButtons);
+  // A corner's receiver may bring the ball down instead of heading it.
+  const controlButton = document.createElement('button');
+  const controlCursor = document.createElement('span');
+  controlCursor.className = 'cursor';
+  controlButton.append(controlCursor, 'Control');
+  controlButton.addEventListener('click', () => finish(null), { signal });
+  choices.replaceChildren(...buttons, controlButton, ...saveButtons);
   changePlayer.addEventListener('click', () => switchDefender(match), { signal });
   /** @type {number | undefined} */
   let selected;
@@ -133,11 +115,6 @@ export function commandMenu(scene, match, playAction, playShot) {
     const player = shooter && keeper ? keeper : match.players[match.controlledId];
     const team = (/** @type {typeof player} */ p) => (p.team === 'home' ? match.home : match.away);
     const opponents = defenderIds.map((id) => '#' + match.players[id].number);
-    const art = (/** @type {typeof player} */ p) => {
-      const profile = roster[team(p).name]?.[p.number];
-      return profile?.menu?.portrait ?? profile?.concept?.src;
-    };
-    portraitFrame('attack-art', art(player), player.number);
     element('attack').textContent = `${player.name} #${player.number}`;
     const meter = element('available');
     const filled = Math.floor((energyBlocks * player.energy) / player.capacity);
@@ -154,19 +131,22 @@ export function commandMenu(scene, match, playAction, playShot) {
     const challenger = shooter ?? (defenderIds.length ? match.players[defenderIds[0]] : null);
     rival.hidden = vs.hidden = !challenger;
     if (challenger) {
-      portraitFrame('rival-art', art(challenger), challenger.number);
       element('rival-name').textContent = `${challenger.name} #${challenger.number}`;
       element('rival-team').textContent = team(challenger).name;
     }
+    const receiving = match.corner === 'control';
     element('challenge').textContent = shooter
       ? `${team(shooter).name} #${shooter.number} shoots!`
-      : challenger
-        ? `${team(challenger).name} ${opponents.join(' + ')} ${opponents.length === 1 ? 'closes' : 'close'} in!`
-        : 'Choose your play';
+      : receiving
+        ? 'Corner! Header or control?'
+        : challenger
+          ? `${team(challenger).name} ${opponents.join(' + ')} ${opponents.length === 1 ? 'closes' : 'close'} in!`
+          : 'Choose your play';
     buttons.forEach((button, i) => {
       // With no rival in range there is nobody to dribble past.
       button.hidden =
         Boolean(shooter) ||
+        (receiving && plays[i].name !== 'Header') ||
         (plays[i].name === 'Dribble' && !defenderIds.length) ||
         // The header only appears after a pass received inside the rival's area.
         (plays[i].name === 'Header' && !canHeader(match));
@@ -174,13 +154,13 @@ export function commandMenu(scene, match, playAction, playShot) {
       // Short of energy, the pass is still on offer as a tired pass.
       costs[i].textContent = plays[i].cost > player.energy ? 'TIRED' : `${plays[i].cost} EN`;
     });
+    controlButton.hidden = !receiving;
     for (const button of saveButtons) button.hidden = !shooter;
-    element('command-tip').textContent = shooter
-      ? 'Left/Right Catch · Up Punch'
-      : '↑↓ Select · Enter OK';
+    element('command-tip').textContent = '↑↓ Select · Enter OK';
     dialog.showModal();
-    // Enter the same picker as a manual pass, retaining Back.
-    if (player.role === 'keeper' && match.encounter.manual) passButton.click();
+    // Enter the same picker as a manual pass. The keeper retains Back; a corner must be taken.
+    if ((player.role === 'keeper' && match.encounter.manual) || match.corner === 'kick')
+      passButton.click();
   };
   const open = () => {
     if (!canCommand(match)) return;
@@ -213,7 +193,7 @@ export function commandMenu(scene, match, playAction, playShot) {
     'cancel',
     (event) => {
       event.preventDefault();
-      if (match.encounter?.shot) return;
+      if (match.encounter?.shot || match.corner === 'kick') return;
       if (map.active) map.back();
       else finish(null);
     },
@@ -227,12 +207,9 @@ export function commandMenu(scene, match, playAction, playShot) {
       const direction = bindings.get(event.code);
       if (!direction) return;
       event.preventDefault();
-      // Against a shot a direction is the answer itself: up punches, left or right catches.
-      if (match.encounter?.shot) {
-        if (!event.repeat && direction !== 'down') answer(direction === 'up' ? 'Punch' : 'Catch');
-        return;
-      }
-      const enabled = buttons.filter((button) => !button.disabled && !button.hidden);
+      const enabled = [...buttons, controlButton, ...saveButtons].filter(
+        (button) => !button.disabled && !button.hidden,
+      );
       if (event.repeat || !enabled.length) return;
       const offset = direction === 'left' || direction === 'up' ? -1 : 1;
       const current = enabled.findIndex((button) => button === document.activeElement);

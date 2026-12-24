@@ -17,6 +17,7 @@ import './layout.css';
 import { renderHud, drawFormation, element, liveHud } from './hud.js';
 import { appearance, loadAppearances } from './appearances.js';
 import { selectKit } from './kits.js';
+import { forceCorner } from './encounters.js';
 import { preview } from './match.js';
 
 // The root URL opens the River–Boca match. The Phase 1 still moved to ?scene=preview.
@@ -221,6 +222,15 @@ class Pitch extends Phaser.Scene {
           );
           render(cinema.playing);
         };
+        const corner = element('debug-corner');
+        const rivalCorner = element('debug-rival-corner');
+        corner.hidden = rivalCorner.hidden = false;
+        corner.onclick = () => {
+          if (!cinema.playing) forceCorner(match, 'home');
+        };
+        rivalCorner.onclick = () => {
+          if (!cinema.playing) forceCorner(match, 'away');
+        };
         this.events.once('shutdown', () => {
           recipient.onchange = null;
           element('ball-tools').hidden = true;
@@ -230,6 +240,8 @@ class Pitch extends Phaser.Scene {
           celebrate.hidden = true;
           head.onclick = null;
           head.hidden = true;
+          corner.onclick = rivalCorner.onclick = null;
+          corner.hidden = rivalCorner.hidden = true;
         });
         /** @param {number} _time @param {number} deltaMs */
         const updateMatch = (_time, deltaMs) => {

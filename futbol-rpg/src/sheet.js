@@ -71,8 +71,10 @@ if (base.river) {
 }
 async function display() {
   const url = new URL(location.href);
-  const motion = url.searchParams.has('motion');
-  if (concept) {
+  // Keepers only have their stadium scenes: there is no moving figure to inspect.
+  const inspectable = !selected.goalKickAnimation;
+  const motion = inspectable && url.searchParams.has('motion');
+  if (concept && inspectable) {
     const link = element('motion-link');
     if (motion) url.searchParams.delete('motion');
     else url.searchParams.set('motion', '1');

@@ -5,6 +5,12 @@ import {
   runUpMs,
   shotStrikeMs,
   shotWindup,
+  stadiumCatchDiveMs,
+  stadiumCatchMs,
+  stadiumGoalKickMs,
+  stadiumPunchDiveMs,
+  stadiumPunchMs,
+  stadiumReadyMs,
   stadiumKickMs,
   stadiumShotMs,
   stadiumHeaderMs,
@@ -28,9 +34,9 @@ test.each(['normal', 'fast', 'skip', 'slow'])(
     expect(script.clips.map((c) => c.scene)).toEqual([
       'strike',
       'flight',
-      'keeperCloseup',
-      'leap',
-      'goalmouth',
+      'ready',
+      'catchDive',
+      'conceded',
       'celebrate',
     ]);
     const movie = playback(script);
@@ -74,7 +80,7 @@ test('consecutive challenges keep their order across frame boundaries and speed 
   expect(movie.frame).toBeNull();
 });
 
-test('only a keeper rebound uses the goalmouth camera', () => {
+test('only a keeper knocks a rebound away with his fist', () => {
   const match = createMatch(preview);
   for (const id of [17, 11]) {
     const script = sequence(
@@ -88,7 +94,7 @@ test('only a keeper rebound uses the goalmouth camera', () => {
       },
       match.players,
     );
-    expect(script.clips.at(-1)?.scene).toBe(id === 11 ? 'goalmouth' : 'receive');
+    expect(script.clips.at(-1)?.scene).toBe(id === 11 ? 'punch' : 'receive');
   }
 });
 
@@ -123,7 +129,7 @@ test('ordinary passes frame both teammates and track a longer ball for longer', 
   expect(short.clips[1].durationMs).toBe(1120);
   expect(long.clips[1].durationMs).toBeGreaterThan(short.clips[1].durationMs);
   expect(short.clips.map((c) => c.scene)).toEqual(['strike', 'flight', 'receive']);
-  expect(sequence({ ...result, faced: [], delivery: 'Throw' }, match.players).pass).toBeUndefined();
+  expect(sequence({ ...result, faced: [], delivery: 'Kick' }, match.players).pass).toBeUndefined();
   expect(
     sequence({ ...result, faced: [], outcome: 'Intercepted' }, match.players).pass,
   ).toBeUndefined();
@@ -173,12 +179,25 @@ test('a one-defender dribble opens on the duel and ends on the carry', () => {
   expect(movie.frame).toBeNull();
 });
 
+test('the keeper braces for a rival shot last, just before the save menu', () => {
+  const { players } = createMatch(preview);
+  const clips = shotWindup(20, players).clips;
+  expect(clips.map((c) => [c.scene, c.playerId])).toEqual([
+    ['strike', 20],
+    ['flight', 20],
+    ['ready', 0],
+  ]);
+  expect(clips[2].durationMs).toBe(stadiumReadyMs);
+  expect(shotWindup(9, players).clips.at(-1)).toMatchObject({ scene: 'ready', playerId: 11 });
+});
+
 test('a rival shot flies in before the save menu, then only the save plays', () => {
   const { players } = createMatch(preview);
   const windup = shotWindup(20, players);
   expect(windup.clips.map((c) => [c.scene, c.durationMs, c.playerId])).toEqual([
     ['strike', shotStrikeMs, 20],
     ['flight', 1100, 20],
+    ['ready', stadiumReadyMs, 0],
   ]);
   expect(windup.outcome).toBeUndefined();
   const save = sequence(
@@ -193,13 +212,11 @@ test('a rival shot flies in before the save menu, then only the save plays', () 
     },
     players,
   );
-  // As in the reference: the keeper's face, the leap, then the punched ball flying away.
   expect(save.clips.map((c) => [c.scene, c.durationMs, c.playerId])).toEqual([
-    ['keeperCloseup', 800, 0],
-    ['leap', 900, 0],
-    ['clearance', 1000, 0],
+    ['punchDive', stadiumPunchDiveMs, 0],
+    ['punch', stadiumPunchMs, 0],
   ]);
-  expect(playback(save).frame).toMatchObject({ scene: 'keeperCloseup', save: 'Punch' });
+  expect(playback(save).frame).toMatchObject({ scene: 'punchDive', save: 'Punch' });
   const caught = sequence(
     {
       action: 'Shoot',
@@ -212,7 +229,34 @@ test('a rival shot flies in before the save menu, then only the save plays', () 
     },
     players,
   );
-  expect(caught.clips.map((c) => c.scene)).toEqual(['keeperCloseup', 'leap', 'goalmouth']);
+  expect(caught.clips.map((c) => c.scene)).toEqual(['catchDive', 'catch']);
+});
+
+test('a save opens on its dive whatever happens next', () => {
+  const { players } = createMatch(preview);
+  /** @param {import('../src/actions.js').Outcome} outcome
+   * @param {import('../src/actions.js').Save} save */
+  const clips = (outcome, save) =>
+    sequence(
+      { action: 'Shoot', actorId: 20, outcome, playerId: 0, faced: [0], critical: false, save },
+      players,
+    ).clips;
+  expect(clips('Punched', 'Punch').map((c) => [c.scene, c.durationMs, c.playerId])).toEqual([
+    ['punchDive', stadiumPunchDiveMs, 0],
+    ['punch', stadiumPunchMs, 0],
+  ]);
+  expect(clips('Loose ball', 'Punch').map((c) => c.scene)).toEqual(['punchDive', 'punch']);
+  expect(clips('Loose ball', 'Catch').map((c) => c.scene)).toEqual(['catchDive', 'punch']);
+  expect(clips('Saved', 'Catch').map((c) => [c.scene, c.durationMs, c.playerId])).toEqual([
+    ['catchDive', stadiumCatchDiveMs, 0],
+    ['catch', stadiumCatchMs, 0],
+  ]);
+  for (const save of /** @type {const} */ (['Catch', 'Punch']))
+    expect(clips('Goal', save).map((c) => c.scene)).toEqual([
+      save === 'Punch' ? 'punchDive' : 'catchDive',
+      'conceded',
+      'celebrate',
+    ]);
 });
 
 test('a defender with a drawn slide replaces the duels', () => {
@@ -320,7 +364,7 @@ test('a drawn stadium shot plays the whole volley before the keeper, special or 
   expect(plain.clips.slice(0, 3).map((c) => [c.scene, c.durationMs])).toEqual([
     ['strike', stadiumShotMs],
     ['flight', 550],
-    ['keeperCloseup', 800],
+    ['ready', stadiumReadyMs],
   ]);
   expect(playback(plain).frame).toMatchObject({ scene: 'strike', stadiumShot: true });
   const special = shot('Ghost Step');
@@ -328,31 +372,66 @@ test('a drawn stadium shot plays the whole volley before the keeper, special or 
   expect(special.clips.slice(0, 2).map((c) => c.scene)).toEqual(['closeup', 'strike']);
   expect(shot(undefined, {}).stadiumShot).toBe(false);
   expect(shotWindup(9, players).stadiumShot).toBe(false);
+  // A rival shot the user's keeper must answer shows the same volley before the save menu.
+  const windup = shotWindup(9, players, art);
+  expect(windup.stadiumShot).toBe(true);
+  expect(windup.clips.map((c) => [c.scene, c.durationMs])).toEqual([
+    ['strike', stadiumShotMs],
+    ['flight', 1100],
+    ['ready', stadiumReadyMs],
+  ]);
 });
 
 test('a drawn interception plays at its own pace; others keep the usual follow-through', () => {
   const { players } = createMatch(preview);
   const art = { intercept: (/** @type {number} */ id) => id === 20 };
-  /** @param {number} playerId */
-  const last = (playerId) =>
+  /** @param {number} playerId @param {import('../src/actions.js').Outcome} [outcome] */
+  const script = (playerId, outcome = 'Intercepted') =>
     sequence(
-      { actorId: 9, action: 'Pass', outcome: 'Intercepted', playerId, faced: [], critical: false },
+      { actorId: 9, action: 'Pass', outcome, playerId, faced: [], critical: false },
       players,
       art,
-    ).clips.at(-1);
+    );
+  /** @param {number} playerId */
+  const last = (playerId) => script(playerId).clips.at(-1);
   expect(last(20)).toMatchObject({
     scene: 'receive',
     playerId: 20,
     durationMs: stadiumInterceptMs,
   });
   expect(last(18)).toMatchObject({ scene: 'receive', playerId: 18, durationMs: 920 });
+  // A pass he touches but spills loose shows the same stretch; a completed pass never does.
+  expect(script(20, 'Loose ball').interception).toBe(true);
+  expect(script(20, 'Loose ball').clips.at(-1)?.durationMs).toBe(stadiumInterceptMs);
+  expect(script(20, 'Pass complete').interception).toBe(false);
+  expect(script(18).interception).toBe(false);
 });
 
-test('a pass to a River outfielder cuts to live play after the flight, even from the keeper', () => {
+test('a keeper cuts out passes and dribbles with his own scenes', () => {
   const { players } = createMatch(preview);
-  const art = { sideRun: (/** @type {number} */ id) => id === 6 };
+  /** @param {'Pass'|'Dribble'} action @param {import('../src/actions.js').Outcome} outcome
+   * @param {number} playerId */
+  const clips = (action, outcome, playerId) =>
+    sequence({ action, actorId: 20, outcome, playerId, faced: [0], critical: false }, players)
+      .clips;
+  const last = (/** @type {ReturnType<typeof clips>} */ all) => all.at(-1);
+  expect(last(clips('Pass', 'Intercepted', 0))).toMatchObject({ scene: 'catch', playerId: 0 });
+  expect(last(clips('Pass', 'Loose ball', 0))).toMatchObject({ scene: 'punch', playerId: 0 });
+  const scenes = (/** @type {ReturnType<typeof clips>} */ all) => all.map((c) => c.scene);
+  expect(scenes(clips('Dribble', 'Tackled', 0))).toEqual(['catchDive', 'catch']);
+  expect(scenes(clips('Dribble', 'Loose ball', 0))).toEqual(['catchDive', 'punch']);
+  expect(scenes(clips('Dribble', 'Beat tackle', 20))).toEqual(['catchDive', 'carry']);
+  // Dribbles stretch their clips; his scenes keep their own pace.
+  expect(clips('Dribble', 'Tackled', 0)[1].durationMs).toBeCloseTo(stadiumCatchMs);
+});
+
+test("a keeper's goal kick replaces the strike and the flight", () => {
+  const { players } = createMatch(preview);
+  const art = {
+    sideRun: (/** @type {number} */ id) => id === 6,
+  };
   /** @param {Partial<import('../src/actions.js').ActionResult>} change */
-  const scenes = (change) =>
+  const clips = (change) =>
     sequence(
       {
         action: 'Pass',
@@ -361,14 +440,52 @@ test('a pass to a River outfielder cuts to live play after the flight, even from
         playerId: 6,
         faced: [],
         critical: false,
-        delivery: 'Throw',
+        ...change,
+      },
+      players,
+      art,
+    ).clips.map((c) => [c.scene, c.playerId]);
+  expect(clips({ delivery: 'Kick' })).toEqual([['goalKick', 0]]);
+  expect(clips({ delivery: 'Kick', outcome: 'Intercepted', playerId: 20 })).toEqual([
+    ['goalKick', 0],
+    ['receive', 20],
+  ]);
+  expect(clips({ actorId: 9 }).map(([scene]) => scene)).toEqual(['strike', 'flight']);
+  const [kick] = sequence(
+    {
+      action: 'Pass',
+      actorId: 0,
+      outcome: 'Pass complete',
+      playerId: 6,
+      faced: [],
+      critical: false,
+      delivery: 'Kick',
+    },
+    players,
+    art,
+  ).clips;
+  expect(kick.durationMs).toBe(stadiumGoalKickMs);
+});
+
+test('a pass to a River outfielder cuts to live play after the flight', () => {
+  const { players } = createMatch(preview);
+  const art = { sideRun: (/** @type {number} */ id) => id === 6 };
+  /** @param {Partial<import('../src/actions.js').ActionResult>} change */
+  const scenes = (change) =>
+    sequence(
+      {
+        action: 'Pass',
+        actorId: 9,
+        outcome: 'Pass complete',
+        playerId: 6,
+        faced: [],
+        critical: false,
         ...change,
       },
       players,
       art,
     ).clips.map((c) => c.scene);
   expect(scenes({})).toEqual(['strike', 'flight']);
-  expect(scenes({ delivery: 'Kick' })).toEqual(['strike', 'flight']);
   // A receiver without the side-on run still shows his first touch.
   expect(scenes({ playerId: 7 })).toEqual(['strike', 'flight', 'receive']);
 });
@@ -396,7 +513,7 @@ test('a drawn header replaces the strike of a shot the user headed', () => {
   expect(headed.clips.slice(0, 3).map((c) => [c.scene, c.durationMs])).toEqual([
     ['strike', stadiumHeaderMs],
     ['flight', 550],
-    ['keeperCloseup', 800],
+    ['ready', stadiumReadyMs],
   ]);
   expect(playback(headed).frame).toMatchObject({ scene: 'strike', header: true });
   // A plain shot, or a header by a player with no drawn header, keeps the ordinary strike.

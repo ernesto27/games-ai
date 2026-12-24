@@ -31,6 +31,12 @@ The scoreboard reveals goals when playback ends.
 | [src/stadiumShot.js](src/stadiumShot.js)                              | Volley, camera pull-back and ball of River's stadium shot from test-animations                                                                |
 | [src/stadiumCelebration.js](src/stadiumCelebration.js)                | Celebration drawings and confetti of River's goal celebration from test-animations                                                            |
 | [src/stadiumIntercept.js](src/stadiumIntercept.js)                    | Jump close-up, low-angle stretch and deflected ball of River's interception from test-animations                                              |
+| [src/stadiumReady.js](src/stadiumReady.js)                            | Goal net and the two poses of River's keeper bracing for a rival shot, from test-animations                                                   |
+| [src/stadiumPunch.js](src/stadiumPunch.js)                            | Dive, climb to the crossbar and punched ball of River's keeper, from test-animations                                                          |
+| [src/stadiumCatch.js](src/stadiumCatch.js)                            | Mirrored dive, stretch and held ball of River's keeper catching a shot, from test-animations                                                  |
+| [src/stadiumGoalKick.js](src/stadiumGoalKick.js)                      | Drop, volley and ball in the sky when River's keeper puts it back into play, from test-animations                                             |
+| [src/stadiumConceded.js](src/stadiumConceded.js)                      | Shot past the diving keeper and the net bulging behind him, from test-animations                                                              |
+| [src/stadiumCorner.js](src/stadiumCorner.js)                          | The corner kick beside the flag and the cross in the sky, from test-animations                                                            |
 | [src/stadiumHeader.js](src/stadiumHeader.js)                          | Jump, low-angle header drawings and ball of River's header from test-animations                                                               |
 | [src/stadiumSlide.js](src/stadiumSlide.js)                            | Run, jump and slide of River's stadium slide from test-animations, over speed streaks and the Monumental                                      |
 | [src/trackingShot.js](src/trackingShot.js)                            | The duel's sky or Monumental stands, tilted grass and speed lines, shared by dribble scenes and the run-up                                    |
@@ -39,6 +45,7 @@ The scoreboard reveals goals when playback ends.
 | [src/actions.js](src/actions.js)                                      | Receiver selection, contested actions, defensive counters, possession outcomes and scoring                                                    |
 | [src/techniques.js](src/techniques.js)                                | Special moves, rating bonuses, costs and role requirements                                                                                    |
 | [src/encounters.js](src/encounters.js)                                | Opponent proximity, repeat contact, possession checks, command costs and confirmation                                                         |
+| [src/corners.js](src/corners.js)                                      | Practice corners: where both teams stand and who can cut out the cross                                                                        |
 | [src/director.js](src/director.js)                                    | Converts a resolved play to timed clips and advances the playback clock                                                                       |
 | [src/cinema.js](src/cinema.js)                                        | Phaser overlay texture, speed and skip controls, and shutdown cleanup                                                                         |
 | [src/cinematicArt.js](src/cinematicArt.js)                            | Draws each camera view, player poses, ball flight and effects                                                                                 |
@@ -157,17 +164,18 @@ its starting XI after the 2000 Copa Libertadores final, placed in the game's 4-3
 slots rather than their historical numbers. `appearance` in [appearances.js](src/appearances.js)
 gives outfield players the royal blue shirt with `band: true`. The shirt renderer in
 [player.js](src/player.js) then draws a gold chest band, Quilmes on the front and a
-gold back number above the band. Each kit's `fold` sets its cel-shading tone. The
-keeper keeps the amber shirt with a diagonal sash.
+gold back number above the band. Each kit's `fold` sets its cel-shading tone. Keepers
+only exist as drawings.
 
 [appearances.js](src/appearances.js) selects the full-body runner sheets and action strips
-from RIV #10 (Gallardo) for River outfielders and BOC #9 (Palermo) for Boca outfielders.
+from RIV #10 (Gallardo) for River outfielders and BOC #10 (Riquelme) for Boca outfielders.
+Without a drawn block, a Boca outfielder who blocks a shot plays the interception too.
 The shared River front runner sheet depicts Francescoli; the shared side runner and action
 strips depict Gallardo. River #9 uses his own
 [shot strip](public/players/river/francescoli/shoot-v2.webp).
 The drawings include each source player's face, kit and number. Portraits, labels and
-match attributes come from the selected player. Keeper artwork and animations come
-from the keeper's profile. Undrawn angles still use the joint-based renderer.
+match attributes come from the selected player. Keepers play their
+own stadium scenes and are never drawn by `player.js`. Undrawn angles still use the joint-based renderer.
 
 While a River outfielder is controlled, the live view shows Francescoli's side-on
 [run](public/players/river/francescoli/run-side-stadium.webp) from test-animations' "Conducción
@@ -178,7 +186,7 @@ the right of the screen, whichever way he moves on the map.
 Boca outfielders get the same shot with Riquelme's
 [run](public/players/boca/riquelme/run-side-stadium.webp), drawn facing left: the profile's
 `facesLeft` makes the runner, the ball and the grass blades all go toward the left of the screen,
-the way Boca attacks. Their keeper keeps the joint-based run.
+the way Boca attacks. A keeper with the ball holds the first drawing of his goal kick.
 The stands stay in place behind him, while `preview.js` calls the environment's `stream`:
 the turf's bands run toward the horizon under the blades, as in the front view, while the
 stands hold still. At rest the shot holds its drawing. A controlled keeper keeps the front view below.
@@ -246,8 +254,8 @@ A completed pass to a River outfielder, from a teammate or the keeper, cuts from
 flight straight to live play: `director.js` skips the receive scene for any receiver with a
 side-on run, so he picks the ball up in the side-on view. Other receivers keep the receive scene.
 
-Open `/sheet.html?kit=river&player=BOC-10&motion=1` to see Riquelme's character use
-Palermo's Boca 1997 motion art. The [Riquelme portrait](public/players/boca/riquelme/portrait.png)
+Open `/sheet.html?kit=river&player=BOC-10&motion=1` to see Riquelme's
+motion art, shared by every Boca outfielder. The [Riquelme portrait](public/players/boca/riquelme/portrait.png)
 appears on his sheet and in encounters. The [Palermo portrait](public/players/boca/palermo/portrait.webp)
 appears on the BOC #9 sheet. In River practice, choose any Boca outfielder under Debug → Give ball to
 to see the shared running artwork.
@@ -257,20 +265,18 @@ Use **Inspect motion** on a portrait to open the animated sheet, for example
 `/sheet.html?kit=river&player=RIV-7&motion=1`. For single-expression portraits
 the sheet shows a side stride and front ball contact alongside the standing views.
 River #1 shows the [Burgos portrait](public/players/river/burgos/portrait.png)
-at `/sheet.html?kit=river&player=RIV-1`. His `river97: 'keeper'` profile selects
-purple colours in `appearance` and gloves and a sash-free shirt in `drawPlayer`.
+at `/sheet.html?kit=river&player=RIV-1`. He is never drawn by
+`drawPlayer`: the live view and every scene use his own drawings, so the sheet has no motion view.
 To preview distribution, open Debug in River practice and select RIV #1 under
-Give ball to. Press Escape on the receiver map to see his command portrait.
+Give ball to.
 
 River #11 uses the [Berti illustration](public/players/river/berti/portrait.png)
 on his sheet. The pitch and cinematics use his [front](public/players/river/berti/head.png)
 and [turned](public/players/river/berti/turn.png) views with the short-sleeved River kit.
-The pass selector uses his [avatar](public/players/river/berti/avatar.png) and the
-command menu uses his [chest portrait](public/players/river/berti/menu.png).
+The pass selector uses his [avatar](public/players/river/berti/avatar.png).
 
 River #7 has a [Salas illustration](public/players/river/salas/portrait.png) at
-`/sheet.html?kit=river&player=RIV-7`, a [pass avatar](public/players/river/salas/avatar.png)
-and a [command portrait](public/players/river/salas/menu.png). His [front](public/players/river/salas/head.png)
+`/sheet.html?kit=river&player=RIV-7` and a [pass avatar](public/players/river/salas/avatar.png). His [front](public/players/river/salas/head.png)
 and [turned](public/players/river/salas/turn.png) heads are used for the joint-based views.
 The opening pass in River practice gives Salas the ball and displays Gallardo's receiving
 and running sprites. Press Space during the pass to skip to first touch.
@@ -278,8 +284,7 @@ and running sprites. Press Space during the pass to skip to first touch.
 The `river97` setting selects the reference shirt and sleeve length independently
 of the captain's armband. It has no effect on match speed. River #9 has a
 [Francescoli concept](public/players/river/francescoli/portrait.png) at
-`/sheet.html?kit=river&player=RIV-9`. His [avatar](public/players/river/francescoli/avatar.png)
-and [command portrait](public/players/river/francescoli/menu.png) appear when choosing a play.
+`/sheet.html?kit=river&player=RIV-9`. His [avatar](public/players/river/francescoli/avatar.png) appears when choosing a receiver.
 The [front](public/players/river/francescoli/head.png) and
 [turned](public/players/river/francescoli/turn.png) heads cover portraits and other views.
 For custom portraits, `preview.js` passes elapsed time to `gait.js` for breathing.
@@ -513,14 +518,16 @@ catches a shot or collects a loose ball. After any save playback,
 can afford a pass. Escape returns to the commands without spending energy.
 
 ```text
-Burgos catches a shot → choose #3 at 17 m → confirm Throw
-  → resolve interceptions → play the throw → control #3 if complete
+Burgos catches a shot → choose #3 at 17 m → confirm Kick
+  → resolve interceptions → play the goal kick → control #3 if complete
 ```
 
-`passDelivery` in [actions.js](src/actions.js) chooses a throw up to and including
-25 metres and a kick beyond that. The map previews this choice. The action stores
-it before possession changes, even on an interception. The director copies it
-into playback so the animation uses the intended receiver's distance.
+`passDelivery` in [actions.js](src/actions.js) names every keeper's pass a kick, near or
+far, and the map shows it. The action stores it before possession changes, even on an
+interception. Each keeper plays his [goal kick](public/players/river/burgos/goal-kick-stadium.webp)
+(`stadiumGoalKick.js`) in place of the strike and flight scenes, and the live view holds its
+first drawing while he has the ball. When he cuts out a pass or stops a dribble he plays his
+catch, or his punch if the ball runs loose.
 
 ## Action resolution
 
@@ -557,25 +564,60 @@ outright and one at or above 0.95 loses outright. Otherwise a margin under
 
 In practice every Boca shot waits for the River keeper. `decide` in [ai.js](src/ai.js)
 leaves the shot as a pending encounter with `shot: true`, so the match freezes before any
-roll. The command menu puts the keeper's portrait against the shooter's and offers two
-saves, picked with a direction as on the NES:
+roll. The command menu names the keeper and the shooter and offers two
+saves, picked with the arrows and Enter like any other play:
 
-| Keys   | Save  | Effect                                                                                     |
-| ------ | ----- | ------------------------------------------------------------------------------------------ |
-| ← or → | Catch | Normal keeper rating. Holds the ball, then the keeper distributes. A near tie spills it.   |
-| ↑      | Punch | +15 save rating. Never holds: the ball lands loose 13 m out, away from the shooter's side. |
+| Save  | Effect                                                                                     |
+| ----- | ------------------------------------------------------------------------------------------ |
+| Catch | Normal keeper rating. Holds the ball, then the keeper distributes. A near tie spills it.   |
+| Punch | +15 save rating. Never holds: the ball lands loose 13 m out, away from the shooter's side. |
 
 `answerShot` in [simulation.js](src/simulation.js) resolves the shot through
 `finishEncounter`, which passes the save to `resolveAction`. Control then returns as after
 any rival action. Escape cannot cancel a pending shot. The cut-in holds the ball in the
-air for 1.1 s, then shows the keeper diving to catch or leaping with both fists. AI matches
-keep the old automatic save.
+air for 1.1 s and Burgos [bracing](public/players/river/burgos/ready-stadium.webp) in front of his
+net for 1.5 s before the menu opens (`stadiumReady.js`). AI matches keep the old automatic save.
+Both keepers, Burgos and [Córdoba](public/players/boca/cordoba/portrait.webp), play the same
+scenes with their own drawings, which `keeperArt` in [roster.js](src/roster.js) lists. Every save
+opens on the dive, so it never gives away how it ends:
+
+- He holds the ball: `stadiumCatch.js`.
+- He punches it away or it spills loose: `stadiumPunch.js`.
+- A goal: `stadiumConceded.js`, then the celebration.
+
+Córdoba also braces for the user's shots, before his dive.
 
 ```text
-Boca shoots ─► encounter { shot: true } ─► menu: Burgos vs shooter
-   ← → Catch ─► Saved (keeper passes next) · Loose ball · Goal
-   ↑   Punch ─► Punched (loose ball, nearest River player takes control) · Loose ball · Goal
+Boca shoots ─► encounter { shot: true } ─► strike ─► flight ─► Burgos braces ─► menu: Burgos vs shooter
+   Catch ─► Saved (keeper passes next) · Loose ball · Goal
+   Punch ─► Punched (loose ball, nearest River player takes control) · Loose ball · Goal
 ```
+
+### Corners
+
+In practice 55% of the blocked shots go out for a corner, the same share as in AI matches.
+`followCorner` in [encounters.js](src/encounters.js) decides it and `startCorner` in
+[corners.js](src/corners.js) sets both teams: the #10 at the flag, four finishers with their
+markers in the area and one teammate short. `match.corner` holds the step.
+
+```text
+blocked shot ─► corner: 'kick' ─► pass map: choose a receiver (no Back) ─► cross
+   his marker wins ─► Intercepted · Loose ball
+   reaches the area ─► corner: 'control' ─► Header, or Control to bring it down and play on
+   short pass ─► normal play
+```
+
+The cross flies over everyone but the receiver's marker. The rival's corner runs by itself in
+`cpuCorner` ([simulation.js](src/simulation.js)): he waits 1.5 s, crosses to a random finisher,
+and a completed cross is always headed. The user's keeper has no save menu for it.
+
+The Debug panel's "Force River corner" and "Force Boca corner" buttons call `forceCorner` and start a
+real corner in the match, unlike the scenes the other buttons rehearse.
+
+River's corners play Francescoli's [corner kick](public/players/river/francescoli/corner-stadium.webp)
+(`stadiumCorner.js`) in place of the strike and flight scenes. Boca's play
+[Riquelme's](public/players/boca/riquelme/corner-stadium.webp), mirrored toward the left. Each entry
+gives the drawing's `height` and `bootX`, which keep both takers equally tall and their standing boot still.
 
 ### Restarting after a goal
 

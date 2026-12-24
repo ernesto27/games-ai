@@ -1,3 +1,4 @@
+import { cornerMarker } from './corners.js';
 import { slide } from './techniques.js';
 import { inPenaltyArea, pitch, random, ticksPerSecond } from './match.js';
 
@@ -7,7 +8,7 @@ import { inPenaltyArea, pitch, random, ticksPerSecond } from './match.js';
 /** @typedef {'Beat tackle'|'Kept possession'|'Tackled'|'Pass complete'|'Intercepted'|'Blocked'|'Saved'|'Punched'|'Wide'|'Goal'|'Loose ball'} Outcome */
 /** How the user's keeper meets a rival shot. Catch holds the ball; Punch is safer but
  * clears it loose. @typedef {'Catch'|'Punch'} Save */
-/** @typedef {{action:Action, actorId:number, outcome:Outcome, playerId:number, faced:number[], critical:boolean, delivery?:'Throw'|'Kick', technique?:import('./techniques.js').Special['title'], counter?:import('./techniques.js').Counter, save?:Save, header?:boolean}} ActionResult */
+/** @typedef {{action:Action, actorId:number, outcome:Outcome, playerId:number, faced:number[], critical:boolean, delivery?:'Kick', technique?:import('./techniques.js').Special['title'], counter?:import('./techniques.js').Counter, save?:Save, corner?:boolean, header?:boolean}} ActionResult */
 
 /** @param {Match} match */
 export function passTargets({ players, controlledId }) {
@@ -23,7 +24,6 @@ export function distance(a, b) {
 }
 
 const dribbleRecoverySeconds = 2;
-const throwRangeMetres = 25;
 // Fists reach a shot that hands cannot hold, in rating points added to the keeper's save.
 const punchBonus = 15;
 const punchClearanceMetres = 13;
@@ -35,10 +35,9 @@ const shotFalloffPerMetre = 2;
 // Every dive tires the keeper a little, whether he stops the shot or not.
 const saveCost = 6;
 
-/** @param {Player} carrier @param {Player} target */
-export function passDelivery(carrier, target) {
-  if (carrier.role !== 'keeper') return 'Pass';
-  return distance(carrier, target) <= throwRangeMetres ? 'Throw' : 'Kick';
+/** A keeper always kicks the ball back into play. @param {Player} carrier */
+export function passDelivery(carrier) {
+  return carrier.role === 'keeper' ? 'Kick' : 'Pass';
 }
 
 /** Opponents within two metres of the ball's path, in travel order.
@@ -112,7 +111,7 @@ export function resolveAction(match, action, defenderIds, target, special, save,
   const moves = {};
   if (save) moves.save = save;
   if (action === 'Pass') {
-    const delivery = passDelivery(carrier, target);
+    const delivery = passDelivery(carrier);
     if (delivery !== 'Pass') moves.delivery = delivery;
   }
   if (special) moves.technique = special.title;
@@ -155,7 +154,10 @@ export function resolveAction(match, action, defenderIds, target, special, save,
   }
 
   const pass = action === 'Pass';
-  const path = inLane(carrier, pass ? target : goal, opponents);
+  const path =
+    pass && match.corner === 'kick'
+      ? cornerMarker(target, opponents)
+      : inLane(carrier, pass ? target : goal, opponents);
   for (const opponent of path) {
     if (!pass && opponent.role === 'keeper') continue;
     faced.push(opponent.id);
