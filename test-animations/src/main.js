@@ -367,6 +367,20 @@ const JUGADORES = {
   salas: {
     nombre: 'Salas (7)',
     animaciones: {
+      esquina: {
+        ...ESQUINA,
+        archivo: 'assets/salas/esquina.webp',
+        apoyoX: [252, 256, 259, 262, 238, 244],
+        alturaSprite: 457,
+      },
+      cabezazo: { ...CABEZAZO, archivo: 'assets/salas/cabezazo.webp' },
+      festejo: { ...FESTEJO, archivo: 'assets/salas/festejo.webp' },
+      interceptarPase: { ...INTERCEPCION, archivo: 'assets/salas/intercepcion.webp' },
+      barridaEstadio: { ...BARRIDA, archivo: 'assets/salas/barrida.webp' },
+      disparoEstadio: { ...DISPARO, archivo: 'assets/salas/disparo.webp' },
+      paseEstadio: { ...PASE_ESTADIO, archivo: 'assets/salas/pase.webp' },
+      conduccion: { ...CONDUCCION, archivo: 'assets/salas/conduccion.webp' },
+      regate: { ...REGATE, archivo: 'assets/salas/regate.webp' },
       correr: {
         nombre: 'Correr',
         archivo: 'assets/salas_correr.png', // pelota dibujada en el sprite
