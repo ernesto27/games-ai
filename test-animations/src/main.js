@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { actualizarConduccion, crearCesped } from './conduccion.js';
-import { duracionesPase } from './paseEstadio.js';
+import { actualizarAreaPase, duracionesPase } from './paseEstadio.js';
 import { actualizarEsquina, duracionesEsquina } from './esquina.js';
 import { actualizarDisparo, duracionesDisparo } from './disparoEstadio.js';
 import { actualizarBarrida, cuadrosBarrida } from './barridaEstadio.js';
@@ -41,6 +41,16 @@ const PASE_ESTADIO = {
   escenario: ESTADIO,
   ciclosCarrera: 2,
   duracionCuadro: duracionesPase,
+};
+
+const AREA_PASE = {
+  nombre: 'Área – Pase',
+  frameWidth: 464,
+  frameHeight: 608,
+  fps: 0.5,
+  loop: true,
+  escenario: ESTADIO,
+  actualizarEscenario: actualizarAreaPase,
 };
 
 const REGATE = {
@@ -153,6 +163,10 @@ function animacionesBoca(carpeta) {
     paseEstadio: {
       ...PASE_ESTADIO,
       archivo: `assets/boca/${carpeta}/pase-2000.webp`,
+    },
+    'area-pase': {
+      ...AREA_PASE,
+      archivo: `assets/boca/${carpeta}/area-pase-2000.webp`,
     },
     correr: {
       ...carrera,
@@ -286,6 +300,10 @@ const JUGADORES = {
       paseEstadio: {
         ...PASE_ESTADIO,
         archivo: 'assets/francescoli/francescoli_pase_38m48.webp',
+      },
+      'area-pase': {
+        ...AREA_PASE,
+        archivo: 'assets/francescoli/francescoli_area-pase_38m50.webp',
       },
       conduccion: {
         ...CONDUCCION,

@@ -19,6 +19,26 @@ export const duracionesPase = poses.map(({ ms }, i) => (poses[i + 1]?.ms ?? cort
 // Coordenadas de pantalla para el encuadre de 800 x 600.
 const horizontal = (x, lado) => 400 + lado * (x - 400);
 
+// 38:50. El receptor mantiene la pose mientras el pase llega a media altura.
+export function actualizarAreaPase(escena, tiempo) {
+  const { jugador, pelota, fondo, cesped, sombraJugador, sombraPelota, lado } = escena;
+  if (tiempo === 0) {
+    fondo.setDisplaySize(800, 600).setPosition(400, 126);
+    cesped.clear().fillGradientStyle(0x56871e, 0x56871e, 0x77af35, 0x77af35)
+      .fillRect(0, 326, 800, 274);
+    pelota.setTexture('pelotaAerea');
+    sombraPelota.setVisible(false);
+    // El botín queda plantado mientras la pelota cruza el plano.
+    jugador.setScale(0.59).setPosition(horizontal(367, lado), 465);
+    sombraJugador.setScale(0.48, 0.5).setPosition(horizontal(337, lado), 450);
+  }
+  const ms = jugador.anims.accumulator;
+  const t = Math.min(ms / 740, 1);
+  pelota.setPosition(horizontal(325 + 245 * t, lado), -42 + 55 * t + 50 * t * t)
+    .setScale(31 / radioTextura)
+    .setFrame(Math.floor(ms / 55) % (pelota.texture.frameTotal - 1));
+}
+
 function mostrarVuelo({ jugador, fondo, pelota, lado }, t) {
   jugador.setVisible(false);
   fondo.setAngle(0).setDisplaySize(2300, 1725)

@@ -1,20 +1,17 @@
-[] - cuando doy un pase en el area deberia mostrar opciones con una animacion del jugador y la pelota en el aire
+[x] - cuando doy un pase en el area deberia mostrar opciones con una animacion del jugador y la pelota en el aire
 [] - cuando se patea de lejos, si hay jugadores del contrario en el frente deberian intentar frenar
 [] - mas alcance de lejos: que el defensor llegue a 2 metros cuando esta cerca del que patea y hasta 4 metros cuando esta mas lejos, porque tiene mas tiempo para reaccionar
- [] - mostrar el intento fallido: una escena corta del defensor estirandose y la pelota que sigue de largo. usar los dibujos de corte que ya existen, no hacen falta imagenes nuevas
+[] - mostrar el intento fallido: una escena corta del defensor estirandose y la pelota que sigue de largo. usar los dibujos de corte que ya existen, no hacen falta imagenes nuevas
 [] - cuando marco. mis jugadores rodean al rival y se ponden detras
-[x] - despues de dribealr existo , no puedo ir en diagonal
-[x] - cuanod el arquero ataja con un puño deberia haber mas posiblidades de que sea corner
 [] - scena cuando se pierde la pelota 
 [] - scena cuando se para la pelota desde un pase
-[] - cuando un jugador recivbe un pase en el area , agregar cineatica pase aire
+[x] - cuando un jugador recivbe un pase en el area , agregar cineatica pase aire
 [] - final partido scena
 [] - los jugadores tienen tendencia a amontonarse,  deberia estar mas separados
 [] - el jugador que lleva le pelota se mueve muy rapido , hazlo mas lento y que los compañeros suban mas rapido en el mapa
 [] improve AI movement,  ahora sigue al jugador con pelota solamente, todos al mismo tiempo
 [] - si se patea en el area deberia haber mas chances de gol
 [] - cuando no se tiene la pelota, seleccionaar automaticamente jugador mas cerncano a rival con pelota
-[x] - imagen de castrili arbitro cuando empeiza el partido mediot tiempo y termina
 [] - opcion idioma español ingles
 [] - cuando gano un duelo,  el jugador que perdio no puede nunca volve a tener un duelo, despues de 2 segundos deberia poder hacerlo
 [] - arquedo animacion atajar pelota o gol
@@ -24,6 +21,9 @@
 [x] - corte de scena medio tiempo
 [x] - agregar tiro de esquina,  deberia pasar cuando un arquero despeja
 [x] opcion envair centro ,  jugador cabecea
+[x] - despues de dribealr existo , no puedo ir en diagonal
+[x] - imagen de castrili arbitro cuando empeiza el partido mediot tiempo y termina
+[x] - cuanod el arquero ataja con un puño deberia haber mas posiblidades de que sea corner
 [x] - el arquero pierde energia?
 [x] - en interrupcion de pase aparece palermo a veces
 [x] - animacion arquero
