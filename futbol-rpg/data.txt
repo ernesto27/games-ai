@@ -4,7 +4,7 @@
  [] - mostrar el intento fallido: una escena corta del defensor estirandose y la pelota que sigue de largo. usar los dibujos de corte que ya existen, no hacen falta imagenes nuevas
 [] - cuando marco. mis jugadores rodean al rival y se ponden detras
 [] - despues de dribealr existo , no puedo ir en diagonal
-[] - cuanod el arquero ataja con un puño deberia haber mas posiblidades de que sea corner
+[x] - cuanod el arquero ataja con un puño deberia haber mas posiblidades de que sea corner
 [] - scena cuando se pierde la pelota 
 [] - scena cuando se para la pelota desde un pase
 [] - cuando un jugador recivbe un pase en el area , agregar cineatica pase aire

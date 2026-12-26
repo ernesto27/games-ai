@@ -602,18 +602,20 @@ Córdoba also braces for the user's shots, before his dive.
 ```text
 Boca shoots ─► encounter { shot: true } ─► strike ─► flight ─► Burgos braces ─► menu: Burgos vs shooter
    Catch ─► Saved (keeper passes next) · Loose ball · Goal
-   Punch ─► Punched (loose ball, nearest River player takes control) · Loose ball · Goal
+   Punch ─► Punched (corner, or the nearest player collects it) · Loose ball · Goal
 ```
 
 ### Corners
 
-In practice 55% of the blocked shots go out for a corner, the same share as in AI matches.
+In practice 55% of the blocked shots go out for a corner, the same share as in AI matches. So do
+70% of the shots a keeper punches away (`punchCornerChance`), on the side away from the shooter:
+the user's Punch, or any save the keeper could not hold.
 `followCorner` in [encounters.js](src/encounters.js) decides it and `startCorner` in
 [corners.js](src/corners.js) sets both teams: the #10 at the flag, four finishers with their
 markers in the area and one teammate short. `match.corner` holds the step.
 
 ```text
-blocked shot ─► corner: 'kick' ─► pass map: choose a receiver (no Back) ─► cross
+blocked or punched shot ─► corner: 'kick' ─► pass map: choose a receiver (no Back) ─► cross
    his marker wins ─► Intercepted · Loose ball
    reaches the area ─► corner: 'control' ─► Header, or Control to bring it down and play on
    short pass ─► normal play

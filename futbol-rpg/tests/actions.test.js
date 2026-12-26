@@ -200,6 +200,8 @@ test('shot balance across 2000 reproducible trials separates distance and goalke
     const state = createMatch(preview, 77);
     state.players[11].skills.save = save;
     for (let i = 0; i < 2000; i++) {
+      // The last shot may have left a corner to take.
+      state.encounter = state.corner = null;
       newAttack(state);
       state.players[9].x = x;
       state.players[9].energy = 100;
@@ -419,14 +421,16 @@ test('a kickoff is skipped once the ball has left the centre spot', () => {
   expect(match.controlledId).toBe(9);
 });
 
-test('a punch clears a rival shot to the nearest player at the edge of the area', () => {
-  const match = createMatch(preview, 5);
+test('a punch that stays in play goes to the nearest player at the edge of the area', () => {
+  // This punch does not go out for a corner.
+  const match = createMatch(preview, 6);
   Object.assign(match.players[20], { x: 12, y: 40 });
   match.ball = { ownerId: 20, x: 12, y: 40 };
   createRunner(match)(2000);
   expect(match.encounter).toMatchObject({ shot: true });
   expect(answerShot(match, 'Punch')).toBe(true);
   expect(match.lastAction).toMatchObject({ outcome: 'Punched', playerId: 0, save: 'Punch' });
+  expect(match.corner).toBeNull();
   const keeper = match.players[0];
   // The nearest player to where the punch lands collects it at once.
   const landing = { x: keeper.x + 13, y: keeper.y - 10 };
@@ -486,6 +490,8 @@ test('a keeper saves at full strength down to half his energy, then gets worse',
     let goals = 0;
     const state = createMatch(preview, 77);
     for (let i = 0; i < 2000; i++) {
+      // The last shot may have left a corner to take.
+      state.encounter = state.corner = null;
       newAttack(state);
       state.players[9].x = 96;
       state.players[9].energy = 100;

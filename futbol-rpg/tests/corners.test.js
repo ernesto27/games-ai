@@ -4,7 +4,7 @@ import { startCorner } from '../src/corners.js';
 import { sequence, stadiumCornerMs } from '../src/director.js';
 import { canHeader, commands, finishEncounter, forceCorner } from '../src/encounters.js';
 import { inPenaltyArea, preview } from '../src/match.js';
-import { createMatch, createRunner } from '../src/simulation.js';
+import { answerShot, createMatch, createRunner } from '../src/simulation.js';
 
 const command = (/** @type {string} */ name) => {
   const found = commands.find((c) => c.name === name);
@@ -56,6 +56,50 @@ test('about half the blocked shots go out for a corner on the side they were hit
   expect(blocked).toBeGreaterThan(50);
   expect(corners / blocked).toBeGreaterThan(0.4);
   expect(corners / blocked).toBeLessThan(0.7);
+});
+
+/** @param {'home'|'away'} side @param {number} seed @param {import('../src/actions.js').Save} [save] */
+function openShot(side, seed, save) {
+  const match = createMatch(preview, seed);
+  match.kickoffPass = false;
+  const id = side === 'home' ? 9 : 20;
+  const x = side === 'home' ? 91 : 14;
+  // Nobody but the keeper can stop it.
+  for (const p of match.players) if (p.role !== 'keeper') p.x = 52;
+  Object.assign(match.players[id], { x, y: 40 });
+  match.controlledId = id;
+  match.ball = { ownerId: id, x, y: 40 };
+  match.encounter = { defenderIds: [], manual: true, ...(save && { shot: true }) };
+  if (save) answerShot(match, save);
+  else finishEncounter(match, command('Shoot'));
+  return match;
+}
+
+test.each([
+  { side: /** @type {const} */ ('away'), save: /** @type {const} */ ('Punch'), goalX: 0 },
+  { side: /** @type {const} */ ('away'), save: /** @type {const} */ ('Catch'), goalX: 0 },
+  { side: /** @type {const} */ ('home'), save: undefined, goalX: 105 },
+])('most shots punched away give $side a corner ($save)', ({ side, save, goalX }) => {
+  let punched = 0;
+  let corners = 0;
+  for (let i = 1; i <= 1000; i++) {
+    const match = openShot(side, i * 7919, save);
+    const outcome = match.lastAction?.outcome;
+    if (outcome !== 'Punched' && outcome !== 'Loose ball') {
+      // A held ball or a goal never gives a corner.
+      expect(match.corner).toBeNull();
+      continue;
+    }
+    punched++;
+    if (match.corner !== 'kick') continue;
+    corners++;
+    // The shot came from y 40, so the ball goes out on the other side.
+    expect(match.ball).toEqual({ ownerId: match.controlledId, x: goalX, y: 0 });
+    expect(match.players[match.controlledId].team).toBe(side);
+  }
+  expect(punched).toBeGreaterThan(50);
+  expect(corners / punched).toBeGreaterThan(0.55);
+  expect(corners / punched).toBeLessThan(0.85);
 });
 
 test('a corner puts four finishers in the area, one short, and must be taken with a pass', () => {

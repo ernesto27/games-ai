@@ -9,6 +9,8 @@ import { pitch, ticksPerSecond } from './match.js';
 
 // How often a blocked shot runs out for a corner, as in AI matches (see competition.js).
 export const cornerChance = 0.55;
+// A keeper's fists send the ball behind his own goal more often than a block does.
+export const punchCornerChance = 0.7;
 // The rival walks over to the flag before he kicks.
 const rivalWaitTicks = 1.5 * ticksPerSecond;
 

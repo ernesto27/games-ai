@@ -1,8 +1,8 @@
 import { placeKickoff } from './competition.js';
-import { cornerChance, startCorner } from './corners.js';
+import { cornerChance, punchCornerChance, startCorner } from './corners.js';
 import { specials, canUseTechnique } from './techniques.js';
 import { passTargets, resolveAction } from './actions.js';
-import { inPenaltyArea, random, recoveringFromDribble } from './match.js';
+import { inPenaltyArea, pitch, random, recoveringFromDribble } from './match.js';
 /** @typedef {ReturnType<typeof import('./simulation.js').createMatch>} Match */
 /** `shot`: a rival shot waits for the user's keeper to choose Catch or Punch.
  * @typedef {{defenderIds: number[], manual: boolean, shot?: boolean}} Encounter */
@@ -154,8 +154,19 @@ export function forceCorner(match, side) {
   if (side === 'home') checkEncounter(match, true);
 }
 
+/** Whether the keeper punched a shot away: the user's Punch, or any save he could not hold,
+ * which plays the same punch on screen.
+ * @param {import('./actions.js').ActionResult} action @param {Match['players'][number]} player */
+function punchedShot({ action, outcome }, player) {
+  return (
+    action === 'Shoot' &&
+    player.role === 'keeper' &&
+    (outcome === 'Punched' || outcome === 'Loose ball')
+  );
+}
+
 /** Open the next step of a corner: his choice for a receiver in the area, or a new corner after
- * a blocked shot. The user's steps stop play with their own menu; the CPU plays its own.
+ * a blocked or punched shot. The user's steps stop play with their own menu; the CPU plays its own.
  * @param {Match} match @param {boolean} crossed Whether this action was the corner kick. */
 function followCorner(match, crossed) {
   const { lastAction: action, players } = match;
@@ -167,5 +178,8 @@ function followCorner(match, crossed) {
     match.corner = 'control';
   else if (action.outcome === 'Blocked' && random(match) < cornerChance)
     startCorner(match, side, y);
+  else if (punchedShot(action, receiver) && random(match) < punchCornerChance)
+    // The fists send it away from the shooter's side.
+    startCorner(match, side, pitch.height - y);
   if (match.corner && side === 'home') checkEncounter(match, true);
 }
