@@ -51,7 +51,7 @@ export const refereeWatchMs = 1500;
 export const refereeWhistleMs = 1500;
 
 /** Which participants have drawn art that changes a dribble's scenes.
- * @typedef {{slide?:(id:number) => boolean, beat?:(id:number) => boolean, stadiumPass?:(id:number) => boolean, stadiumShot?:(id:number) => boolean, header?:(id:number) => boolean, intercept?:(id:number, action:import('./actions.js').Action) => boolean, sideRun?:(id:number) => boolean, corner?:(id:number) => boolean, areaPass?:(id:number) => boolean}} DrawnArt */
+ * @typedef {{slide?:(id:number) => boolean, beat?:(id:number) => boolean, stadiumPass?:(id:number) => boolean, stadiumShot?:(id:number) => boolean, header?:(id:number) => boolean, intercept?:(id:number) => boolean, sideRun?:(id:number) => boolean, corner?:(id:number) => boolean, areaPass?:(id:number) => boolean}} DrawnArt */
 
 /** Copy only display data. Playback has no reference to the mutable match.
  * @param {import('./actions.js').ActionResult} result @param {Match['players']} players
@@ -185,7 +185,7 @@ export function sequence(result, players, art = {}) {
       // outfielder, cuts from the ball's flight straight to live play: after a stadium pass,
       // a keeper's throw or kick, or a special pass. Other passes show the first touch, and a
       // drawn interception plays at its own pace, whether he keeps the ball or it spills loose.
-      interception = outcome !== 'Pass complete' && Boolean(art.intercept?.(playerId, action));
+      interception = outcome !== 'Pass complete' && Boolean(art.intercept?.(playerId));
       // A keeper holds the pass he cuts out, or punches it loose.
       if (outcome !== 'Pass complete' && keeps(playerId)) {
         if (outcome === 'Intercepted') add('catch', stadiumCatchMs, playerId);

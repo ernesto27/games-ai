@@ -126,9 +126,8 @@ export function createCinema(scene, kits) {
     stadiumShot: (id) => Boolean(kits[id].stadiumShot),
     // The header's jump borrows the first drawing of the interception.
     header: (id) => Boolean(kits[id].headerAnimation && kits[id].interceptAnimation),
-    // It also covers a blocked shot for players without a drawn block, such as Boca's.
-    intercept: (id, action) =>
-      Boolean(kits[id].interceptAnimation) && (action === 'Pass' || !kits[id].animations.block),
+    // It also covers a blocked shot or header, instead of the older block strip.
+    intercept: (id) => Boolean(kits[id].interceptAnimation),
     sideRun: (id) => Boolean(kits[id].sideRun),
     corner: (id) => Boolean(kits[id].cornerAnimation),
     areaPass: (id) => Boolean(kits[id].areaPassAnimation),
