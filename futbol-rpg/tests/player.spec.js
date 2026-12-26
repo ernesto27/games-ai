@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { giveBall, skipKickoff } from './kickoff.js';
+import { giveBall, skipKickoff, skipReferee } from './kickoff.js';
 
 test('player and pitch stay still until movement and stop on focus loss', async ({ page }) => {
   await page.goto('/?scene=player');
@@ -516,6 +516,7 @@ test('a direction held through a dribble keeps the carrier running afterwards', 
 test('the pause button freezes the match until it is pressed again', async ({ page }) => {
   await page.goto('/?scene=player&kit=river');
   await expect(page.getByRole('status')).toContainText('Canvas ready');
+  await skipReferee(page);
   await expect(page.locator('#playback')).toBeVisible();
   await page.keyboard.press('Space');
   await expect(page.locator('#playback')).toBeHidden();

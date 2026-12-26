@@ -405,6 +405,28 @@ const JUGADORES = {
     nombre: 'Óscar Córdoba',
     animaciones: animacionesArquero('boca/cordoba', 'cordoba'),
   },
+  castrilli: {
+    nombre: 'Javier Castrilli (árbitro)',
+    animaciones: {
+      video: {
+        nombre: 'Reloj y silbato (34:46–34:48)',
+        archivo: 'assets/castrilli/castrilli_silbato_34m46.webp',
+        primerPlano: true,
+        frameWidth: 624,
+        frameHeight: 504,
+        fps: 0.5,
+        loop: true,
+      },
+      reloj: {
+        nombre: 'Mirar el reloj (ocre)',
+        archivo: 'assets/castrilli/castrilli_reloj_34m46_v2.webp',
+        frameWidth: 512,
+        frameHeight: 512,
+        fps: 1,
+        loop: true,
+      },
+    },
+  },
 };
 
 // Vite enumera los archivos sin descargarlos. La precarga y los selectores
@@ -524,8 +546,9 @@ class AnimScene extends Phaser.Scene {
     this.lado = (JUGADORES[jugador].lado ?? 1) * (espejo ? -1 : 1);
     const key = clave(jugador, a.reutiliza ?? tipo);
     const escenario = a.escenario;
-    const alto = escenario?.alto ?? ALTO_PROBADOR;
     const escala = escenario?.escala ?? ESCALA;
+    // En los primeros planos el brazo y el torso llegan al borde del cuadro.
+    const alto = a.primerPlano ? a.frameHeight * escala : (escenario?.alto ?? ALTO_PROBADOR);
     if (this.scale.height !== alto) this.scale.setGameSize(ANCHO_PROBADOR, alto);
 
     this.fondo.setVisible(Boolean(escenario));
@@ -537,7 +560,7 @@ class AnimScene extends Phaser.Scene {
       this.cesped.setVisible(false);
       this.sombraJugador.setVisible(false);
       this.sombraPelota.setVisible(false);
-      this.jugador.setVisible(true).setPosition(ANCHO_PROBADOR / 2, alto - 12).setScale(escala);
+      this.jugador.setVisible(true).setPosition(ANCHO_PROBADOR / 2, a.primerPlano ? alto : alto - 12).setScale(escala);
       this.pelota.setTexture('pelota');
     }
     this.pelota.setFlipX(this.lado < 0);
@@ -672,6 +695,7 @@ function llenarTipos() {
   for (const [t, a] of Object.entries(JUGADORES[selJugador.value].animaciones)) {
     selTipo.add(new Option(a.nombre, t));
   }
+  btnTodas.disabled = selTipo.length < 2;
   if ([...selTipo.options].some((o) => o.value === anterior)) selTipo.value = anterior;
 }
 

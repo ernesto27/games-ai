@@ -1,4 +1,4 @@
-import { playback, sequence, shotWindup } from './director.js';
+import { playback, refereeCall, sequence, shotWindup } from './director.js';
 import { drawScene } from './cinematicArt.js';
 import { bindings } from './mapControls.js';
 import { element } from './hud.js';
@@ -32,7 +32,11 @@ export function createCinema(scene, kits) {
     : undefined;
   if (stands && !(stands instanceof HTMLImageElement))
     throw new Error('Missing Monumental artwork');
-  const backdrop = { sky, cloud, stands };
+  const referee = scene.textures.exists('referee')
+    ? scene.textures.get('referee').getSourceImage()
+    : undefined;
+  if (referee && !(referee instanceof HTMLImageElement)) throw new Error('Missing referee artwork');
+  const backdrop = { sky, cloud, stands, referee };
   const controls = element('playback');
   const speed = element('speed');
   const skip = element('skip');
@@ -89,6 +93,7 @@ export function createCinema(scene, kits) {
     controls.hidden = true;
     tools.inert = false;
     screen.setVisible(false);
+    document.body.classList.remove('referee');
   }
   speed.addEventListener('click', changeSpeed, { signal });
   skip.addEventListener('click', () => movie?.skip(), { signal });
@@ -153,6 +158,13 @@ export function createCinema(scene, kits) {
      * @param {ReturnType<typeof import('./simulation.js').createMatch>} match */
     playShot(match) {
       start(playback(shotWindup(match.controlledId, match.players, art)), false);
+    },
+    /** Show the referee's whistle. Only River–Boca has his drawings.
+     * @param {ReturnType<typeof import('./simulation.js').createMatch>} match */
+    playReferee(match) {
+      if (!referee) return;
+      start(playback(refereeCall(match.players)), false);
+      document.body.classList.add('referee');
     },
     /** @param {number} deltaMs */
     update(deltaMs) {

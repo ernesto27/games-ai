@@ -2,6 +2,7 @@ import { expect, test } from 'vitest';
 import {
   sequence,
   playback,
+  refereeCall,
   runUpMs,
   shotStrikeMs,
   shotWindup,
@@ -520,4 +521,16 @@ test('a drawn header replaces the strike of a shot the user headed', () => {
   expect(shot(false).header).toBe(false);
   expect(shot(true, {}).header).toBe(false);
   expect(shotWindup(9, players).header).toBe(false);
+});
+
+test('the referee checks his watch, whistles and gives way to play', () => {
+  const match = createMatch(preview);
+  const before = snapshot(match);
+  const movie = playback(refereeCall(match.players));
+  expect(movie.frame).toMatchObject({ scene: 'watch', progress: 0 });
+  movie.advance(1500);
+  expect(movie.frame).toMatchObject({ scene: 'whistle', final: true });
+  movie.advance(1500);
+  expect(movie.frame).toBeNull();
+  expect(snapshot(match)).toEqual(before);
 });

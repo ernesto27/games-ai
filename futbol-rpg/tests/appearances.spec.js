@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { giveBall, skipKickoff } from './kickoff.js';
+import { giveBall, skipKickoff, skipReferee } from './kickoff.js';
 
 test('inspect both teams, retry a missing strip and scrub a rival animation', async ({ page }) => {
   await page.route('**/src/roster.js*', (route) =>
@@ -124,6 +124,7 @@ test('River #9 has a static portrait for targeting', async ({ page }) => {
 test('Gallardo uses his own avatar and first touch', async ({ page }) => {
   await observeDraws(page, '/gallardo/');
   await page.goto('/?scene=player&kit=river');
+  await skipReferee(page);
   await expect(page.locator('#playback')).toBeVisible();
   await page.keyboard.press('Space');
   await expect(page.locator('#playback')).toBeHidden();
@@ -332,6 +333,7 @@ test('River #11 shows Berti on his sheet and pass selector', async ({ page }) =>
   await expect(page.locator('#concept')).toBeVisible();
   await page.goto('/?scene=player&kit=river');
   await expect(page.getByRole('status')).toContainText('Canvas ready');
+  await skipReferee(page);
   await expect(page.locator('#playback')).toBeVisible();
   await page.keyboard.press('Space');
   await expect(page.locator('#playback')).toBeHidden();
@@ -355,6 +357,7 @@ test('the opening pass cuts to live play without a receive scene', async ({ page
   // live side-on view, so the old first touch never plays.
   await observeDraws(page, '/francescoli/');
   await page.goto('/?scene=player&kit=river');
+  await skipReferee(page);
   await expect(page.locator('#playback')).toBeVisible();
   await expect(page.locator('#playback')).toBeHidden({ timeout: 10000 });
   await expect(page.locator('#number')).toHaveText('5');

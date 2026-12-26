@@ -9,7 +9,7 @@ import { topSpeed } from './scroll.js';
 /** @typedef {import('./appearances.js').Appearance} Kit */
 /** @typedef {NonNullable<ReturnType<typeof import('./director.js').playback>['frame']>} Frame */
 /** The cinematic's backgrounds. `stands` is the Monumental, loaded for the River match only.
- * @typedef {{sky:HTMLImageElement,cloud:HTMLImageElement,stands?:HTMLImageElement}} Backdrop */
+ * @typedef {{sky:HTMLImageElement,cloud:HTMLImageElement,stands?:HTMLImageElement,referee?:HTMLImageElement}} Backdrop */
 const ivory = '#fff8dc';
 const gold = '#ffce43';
 

@@ -37,6 +37,7 @@ The scoreboard reveals goals when playback ends.
 | [src/stadiumGoalKick.js](src/stadiumGoalKick.js)                      | Drop, volley and ball in the sky when River's keeper puts it back into play, from test-animations                                             |
 | [src/stadiumConceded.js](src/stadiumConceded.js)                      | Shot past the diving keeper and the net bulging behind him, from test-animations                                                              |
 | [src/stadiumCorner.js](src/stadiumCorner.js)                          | The corner kick beside the flag and the cross in the sky, from test-animations                                                            |
+| [src/refereeScene.js](src/refereeScene.js)                            | Javier Castrilli checking his watch and whistling, from test-animations                                                                       |
 | [src/stadiumHeader.js](src/stadiumHeader.js)                          | Jump, low-angle header drawings and ball of River's header from test-animations                                                               |
 | [src/stadiumSlide.js](src/stadiumSlide.js)                            | Run, jump and slide of River's stadium slide from test-animations, over speed streaks and the Monumental                                      |
 | [src/trackingShot.js](src/trackingShot.js)                            | The duel's sky or Monumental stands, tilted grass and speed lines, shared by dribble scenes and the run-up                                    |
@@ -624,6 +625,10 @@ and a completed cross is always headed. The user's keeper has no save menu for i
 
 The Debug panel's "Force River corner" and "Force Boca corner" buttons call `forceCorner` and start a
 real corner in the match, unlike the scenes the other buttons rehearse.
+
+In River–Boca, `blowWhistle` in [main.js](src/main.js) plays the referee whenever `match.half`
+changes: before the kickoff, before the second half and at full time. A play that ends the half
+finishes first. Match time stands still while he is on screen, and Space skips him.
 
 River's corners play Francescoli's [corner kick](public/players/river/francescoli/corner-stadium.webp)
 (`stadiumCorner.js`) in place of the strike and flight scenes. Boca's play

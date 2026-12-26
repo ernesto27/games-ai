@@ -14,6 +14,7 @@ import { drawStadiumConceded } from './stadiumConceded.js';
 import { drawStadiumCorner } from './stadiumCorner.js';
 import { drawKeeper, drawStadiumGoalKick } from './stadiumGoalKick.js';
 import { drawPunchDive, drawStadiumPunch } from './stadiumPunch.js';
+import { drawReferee } from './refereeScene.js';
 import { drawStadiumReady } from './stadiumReady.js';
 import { drawStadiumShot } from './stadiumShot.js';
 import { drawStadiumSlide } from './stadiumSlide.js';
@@ -390,7 +391,10 @@ export function drawScene(ctx, kits, frame, backdrop) {
   /** @type {ShooterSprite|undefined} */
   let shooter;
   const passer = kits[frame.actorId];
-  if (frame.stadium && frame.scene === 'runUp') drawRunUp(ctx, passer, frame.progress, backdrop);
+  if (frame.scene === 'watch' || frame.scene === 'whistle')
+    drawReferee(ctx, backdrop, frame.scene, frame.progress);
+  else if (frame.stadium && frame.scene === 'runUp')
+    drawRunUp(ctx, passer, frame.progress, backdrop);
   else if (frame.scene === 'corner') drawStadiumCorner(ctx, passer, frame.progress);
   else if (frame.stadium && frame.scene === 'strike')
     drawStadiumKick(ctx, passer, frame.progress, backdrop);

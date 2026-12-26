@@ -93,6 +93,7 @@ class Pitch extends Phaser.Scene {
     // River host Boca at the Monumental: its painting stands behind the live view, the duels
     // and River's passes and shots.
     if (environment && kit.river) this.load.image('monumental', '/scenes/monumental.webp');
+    if (mode === 'player' && kit.river) this.load.image('referee', '/scenes/castrilli.webp');
   }
 
   create() {
@@ -243,16 +244,25 @@ class Pitch extends Phaser.Scene {
           corner.onclick = rivalCorner.onclick = null;
           corner.hidden = rivalCorner.hidden = true;
         });
+        // The referee opens each half and ends the match, after any play still on screen.
+        /** @type {string | null} */
+        let whistled = null;
+        const blowWhistle = () => {
+          if (match.half === whistled) return;
+          whistled = match.half;
+          // Bring the clock, half and score up to date before he covers the pitch.
+          render();
+          cinema.playReferee(match);
+        };
         /** @param {number} _time @param {number} deltaMs */
         const updateMatch = (_time, deltaMs) => {
-          if (cinema.playing) {
-            cinema.update(deltaMs);
-            if (cinema.playing) return;
-          } else {
+          if (cinema.playing) cinema.update(deltaMs);
+          else if (match.half === whistled) {
             run(deltaMs, readInput);
             playLatest();
-            if (cinema.playing) return;
           }
+          if (!cinema.playing) blowWhistle();
+          if (cinema.playing) return;
           syncMenu();
           render();
           renderMap();

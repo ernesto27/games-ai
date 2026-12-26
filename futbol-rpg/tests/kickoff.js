@@ -1,5 +1,16 @@
 import { expect } from '@playwright/test';
 
+/** The referee whistles before a River match kicks off. Skip him so the kickoff pass plays.
+ * @param {import('@playwright/test').Page} page */
+export async function skipReferee(page) {
+  await expect(page.locator('#playback')).toBeVisible();
+  const referee = page.locator('body.referee');
+  if (!(await referee.count())) return;
+  await page.keyboard.press('Space');
+  await expect(referee).toHaveCount(0);
+  await expect(page.locator('#playback')).toBeVisible();
+}
+
 /** Practice play, and every New attack, opens with an automatic pass from the centre spot
  * back to the closest teammate at least 10 m behind it: #7 for BAY, standing near
  * (38.5, 34), and Astrada (#5) for River. Skip its cinematic so he takes the ball and control.
@@ -9,6 +20,7 @@ export async function skipKickoff(page, team = 'BAY') {
   const receiver = team === 'RIV' ? '5' : '7';
   await expect(page.getByRole('status')).toContainText('Canvas ready');
   await expect(page.locator('#playback')).toBeVisible();
+  await skipReferee(page);
   await page.keyboard.press('Space');
   await expect(page.locator('#playback')).toBeHidden();
   await expect(page.locator('#outcome')).toHaveText(`Pass complete · ${team} #${receiver}`);

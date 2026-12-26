@@ -3,7 +3,7 @@ import { distance } from './actions.js';
 // A goal celebration lingers so the moment can sink in. Space still skips it.
 export const celebrateMs = 3000;
 
-/** @typedef {'closeup'|'counter'|'slide'|'duel'|'beat'|'runUp'|'carry'|'strike'|'flight'|'receive'|'ready'|'punchDive'|'punch'|'catchDive'|'catch'|'conceded'|'goalKick'|'corner'|'celebrate'} SceneName */
+/** @typedef {'closeup'|'counter'|'slide'|'duel'|'beat'|'runUp'|'carry'|'strike'|'flight'|'receive'|'ready'|'punchDive'|'punch'|'catchDive'|'catch'|'conceded'|'goalKick'|'corner'|'celebrate'|'watch'|'whistle'} SceneName */
 /** @typedef {{scene:SceneName, durationMs:number, playerId:number, number:number}} Clip */
 /** @typedef {ReturnType<typeof import('./simulation.js').createMatch>} Match */
 
@@ -42,6 +42,9 @@ export const stadiumConcededMs = 2350;
 // A corner kick from test-animations' "Tiro de esquina" at its own pace: the kick beside the
 // flag and the cross against the sky.
 export const stadiumCornerMs = 970;
+// The referee before each half and at full time: he checks his watch, then whistles.
+export const refereeWatchMs = 1500;
+export const refereeWhistleMs = 1500;
 
 /** Which participants have drawn art that changes a dribble's scenes.
  * @typedef {{slide?:(id:number) => boolean, beat?:(id:number) => boolean, stadiumPass?:(id:number) => boolean, stadiumShot?:(id:number) => boolean, header?:(id:number) => boolean, intercept?:(id:number, action:import('./actions.js').Action) => boolean, sideRun?:(id:number) => boolean, corner?:(id:number) => boolean}} DrawnArt */
@@ -241,7 +244,37 @@ export function shotWindup(shooterId, players, art = {}) {
   };
 }
 
-/** @param {ReturnType<typeof sequence> | ReturnType<typeof shotWindup>} script */
+/** The referee opens each half and ends the match. No player takes part, so the clips carry
+ * the first player only to keep one clip shape.
+ * @param {Match['players']} players */
+export function refereeCall(players) {
+  /** @param {SceneName} scene @param {number} durationMs */
+  const clip = (scene, durationMs) => ({
+    scene,
+    durationMs,
+    playerId: 0,
+    number: players[0].number,
+  });
+  return {
+    actorId: 0,
+    action: /** @type {const} */ ('Whistle'),
+    outcome: undefined,
+    critical: false,
+    clips: [clip('watch', refereeWatchMs), clip('whistle', refereeWhistleMs)],
+    durationScale: 1,
+    pass: undefined,
+    stadium: false,
+    stadiumShot: false,
+    interception: false,
+    header: false,
+    delivery: undefined,
+    technique: undefined,
+    counter: undefined,
+    save: undefined,
+  };
+}
+
+/** @param {ReturnType<typeof sequence> | ReturnType<typeof shotWindup> | ReturnType<typeof refereeCall>} script */
 export function playback(script) {
   let index = 0;
   let elapsedMs = 0;
