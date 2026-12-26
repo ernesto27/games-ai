@@ -20,6 +20,8 @@ export function appearance(kit, match, player) {
   const sharedSprites =
     team === 'BOC' ? roster.BOC?.[10] : team === 'RIV' ? roster.RIV?.[10] : undefined;
   const motionProfile = keeper ? profile : (sharedSprites ?? profile);
+  // A player's own stadium scenes replace the ones his team shares.
+  const scenes = { ...motionProfile, ...profile };
   // Keepers only exist as drawings. One without his own borrows Burgos's.
   const keeperArt = keeper ? (profile?.goalKickAnimation ? profile : roster.RIV?.[1]) : undefined;
   const uniform = home
@@ -56,15 +58,15 @@ export function appearance(kit, match, player) {
     runAnimation: motionProfile?.runAnimation,
     shotAnimation: motionProfile?.shotAnimation,
     receiveAnimation: motionProfile?.receiveAnimation,
-    slideAnimation: motionProfile?.slideAnimation,
-    beatAnimation: motionProfile?.beatAnimation,
-    sideRun: motionProfile?.sideRun,
-    stadiumPass: motionProfile?.stadiumPass,
-    stadiumShot: motionProfile?.stadiumShot,
-    interceptAnimation: motionProfile?.interceptAnimation,
-    headerAnimation: motionProfile?.headerAnimation,
-    celebration: motionProfile?.celebration,
-    cornerAnimation: motionProfile?.cornerAnimation,
+    slideAnimation: scenes.slideAnimation,
+    beatAnimation: scenes.beatAnimation,
+    sideRun: scenes.sideRun,
+    stadiumPass: scenes.stadiumPass,
+    stadiumShot: scenes.stadiumShot,
+    interceptAnimation: scenes.interceptAnimation,
+    headerAnimation: scenes.headerAnimation,
+    celebration: scenes.celebration,
+    cornerAnimation: scenes.cornerAnimation,
     readyAnimation: keeperArt?.readyAnimation,
     punchAnimation: keeperArt?.punchAnimation,
     catchAnimation: keeperArt?.catchAnimation,

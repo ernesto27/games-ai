@@ -32,10 +32,6 @@ const CONDUCCION = {
   loop: true,
   escenario: ESTADIO,
 };
-const CARRERA_RIQUELME = {
-  ...CONDUCCION,
-  archivo: 'assets/boca/riquelme/correr-2000.webp',
-};
 const PASE_ESTADIO = {
   nombre: 'Pase en estadio',
   frameWidth: 512,
@@ -120,6 +116,54 @@ const FESTEJO = {
   actualizarEscenario: actualizarFestejo,
 };
 
+function animacionesBoca(carpeta) {
+  const carrera = { ...CONDUCCION, archivo: `assets/boca/${carpeta}/correr-2000.webp` };
+  return {
+    regate: {
+      ...REGATE,
+      archivo: `assets/boca/${carpeta}/regate-2000.webp`,
+    },
+    esquina: {
+      ...ESQUINA,
+      archivo: `assets/boca/${carpeta}/esquina-2000.webp`,
+      apoyoX: [257, 256, 253, 254, 275, 271],
+      alturaSprite: 448,
+    },
+    disparoEstadio: {
+      ...DISPARO,
+      archivo: `assets/boca/${carpeta}/disparo-2000.webp`,
+    },
+    interceptarPase: {
+      ...INTERCEPCION,
+      archivo: `assets/boca/${carpeta}/intercepcion-2000.webp`,
+    },
+    cabezazo: {
+      ...CABEZAZO,
+      archivo: `assets/boca/${carpeta}/cabezazo-2000.webp`,
+    },
+    barridaEstadio: {
+      ...BARRIDA,
+      archivo: `assets/boca/${carpeta}/barrida-2000.webp`,
+    },
+    festejo: {
+      ...FESTEJO,
+      archivo: `assets/boca/${carpeta}/festejo-2000.webp`,
+      colores: [0x0849bd, 0xffcf14],
+    },
+    paseEstadio: {
+      ...PASE_ESTADIO,
+      archivo: `assets/boca/${carpeta}/pase-2000.webp`,
+    },
+    correr: {
+      ...carrera,
+      nombre: 'Correr',
+      reutiliza: 'conduccion',
+      sinPelota: true,
+    },
+    conduccion: carrera,
+  };
+}
+
 function animacionesArquero(carpeta, id) {
   return {
     previa: {
@@ -203,50 +247,12 @@ const JUGADORES = {
   riquelme: {
     nombre: 'Riquelme (10)',
     lado: -1,
-    animaciones: {
-      regate: {
-        ...REGATE,
-        archivo: 'assets/boca/riquelme/regate-2000.webp',
-      },
-      esquina: {
-        ...ESQUINA,
-        archivo: 'assets/boca/riquelme/esquina-2000.webp',
-        apoyoX: [257, 256, 253, 254, 275, 271],
-        alturaSprite: 448,
-      },
-      disparoEstadio: {
-        ...DISPARO,
-        archivo: 'assets/boca/riquelme/disparo-2000.webp',
-      },
-      interceptarPase: {
-        ...INTERCEPCION,
-        archivo: 'assets/boca/riquelme/intercepcion-2000.webp',
-      },
-      cabezazo: {
-        ...CABEZAZO,
-        archivo: 'assets/boca/riquelme/cabezazo-2000.webp',
-      },
-      barridaEstadio: {
-        ...BARRIDA,
-        archivo: 'assets/boca/riquelme/barrida-2000.webp',
-      },
-      festejo: {
-        ...FESTEJO,
-        archivo: 'assets/boca/riquelme/festejo-2000.webp',
-        colores: [0x0849bd, 0xffcf14],
-      },
-      paseEstadio: {
-        ...PASE_ESTADIO,
-        archivo: 'assets/boca/riquelme/pase-2000.webp',
-      },
-      correr: {
-        ...CARRERA_RIQUELME,
-        nombre: 'Correr',
-        reutiliza: 'conduccion',
-        sinPelota: true,
-      },
-      conduccion: CARRERA_RIQUELME,
-    },
+    animaciones: animacionesBoca('riquelme'),
+  },
+  palermo: {
+    nombre: 'Palermo (9)',
+    lado: -1,
+    animaciones: animacionesBoca('palermo'),
   },
   francescoli: {
     nombre: 'Francescoli (9)',

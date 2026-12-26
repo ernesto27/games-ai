@@ -92,7 +92,7 @@ test('River and Boca number 9 show their own full-size concepts', async ({ page 
   expect(bounds && bounds.x + bounds.width).toBeLessThanOrEqual(390);
   await page.locator('#player').selectOption('BOC-9');
   await expect(
-    page.getByRole('heading', { name: /Martín Palermo.*Boca Juniors 1997/ }),
+    page.getByRole('heading', { name: /Martín Palermo.*Boca Juniors 2000/ }),
   ).toBeVisible();
   await expect(page.locator('#illustration')).toHaveAttribute(
     'src',
@@ -438,8 +438,8 @@ test('the debug tools force a River corner that must be taken', async ({ page })
   await expect(page.locator('#playback')).toBeVisible();
 });
 
-test('Salas uses the shared River stadium shot', async ({ page }) => {
-  await observeDraws(page, ['/gallardo/', '/francescoli/']);
+test('Salas uses his own stadium shot', async ({ page }) => {
+  await observeDraws(page, '/salas/');
   await page.goto('/?scene=player&kit=river');
   await skipKickoff(page, 'RIV');
   await giveBall(page, 'RIV #7');

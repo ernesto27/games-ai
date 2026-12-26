@@ -19,6 +19,8 @@ export { ticksPerSecond };
 const runSpeed = 9;
 const carrySpeed = 6;
 const touchTicks = ticksPerSecond / 3;
+// A keeper rests at a quarter of an outfielder's pace: one energy point every four seconds.
+const keeperRestTicks = 4;
 const openingPlayerId = kickoffNumber - 1;
 // Map markers are 6 m across, so players moved automatically keep that far apart.
 const spacingMetres = 6;
@@ -320,6 +322,17 @@ function updateEnergy(player, spending, tick, events) {
     events.push({ tick, type: 'recovered', playerId: player.id });
 }
 
+/** Keepers get their breath back slowly, only while the ball is away from their own area.
+ * @param {Match} match @param {MatchEvent[]} events */
+function restKeepers({ players, ball, controlledId, tick }, events) {
+  if (tick % keeperRestTicks) return;
+  for (const player of players) {
+    if (player.role !== 'keeper' || player.id === controlledId) continue;
+    if (inPenaltyArea(ball, player.team === 'home' ? 'away' : 'home')) continue;
+    updateEnergy(player, false, tick, events);
+  }
+}
+
 /** @param {Match} match @param {import('./ai.js').AI} ai @param {MatchEvent[]} events */
 function aiStep(match, ai, events) {
   if (ai.stop) {
@@ -336,8 +349,9 @@ function aiStep(match, ai, events) {
   for (const p of match.players) {
     const target = ai.targets[p.id];
     approach(p, target.x, target.y, target.speed / ticksPerSecond, tick);
-    updateEnergy(p, p.moving && target.speed > 4, tick, events);
+    if (p.role !== 'keeper') updateEnergy(p, p.moving && target.speed > 4, tick, events);
   }
+  restKeepers(match, events);
   separate(match);
   updateBall(match, events);
 }
@@ -436,6 +450,7 @@ function cpuStep(match, cpu, input, events) {
     const target = cpu.targets[player.id];
     approach(player, target.x, target.y, target.speed / ticksPerSecond, match.tick);
   }
+  restKeepers(match, events);
   separate(match);
   updateBall(match, events);
   settlePossession(match, cpu);
@@ -490,6 +505,7 @@ function step(match, input, events) {
   // The pass already paid for the receiving touch.
   const speed = match.ball.ownerId === player.id ? carrySpeed : runSpeed;
   steer(player, input, tick, events, match.touchStartTick === null, speed);
+  restKeepers(match, events);
   const loose = match.ball.ownerId === null;
   updateBall(match, events);
   // A teammate who collects a loose ball takes over, as in Captain Tsubasa.

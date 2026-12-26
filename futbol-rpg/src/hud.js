@@ -40,6 +40,8 @@ const spreadPasses = 12;
 // How far a marker's offset from its player may change per redraw: 9 m takes about
 // 0.15 s at 60 frames per second.
 const offsetStepMetres = 1;
+// The carrier's arrow needs this much pitch above him.
+const arrowRoomMetres = 5;
 
 /** Where to draw each map marker: its real position, nudged apart wherever two circles
  * would overlap. Rivals in contact stand 4 m apart or less, closer than the markers are
@@ -114,6 +116,7 @@ export function markerLayout() {
 export function drawFormation(match) {
   const group = element('players');
   const ball = element('map-ball');
+  const carrier = element('carrier');
   const lines = element('displacement');
   const debug = element('debug');
   group.replaceChildren();
@@ -200,6 +203,11 @@ export function drawFormation(match) {
       String(ownerId === null ? bx : bx + (bx > pitch.width - 2.5 ? -2.5 : 2.5)),
     );
     ball.setAttribute('cy', String(ownerId === null ? by : by + (by > pitch.height - 2 ? -2 : 2)));
+    // A loose ball has no carrier to point at.
+    carrier.style.display = ownerId === null ? 'none' : '';
+    // Near the top touchline the arrow points up from below, so it stays on the map.
+    const flip = by < arrowRoomMetres ? ' scale(1 -1)' : '';
+    carrier.setAttribute('transform', `translate(${bx} ${by})${flip}`);
   }
   render();
   return render;

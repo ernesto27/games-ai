@@ -30,6 +30,8 @@ export function trackingPitch(ctx, { sky, stands }, travel, tilt, heading = 1) {
   ctx.fillStyle = '#fcffe6';
   ctx.fillRect(-100, 298, 1500, 5);
   // The streaks fly past the other way when he runs to the left.
+  // Only the streaks are mirrored: whatever the caller draws next keeps its own direction.
+  ctx.save();
   if (heading < 0) {
     ctx.translate(1280, 0);
     ctx.scale(-1, 1);
@@ -44,4 +46,5 @@ export function trackingPitch(ctx, { sky, stands }, travel, tilt, heading = 1) {
     ctx.lineTo(start + 80, y + 3);
     ctx.fill();
   }
+  ctx.restore();
 }

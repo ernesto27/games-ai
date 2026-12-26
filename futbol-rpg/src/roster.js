@@ -72,9 +72,9 @@
  * @template T @typedef {{src:T, frames:number, height:number, bootX:number[], stadium:T, ball:T, ballSize:number, ballCells:number, facesLeft?:boolean}} CornerAnimation */
 /** @typedef {{runner?:RunnerSheets<string>,body?:Body,concept?:{name:string,src:string,teamLabel?:string}, captain?:boolean, river97?:'short'|'long', menu?:{avatar:string}, portrait?:'luna'|'rivera'|{src:string,turn?:string}, strideMetres?:number, animations?:Partial<Record<Motion,Strip>>, possessionArt?:string, runAnimation?:RunAnimation<string>, shotAnimation?:ShotAnimation<string>, receiveAnimation?:ReceiveAnimation<string>, slideAnimation?:SlideAnimation<string>, beatAnimation?:BeatAnimation<string>, sideRun?:SideRun<string>, stadiumPass?:StadiumPass<string>, stadiumShot?:StadiumShot<string>, interceptAnimation?:InterceptAnimation<string>, headerAnimation?:HeaderAnimation<string>, celebration?:Celebration<string>, readyAnimation?:ReadyAnimation<string>, punchAnimation?:PunchAnimation<string>, catchAnimation?:CatchAnimation<string>, goalKickAnimation?:GoalKickAnimation<string>, concededAnimation?:ConcededAnimation<string>, cornerAnimation?:CornerAnimation<string>}} Profile */
 
-// Ball positions on each drawing of the "Regate" strip, shared by Francescoli's and Riquelme's, whose
-// sheets have the same layout. The ball follows the viewer's positions: lifted on cells 2 to 4,
-// then carried across the body in the cut back.
+// Ball positions on each drawing of the "Regate" strip, whose sheets all have the same layout.
+// The ball follows the viewer's positions: lifted on cells 2 to 4, then carried across the body in
+// the cut back.
 /** @type {BeatAnimation<string>['ball']} */
 const regateBall = [
   { x: 0, lift: 0, diameter: 59 },
@@ -109,6 +109,67 @@ function keeperArt(folder) {
     concededAnimation: { src: folder + '/conceded-stadium.webp', ...scene },
   };
 }
+
+/** Every scene an outfielder plays, from test-animations. The sheets share one layout, so a new
+ * player needs a folder with these nine files and the measurements of his corner kick: `height` is
+ * his size from crown to boots and `bootX` the standing boot's column in each of the six drawings,
+ * both in source pixels. They keep that boot still on the grass while he kicks.
+ * `facesLeft` marks drawings that face left, as Boca attacks. `confetti` is the two colours of the
+ * paper when he scores, River's red and white when missing.
+ * @param {string} folder
+ * @param {{corner:{height:number,bootX:number[]}, facesLeft?:boolean, confetti?:[string,string]}} options */
+function outfielderArt(folder, { corner, facesLeft, confetti }) {
+  const stadium = '/scenes/monumental.webp';
+  const flight = { ball: '/scenes/aerial-ball.webp', ballSize: 480, ballCells: 12, facesLeft };
+  return {
+    // Controlling him switches the live view to this side-on shot.
+    sideRun: {
+      src: folder + '/run-side-stadium.webp',
+      frames: 6,
+      fps: 10,
+      sole: 568,
+      contact: 3.3,
+      facesLeft,
+      ball: '/scenes/rolling-ball.webp',
+      ballSize: 144,
+      ballCells: 40,
+    },
+    // Every ordinary pass: a run-up on sideRun, a low-angle kick and the ball's flight.
+    stadiumPass: { src: folder + '/pass-stadium.webp', frames: 6, ...flight },
+    // Shown instead of the duels when his dribble wins.
+    beatAnimation: {
+      src: folder + '/dribble-beat.webp',
+      frames: 12,
+      ball: regateBall,
+      sole: 640,
+      height: 530,
+      facesLeft,
+    },
+    // Plays before a rival's duels.
+    slideAnimation: { src: folder + '/slide-stadium.webp', stadium, facesLeft },
+    // Cuts out a rival's pass. Its first drawing also opens the header.
+    interceptAnimation: { src: folder + '/intercept-stadium.webp', frames: 2, stadium, ...flight },
+    headerAnimation: { src: folder + '/header-stadium.webp', stadium, ...flight },
+    stadiumShot: { src: folder + '/shot-stadium.webp', frames: 8, stadium, ...flight },
+    cornerAnimation: {
+      src: folder + '/corner-stadium.webp',
+      frames: 6,
+      ...corner,
+      stadium,
+      ...flight,
+    },
+    celebration: { src: folder + '/celebrate-stadium.webp', stadium, confetti },
+  };
+}
+
+// Boca's drawings face left and are traced over the same poses, so they share the corner's
+// measurements too.
+/** @type {Parameters<typeof outfielderArt>[1]} */
+const boca = {
+  corner: { height: 448, bootX: [257, 256, 253, 254, 275, 271] },
+  facesLeft: true,
+  confetti: ['#0849bd', '#ffcf14'],
+};
 
 // Team code, then shirt number. Omitted actions use the joint-based renderer.
 /** @type {Record<string,Record<number,Profile>>} */
@@ -170,6 +231,10 @@ export const roster = {
       menu: { avatar: '/players/river/diaz/avatar.webp' },
     },
     7: {
+      // His own stadium scenes, instead of the ones the other River outfielders share.
+      ...outfielderArt('/players/river/salas', {
+        corner: { height: 457, bootX: [252, 256, 259, 262, 238, 244] },
+      }),
       animations: {
         pass: { src: '/players/river/salas/pass-ground.png', frames: 6 },
         shoot: {
@@ -230,89 +295,10 @@ export const roster = {
           frameStarts: [0, 0.19, 0.29, 0.38, 0.44, 0.68],
         },
       },
-      // Francescoli's "Pase en estadio" from test-animations: a run-up on sideRun, a low-angle
-      // kick and the ball's flight toward the camera, for every ordinary River pass.
-      stadiumPass: {
-        src: '/players/river/francescoli/pass-stadium.webp',
-        frames: 6,
-        ball: '/scenes/aerial-ball.webp',
-        ballSize: 480,
-        ballCells: 12,
-      },
-      // Francescoli's "Conducción en estadio" from test-animations. Controlling a River
-      // outfielder switches the live view to this side-on shot.
-      sideRun: {
-        src: '/players/river/francescoli/run-side-stadium.webp',
-        frames: 6,
-        fps: 10,
-        sole: 568,
-        contact: 3.3,
-        ball: '/scenes/rolling-ball.webp',
-        ballSize: 144,
-        ballCells: 40,
-      },
-      // Francescoli's "Regate" from test-animations, shown instead of the duels when a River
-      // dribble wins. Its 4 × 3 grid is laid out here as one strip. The ball follows the
-      // viewer's positions: lifted on cells 2 to 4, then carried across the body in the cut back.
-      beatAnimation: {
-        src: '/players/river/francescoli/dribble-beat-v2.webp',
-        frames: 12,
-        ball: regateBall,
-        sole: 640,
-        height: 530,
-      },
-      // Francescoli's "Barrida en estadio" from test-animations. A River defender plays it
-      // before a rival's duels.
-      slideAnimation: {
-        src: '/players/river/francescoli/slide-stadium.webp',
-        stadium: '/scenes/monumental.webp',
-      },
-      // Francescoli's "Interceptar pase" from test-animations, for every River outfielder who
-      // cuts out a rival's pass.
-      // Francescoli's "Festejo de gol" from test-animations, for every River outfielder who scores.
-      celebration: {
-        src: '/players/river/francescoli/celebrate-stadium.webp',
-        stadium: '/scenes/monumental.webp',
-      },
-      // Francescoli's "Cabezazo" from test-animations, for every River outfielder who heads
-      // a pass received in the area.
-      headerAnimation: {
-        src: '/players/river/francescoli/header-stadium.webp',
-        stadium: '/scenes/monumental.webp',
-        ball: '/scenes/aerial-ball.webp',
-        ballSize: 480,
-        ballCells: 12,
-      },
-      interceptAnimation: {
-        src: '/players/river/francescoli/intercept-stadium.webp',
-        frames: 2,
-        stadium: '/scenes/monumental.webp',
-        ball: '/scenes/aerial-ball.webp',
-        ballSize: 480,
-        ballCells: 12,
-      },
-      // Francescoli's "Tiro de esquina" from test-animations, for whoever takes River's corners.
-      cornerAnimation: {
-        src: '/players/river/francescoli/corner-stadium.webp',
-        frames: 6,
-        height: 457,
-        bootX: [252, 255, 258, 258, 235, 239],
-        stadium: '/scenes/monumental.webp',
-        ball: '/scenes/aerial-ball.webp',
-        ballSize: 480,
-        ballCells: 12,
-      },
-      // Francescoli's "Disparo en estadio" from test-animations: a volley in front of the stand
-      // while the camera pulls back, for every River outfielder's shot. Its 4 × 2 grid is laid
-      // out here as one strip.
-      stadiumShot: {
-        src: '/players/river/francescoli/shot-stadium.webp',
-        frames: 8,
-        stadium: '/scenes/monumental.webp',
-        ball: '/scenes/aerial-ball.webp',
-        ballSize: 480,
-        ballCells: 12,
-      },
+      // Francescoli's stadium scenes, for every River outfielder without his own.
+      ...outfielderArt('/players/river/francescoli', {
+        corner: { height: 457, bootX: [252, 255, 258, 258, 235, 239] },
+      }),
       runner: {
         front: '/players/river/francescoli/run-front-v2.webp',
         frontIdleCell: 2,
@@ -351,17 +337,20 @@ export const roster = {
     },
     3: { captain: true },
     9: {
+      // His own stadium scenes, instead of the ones the other Boca outfielders share.
+      ...outfielderArt('/players/boca/palermo', boca),
+      // Both heads are cut from the portrait, which looks to one side; the turn is its mirror image.
       portrait: {
         src: '/players/boca/palermo/head.webp',
         turn: '/players/boca/palermo/turn.webp',
       },
       concept: {
         name: 'Martín Palermo',
-        teamLabel: 'Boca Juniors 1997',
+        teamLabel: 'Boca Juniors 2000',
         src: '/players/boca/palermo/portrait.webp',
       },
     },
-    // Every Boca outfielder moves with Riquelme's drawings (see appearance in appearances.js).
+    // Boca outfielders without their own drawings move with Riquelme's (see appearance in appearances.js).
     10: {
       runner: {
         front: '/players/boca/riquelme/run-front.webp',
@@ -378,92 +367,8 @@ export const roster = {
           frameStarts: [0, 0.15, 0.27, 0.36, 0.47, 0.72],
         },
       },
-      // Riquelme's "Pase en estadio" from test-animations, for every ordinary Boca pass: River's
-      // shot framed the other way round, toward the left of the screen.
-      stadiumPass: {
-        src: '/players/boca/riquelme/pass-stadium.webp',
-        frames: 6,
-        ball: '/scenes/aerial-ball.webp',
-        ballSize: 480,
-        ballCells: 12,
-        facesLeft: true,
-      },
-      // Riquelme's "Correr" from test-animations, for every Boca outfielder. It is River's
-      // side-on shot drawn facing left, so Boca runs toward the left of the screen.
-      sideRun: {
-        src: '/players/boca/riquelme/run-side-stadium.webp',
-        frames: 6,
-        fps: 10,
-        sole: 568,
-        contact: 3.3,
-        facesLeft: true,
-        ball: '/scenes/rolling-ball.webp',
-        ballSize: 144,
-        ballCells: 40,
-      },
-      // Riquelme's "Regate" from test-animations, the same strip as Francescoli's drawn facing left.
-      beatAnimation: {
-        src: '/players/boca/riquelme/dribble-beat.webp',
-        frames: 12,
-        ball: regateBall,
-        sole: 640,
-        height: 530,
-        facesLeft: true,
-      },
-      // Riquelme's "Barrida en estadio", for every Boca defender who sets up a rival's duels.
-      slideAnimation: {
-        src: '/players/boca/riquelme/slide-stadium.webp',
-        stadium: '/scenes/monumental.webp',
-        facesLeft: true,
-      },
-      // Riquelme's "Interceptar pase", for every Boca outfielder who cuts out a rival's pass.
-      interceptAnimation: {
-        src: '/players/boca/riquelme/intercept-stadium.webp',
-        frames: 2,
-        stadium: '/scenes/monumental.webp',
-        ball: '/scenes/aerial-ball.webp',
-        ballSize: 480,
-        ballCells: 12,
-        facesLeft: true,
-      },
-      // Riquelme's "Cabezazo", for every Boca outfielder who heads a pass received in the area.
-      headerAnimation: {
-        src: '/players/boca/riquelme/header-stadium.webp',
-        stadium: '/scenes/monumental.webp',
-        ball: '/scenes/aerial-ball.webp',
-        ballSize: 480,
-        ballCells: 12,
-        facesLeft: true,
-      },
-      // Riquelme's "Tiro de esquina" from test-animations, for Boca's corners.
-      cornerAnimation: {
-        src: '/players/boca/riquelme/corner-stadium.webp',
-        frames: 6,
-        height: 448,
-        bootX: [257, 256, 253, 254, 275, 271],
-        stadium: '/scenes/monumental.webp',
-        ball: '/scenes/aerial-ball.webp',
-        ballSize: 480,
-        ballCells: 12,
-        facesLeft: true,
-      },
-      // Riquelme's "Disparo en estadio", for every Boca outfielder's shot. Its 4 × 2 grid is
-      // laid out here as one strip.
-      stadiumShot: {
-        src: '/players/boca/riquelme/shot-stadium.webp',
-        frames: 8,
-        stadium: '/scenes/monumental.webp',
-        ball: '/scenes/aerial-ball.webp',
-        ballSize: 480,
-        ballCells: 12,
-        facesLeft: true,
-      },
-      // Riquelme's "Festejo de gol", with Boca's blue and gold paper instead of River's red and white.
-      celebration: {
-        src: '/players/boca/riquelme/celebrate-stadium.webp',
-        stadium: '/scenes/monumental.webp',
-        confetti: ['#0849bd', '#ffcf14'],
-      },
+      // Riquelme's stadium scenes, for every Boca outfielder without his own.
+      ...outfielderArt('/players/boca/riquelme', boca),
       concept: {
         name: 'Juan Román Riquelme',
         teamLabel: 'Boca Juniors 2000',

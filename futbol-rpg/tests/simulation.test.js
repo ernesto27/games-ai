@@ -56,6 +56,22 @@ test('the clock advances in whole ticks and possession follows actual movement',
   expect(player.moving).toBe(false);
 });
 
+test('a waiting keeper recovers one energy every four seconds, unless the ball is in his area', () => {
+  const rest = (/** @type {number} */ x) => {
+    const state = createMatch(preview);
+    inPlay(state);
+    // A teammate who is not under control holds the ball still, so no rival stops play.
+    Object.assign(state.players[6], { x, y: 34 });
+    state.ball = { ownerId: 6, x, y: 34 };
+    state.players[0].energy = state.players[11].energy = 40;
+    createRunner(state)(4000);
+    return [state.players[0].energy, state.players[11].energy];
+  };
+  expect(rest(52)).toEqual([41, 41]);
+  // The home side attacks the right-hand goal, so only the rival keeper is under threat.
+  expect(rest(95)).toEqual([41, 40]);
+});
+
 test('energy thresholds fire once even when a frame spans several ticks', () => {
   const state = clearRivals(createMatch(preview));
   const player = state.players[state.controlledId];

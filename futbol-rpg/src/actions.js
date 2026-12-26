@@ -34,6 +34,13 @@ const shotFalloffMetres = 12;
 const shotFalloffPerMetre = 2;
 // Every dive tires the keeper a little, whether he stops the shot or not.
 const saveCost = 6;
+// Below half his energy a keeper saves worse, down to this many rating points when exhausted.
+const tiredSavePenalty = 15;
+
+/** Rating points a tired keeper loses on a save. @param {{energy:number,capacity:number}} keeper */
+export function saveFatigue({ energy, capacity }) {
+  return tiredSavePenalty * Math.max(0, 1 - energy / (capacity / 2));
+}
 
 /** A keeper always kicks the ball back into play. @param {Player} carrier */
 export function passDelivery(carrier) {
@@ -180,7 +187,7 @@ export function resolveAction(match, action, defenderIds, target, special, save,
   const attempt = contest(
     match,
     carrier.skills.shoot - distancePenalty + areaBonus,
-    keeper.skills.save + (punch ? punchBonus : 0),
+    keeper.skills.save + (punch ? punchBonus : 0) - saveFatigue(keeper),
   );
   critical ||= attempt.critical;
   const dive = () => {

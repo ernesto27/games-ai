@@ -8,6 +8,7 @@ import {
   finishEncounter,
   tiredPassPenalty,
 } from '../src/encounters.js';
+import { saveFatigue } from '../src/actions.js';
 import { pitch } from '../src/match.js';
 import { selectKit } from '../src/kits.js';
 
@@ -202,6 +203,8 @@ test('shot balance across 2000 reproducible trials separates distance and goalke
       newAttack(state);
       state.players[9].x = x;
       state.players[9].energy = 100;
+      // Each trial faces a fresh keeper; a tired one saves worse.
+      state.players[11].energy = 100;
       checkEncounter(state, true);
       finishEncounter(state, shoot);
       if (state.lastAction?.outcome === 'Goal') goals++;
@@ -474,6 +477,29 @@ test('a rival keeper tires on a save and never drops below zero', () => {
   checkEncounter(tired, true);
   finishEncounter(tired, shoot);
   expect(tired.players[11].energy).toBe(0);
+});
+
+test('a keeper saves at full strength down to half his energy, then gets worse', () => {
+  const fatigue = (/** @type {number} */ energy) => saveFatigue({ energy, capacity: 100 });
+  expect([100, 50, 25, 0].map(fatigue)).toEqual([0, 0, 7.5, 15]);
+  const goals = (/** @type {number} */ energy) => {
+    let goals = 0;
+    const state = createMatch(preview, 77);
+    for (let i = 0; i < 2000; i++) {
+      newAttack(state);
+      state.players[9].x = 96;
+      state.players[9].energy = 100;
+      state.players[11].energy = energy;
+      checkEncounter(state, true);
+      finishEncounter(state, shoot);
+      if (state.lastAction?.outcome === 'Goal') goals++;
+    }
+    return goals / 2000;
+  };
+  const fresh = goals(100);
+  expect(goals(50)).toBe(fresh);
+  expect(goals(0) - fresh).toBeGreaterThan(0.1);
+  expect(goals(0) - fresh).toBeLessThan(0.2);
 });
 
 /** A match whose home carrier can be placed on the pitch's centre line holding a pass just

@@ -79,9 +79,9 @@ test('equal numbers on opposing teams have independent portraits and uniforms', 
   );
 });
 
-test('every River outfielder but the keeper shares the slide, beat, side run, interception, header and celebration', () => {
+test('every River outfielder but Salas and the keeper shares the slide, beat, side run, interception, header and celebration', () => {
   const match = createMatch(initial);
-  for (const player of match.players.filter((p) => p.team === 'home')) {
+  for (const player of match.players.filter((p) => p.team === 'home' && p.number !== 7)) {
     const { receiveAnimation, slideAnimation, beatAnimation, sideRun } = appearance(
       kit,
       match,
@@ -106,7 +106,7 @@ test('every River outfielder but the keeper shares the slide, beat, side run, in
       );
       expect(receiveAnimation).toBeUndefined();
       expect(slideAnimation?.src).toBe('/players/river/francescoli/slide-stadium.webp');
-      expect(beatAnimation?.src).toBe('/players/river/francescoli/dribble-beat-v2.webp');
+      expect(beatAnimation?.src).toBe('/players/river/francescoli/dribble-beat.webp');
       expect(appearance(kit, match, player).interceptAnimation?.src).toBe(
         '/players/river/francescoli/intercept-stadium.webp',
       );
@@ -120,9 +120,39 @@ test('every River outfielder but the keeper shares the slide, beat, side run, in
   }
 });
 
-test("every Boca outfielder shares Riquelme's mirrored side-on run, but not the keeper", () => {
+test.each([
+  { name: 'Salas', team: 'home', number: 7, folder: '/players/river/salas' },
+  { name: 'Palermo', team: 'away', number: 9, folder: '/players/boca/palermo' },
+])(
+  '$name plays every stadium scene with his own drawings, and nobody else has them',
+  ({ team, number, folder }) => {
+    const match = createMatch(initial);
+    const files = /** @type {const} */ ({
+      sideRun: 'run-side-stadium',
+      stadiumPass: 'pass-stadium',
+      beatAnimation: 'dribble-beat',
+      slideAnimation: 'slide-stadium',
+      interceptAnimation: 'intercept-stadium',
+      headerAnimation: 'header-stadium',
+      stadiumShot: 'shot-stadium',
+      cornerAnimation: 'corner-stadium',
+      celebration: 'celebrate-stadium',
+    });
+    const names = /** @type {(keyof typeof files)[]} */ (Object.keys(files));
+    for (const player of match.players) {
+      const art = appearance(kit, match, player);
+      const owner = player.team === team && player.number === number;
+      for (const name of names) {
+        if (owner) expect(art[name]?.src).toBe(`${folder}/${files[name]}.webp`);
+        else expect(art[name]?.src ?? '').not.toContain(folder);
+      }
+    }
+  },
+);
+
+test("every Boca outfielder shares Riquelme's mirrored side-on run, but not Palermo or the keeper", () => {
   const match = createMatch(initial);
-  for (const player of match.players.filter((p) => p.team === 'away')) {
+  for (const player of match.players.filter((p) => p.team === 'away' && p.number !== 9)) {
     const { sideRun } = appearance(kit, match, player);
     if (player.role === 'keeper') expect(sideRun).toBeUndefined();
     else {
@@ -132,9 +162,9 @@ test("every Boca outfielder shares Riquelme's mirrored side-on run, but not the 
   }
 });
 
-test("every Boca outfielder shares Riquelme's pass, framed toward the left, but not the keeper", () => {
+test("every Boca outfielder shares Riquelme's pass, framed toward the left, but not Palermo or the keeper", () => {
   const match = createMatch(initial);
-  for (const player of match.players.filter((p) => p.team === 'away')) {
+  for (const player of match.players.filter((p) => p.team === 'away' && p.number !== 9)) {
     const { stadiumPass } = appearance(kit, match, player);
     if (player.role === 'keeper') expect(stadiumPass).toBeUndefined();
     else {
@@ -144,7 +174,7 @@ test("every Boca outfielder shares Riquelme's pass, framed toward the left, but 
   }
 });
 
-test("every Boca outfielder shares Riquelme's drawn moves, facing left, but not the keeper", () => {
+test("every Boca outfielder shares Riquelme's drawn moves, facing left, but not Palermo or the keeper", () => {
   const match = createMatch(initial);
   const names = /** @type {const} */ ([
     'beatAnimation',
@@ -154,7 +184,7 @@ test("every Boca outfielder shares Riquelme's drawn moves, facing left, but not 
     'stadiumShot',
     'cornerAnimation',
   ]);
-  for (const player of match.players.filter((p) => p.team === 'away')) {
+  for (const player of match.players.filter((p) => p.team === 'away' && p.number !== 9)) {
     const art = appearance(kit, match, player);
     if (player.role === 'keeper') {
       for (const name of names) expect(art[name]).toBeUndefined();
@@ -199,12 +229,6 @@ test('River and Boca share field sprites and Francescoli keeps his own shot', ()
   expect(francescoli.animations.shoot?.src).toBe('/players/river/francescoli/shoot-v2.webp');
   expect(riquelme.runner?.front).toBe('/players/boca/riquelme/run-front.webp');
   expect(riquelme.animations.shoot?.src).toBe('/players/boca/riquelme/shoot.webp');
-  // Palermo keeps his own face, but nobody moves with his drawings.
-  for (const player of river.players) {
-    const art = { ...appearance(kit, river, player), portrait: undefined };
-    expect(JSON.stringify(art)).not.toContain('/palermo/');
-  }
-
   const bayKit = selectKit('');
   const bay = createMatch({ ...preview, player: bayKit.player });
   for (const { uniform, match } of [
@@ -223,7 +247,9 @@ test('River and Boca share field sprites and Francescoli keeps his own shot', ()
       expect(design.runAnimation).toEqual(
         design.team === 'RIV' ? teamSprites?.runAnimation : undefined,
       );
-      expect(design.stadiumShot).toEqual(teamSprites?.stadiumShot);
+      // Salas and Palermo shoot with their own drawings.
+      const own = design.team === 'RIV' ? 7 : 9;
+      if (player.number !== own) expect(design.stadiumShot).toEqual(teamSprites?.stadiumShot);
       const expectedAnimations = teamSprites?.animations ?? {};
       expect(design.animations).toEqual(
         design.team === 'RIV' && player.number === 9

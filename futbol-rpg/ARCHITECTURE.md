@@ -213,6 +213,11 @@ Each art entry carries `facesLeft` and its scene computes `heading = -1`, mirror
 (player, ball, shadows, streaks, the pan of the stand) through `screenX(x, heading)`. The drawing
 and the Monumental backdrop are never flipped. The keeper has none of this art.
 
+River #7 ([Salas](public/players/river/salas)) and Boca #9 ([Palermo](public/players/boca/palermo))
+play all nine stadium scenes with their own drawings. `outfielderArt` in `roster.js` lists the files
+a folder needs, and `appearance` prefers a player's own scenes to the ones his team shares. Salas's
+block and both players' remaining strips are still the shared ones.
+
 When a River outfielder scores, the `celebrate` clip plays test-animations' "Festejo de gol"
 instead of the drawn strip and the GOAL! lettering. `stadiumCelebration.js` plays the six
 [celebration drawings](public/players/river/francescoli/celebrate-stadium.webp) with him
@@ -375,7 +380,8 @@ shifted by the ball’s displacement from midfield. Keepers shift less. Movement
 events and energy apply to keyboard control.
 
 The SVG uses one unit per metre. `drawFormation` builds the numbered markers once
-and returns a frame update that moves them in place. Debug draws dashed lines
+and returns a frame update that moves them in place. `#carrier`, a fuchsia ring and arrow,
+follows whoever has the ball on either team; gold only marks the player under control. Debug draws dashed lines
 from starting positions. In player previews, Give ball to places a loose ball at
 the selected player for the next simulation tick to resolve.
 
@@ -572,6 +578,11 @@ saves, picked with the arrows and Enter like any other play:
 | Catch | Normal keeper rating. Holds the ball, then the keeper distributes. A near tie spills it.   |
 | Punch | +15 save rating. Never holds: the ball lands loose 13 m out, away from the shooter's side. |
 
+Every dive costs the keeper 6 energy. From half his energy down he saves worse, up to 15 rating
+points less when exhausted (`saveFatigue` in [actions.js](src/actions.js)), for both teams and both
+saves. `restKeepers` in simulation.js gives a waiting keeper one point back every four seconds, only
+while the ball is outside his own area.
+
 `answerShot` in [simulation.js](src/simulation.js) resolves the shot through
 `finishEncounter`, which passes the save to `resolveAction`. Control then returns as after
 any rival action. Escape cannot cancel a pending shot. The cut-in holds the ball in the
@@ -713,7 +724,7 @@ front of the Monumental and the long slide over the turf, all cut from one
 When the River defender wins the ball, the cinematic ends on the slide and play resumes with
 him; when the dribbler beats it, his `carry` clip follows.
 When a dribbler with a drawn move wins, as River's outfielders share
-[Francescoli's](public/players/river/francescoli/dribble-beat-v2.webp), `director.js` replaces
+[Francescoli's](public/players/river/francescoli/dribble-beat.webp), `director.js` replaces
 his duels with one `beat` clip before the carry. `cinematicArt.js` places the ball from the
 strip's per-cell position, lift and size, eased between drawings. Lost dribbles and special
 techniques keep the duels.

@@ -69,7 +69,11 @@
             </g>
             <path id="displacement" stroke="#ffde86" stroke-width=".45" stroke-dasharray="1 .6" />
             <g id="players" stroke="#0c1636" stroke-width=".65"></g>
-            <circle id="map-ball" r="1.35" fill="white" stroke="#111830" stroke-width=".6" />
+            <g id="carrier">
+              <circle r="3.9" />
+              <path d="M-2 -8.4H2L0 -5.2Z" />
+            </g>
+            <circle id="map-ball" r="1.8" fill="white" stroke="#111830" stroke-width=".7" />
           </svg>
           <div id="report" hidden>
             <h2 id="verdict" aria-live="polite"></h2>
@@ -200,6 +204,7 @@
           <use href="#pitch-lines" />
           <line id="pass-line" stroke="#fff7ab" stroke-width="0.9" stroke-dasharray="2 1.4" />
           <use href="#players" />
+          <use href="#carrier" />
           <use href="#map-ball" />
           <circle id="pass-ring" r="4.65" fill="none" stroke="#67fff1" stroke-width="1" />
           <g id="pass-spots" fill="transparent"></g>

@@ -161,9 +161,17 @@ section {
   fill: #0c1636;
   stroke: none;
 }
-#players .owner circle {
-  stroke: white;
-  stroke-width: 0.85;
+/* Whoever has the ball: a fuchsia ring and arrow. Gold only means the player under control. */
+#carrier circle {
+  fill: none;
+  stroke: #e0149b;
+  stroke-width: 1;
+}
+#carrier path {
+  fill: #e0149b;
+  stroke: #fff;
+  stroke-width: 0.4;
+  stroke-linejoin: round;
 }
 footer {
   display: flex;
