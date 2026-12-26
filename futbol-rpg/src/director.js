@@ -1,9 +1,10 @@
 import { distance } from './actions.js';
+import { inPenaltyArea } from './match.js';
 
 // A goal celebration lingers so the moment can sink in. Space still skips it.
 export const celebrateMs = 3000;
 
-/** @typedef {'closeup'|'counter'|'slide'|'duel'|'beat'|'runUp'|'carry'|'strike'|'flight'|'receive'|'ready'|'punchDive'|'punch'|'catchDive'|'catch'|'conceded'|'goalKick'|'corner'|'celebrate'|'watch'|'whistle'} SceneName */
+/** @typedef {'closeup'|'counter'|'slide'|'duel'|'beat'|'runUp'|'carry'|'strike'|'flight'|'receive'|'ready'|'punchDive'|'punch'|'catchDive'|'catch'|'conceded'|'goalKick'|'corner'|'areaPass'|'celebrate'|'watch'|'whistle'} SceneName */
 /** @typedef {{scene:SceneName, durationMs:number, playerId:number, number:number}} Clip */
 /** @typedef {ReturnType<typeof import('./simulation.js').createMatch>} Match */
 
@@ -42,12 +43,15 @@ export const stadiumConcededMs = 2350;
 // A corner kick from test-animations' "Tiro de esquina" at its own pace: the kick beside the
 // flag and the cross against the sky.
 export const stadiumCornerMs = 970;
+// A pass reaching a teammate in the area, from test-animations' "Área – Pase": the ball crosses
+// in 740 ms there, and drops on toward him until the cut.
+export const stadiumAreaPassMs = 1000;
 // The referee before each half and at full time: he checks his watch, then whistles.
 export const refereeWatchMs = 1500;
 export const refereeWhistleMs = 1500;
 
 /** Which participants have drawn art that changes a dribble's scenes.
- * @typedef {{slide?:(id:number) => boolean, beat?:(id:number) => boolean, stadiumPass?:(id:number) => boolean, stadiumShot?:(id:number) => boolean, header?:(id:number) => boolean, intercept?:(id:number, action:import('./actions.js').Action) => boolean, sideRun?:(id:number) => boolean, corner?:(id:number) => boolean}} DrawnArt */
+ * @typedef {{slide?:(id:number) => boolean, beat?:(id:number) => boolean, stadiumPass?:(id:number) => boolean, stadiumShot?:(id:number) => boolean, header?:(id:number) => boolean, intercept?:(id:number, action:import('./actions.js').Action) => boolean, sideRun?:(id:number) => boolean, corner?:(id:number) => boolean, areaPass?:(id:number) => boolean}} DrawnArt */
 
 /** Copy only display data. Playback has no reference to the mutable match.
  * @param {import('./actions.js').ActionResult} result @param {Match['players']} players
@@ -159,6 +163,13 @@ export function sequence(result, players, art = {}) {
     }
   }
   if (action !== 'Dribble') {
+    const receiver = players[playerId];
+    // A pass or a cross completed in the rival's area shows its receiver waiting for the ball.
+    const inArea =
+      outcome === 'Pass complete' &&
+      inPenaltyArea(receiver, receiver.team === 'home' ? 'home' : 'away') &&
+      Boolean(art.areaPass?.(playerId));
+    if (inArea) add('areaPass', stadiumAreaPassMs, playerId);
     const keeperId = action === 'Shoot' ? faced.at(-1) : undefined;
     if (keeperId !== undefined && keeps(keeperId)) {
       // The user's keeper already braced before the save menu. The dive never gives away how
@@ -169,7 +180,7 @@ export function sequence(result, players, art = {}) {
       if (outcome === 'Saved') add('catch', stadiumCatchMs, keeperId);
       else if (outcome === 'Goal') add('conceded', stadiumConcededMs, keeperId);
       else if (outcome !== 'Wide') add('punch', stadiumPunchMs, keeperId);
-    } else if (!(outcome === 'Pass complete' && (stadium || art.sideRun?.(playerId)))) {
+    } else if (!(outcome === 'Pass complete' && (inArea || stadium || art.sideRun?.(playerId)))) {
       // A completed pass to a receiver who runs on in the side-on view, such as a River
       // outfielder, cuts from the ball's flight straight to live play: after a stadium pass,
       // a keeper's throw or kick, or a special pass. Other passes show the first touch, and a
@@ -279,33 +290,44 @@ export function playback(script) {
   let index = 0;
   let elapsedMs = 0;
   let rate = 1;
+  /** @param {number} index @param {number} elapsedMs */
+  function frameAt(index, elapsedMs) {
+    const clip = script.clips[index];
+    if (!clip) return null;
+    return {
+      ...clip,
+      actorId: script.actorId,
+      pass: script.pass,
+      stadium: script.stadium,
+      stadiumShot: script.stadiumShot,
+      interception: script.interception,
+      header: script.header,
+      action: script.action,
+      outcome: script.outcome,
+      critical: script.critical,
+      delivery: script.delivery,
+      technique: script.technique,
+      counter: script.counter,
+      save: script.save,
+      // Slow the runner's feet and touches along with the camera.
+      motionSeconds: elapsedMs / script.durationScale / 1000,
+      progress: elapsedMs / clip.durationMs,
+      lastDuel:
+        clip.scene === 'duel' &&
+        (!script.clips[index + 1] || script.clips[index + 1].scene === 'carry'),
+      final: index === script.clips.length - 1,
+    };
+  }
   return {
     get frame() {
-      const clip = script.clips[index];
-      if (!clip) return null;
-      return {
-        ...clip,
-        actorId: script.actorId,
-        pass: script.pass,
-        stadium: script.stadium,
-        stadiumShot: script.stadiumShot,
-        interception: script.interception,
-        header: script.header,
-        action: script.action,
-        outcome: script.outcome,
-        critical: script.critical,
-        delivery: script.delivery,
-        technique: script.technique,
-        counter: script.counter,
-        save: script.save,
-        // Slow the runner's feet and touches along with the camera.
-        motionSeconds: elapsedMs / script.durationScale / 1000,
-        progress: elapsedMs / clip.durationMs,
-        lastDuel:
-          clip.scene === 'duel' &&
-          (!script.clips[index + 1] || script.clips[index + 1].scene === 'carry'),
-        final: index === script.clips.length - 1,
-      };
+      return frameAt(index, elapsedMs);
+    },
+    /** The picture that stays behind the menu when the play ends on a pass in the area, or null. */
+    get still() {
+      const last = script.clips.length - 1;
+      return script.clips[last]?.scene === 'areaPass'
+        ? frameAt(last, script.clips[last].durationMs)
+        : null;
     },
     get rate() {
       return rate;

@@ -38,6 +38,7 @@ The scoreboard reveals goals when playback ends.
 | [src/stadiumConceded.js](src/stadiumConceded.js)                      | Shot past the diving keeper and the net bulging behind him, from test-animations                                                              |
 | [src/stadiumCorner.js](src/stadiumCorner.js)                          | The corner kick beside the flag and the cross in the sky, from test-animations                                                            |
 | [src/refereeScene.js](src/refereeScene.js)                            | Javier Castrilli checking his watch and whistling, from test-animations                                                                       |
+| [src/stadiumAreaPass.js](src/stadiumAreaPass.js)                      | The receiver waiting in the area as a pass drops toward him, from test-animations                                                             |
 | [src/stadiumHeader.js](src/stadiumHeader.js)                          | Jump, low-angle header drawings and ball of River's header from test-animations                                                               |
 | [src/stadiumSlide.js](src/stadiumSlide.js)                            | Run, jump and slide of River's stadium slide from test-animations, over speed streaks and the Monumental                                      |
 | [src/trackingShot.js](src/trackingShot.js)                            | The duel's sky or Monumental stands, tilted grass and speed lines, shared by dribble scenes and the run-up                                    |
@@ -628,6 +629,18 @@ and a completed cross is always headed. The user's keeper has no save menu for i
 The Debug panel's "Force River corner" and "Force Boca corner" buttons call `forceCorner` and start a
 real corner in the match, unlike the scenes the other buttons rehearse.
 
+A pass or a cross completed in the rival's area ends on `areaPass` (`stadiumAreaPass.js`): one
+drawing per team, [Francescoli's](public/players/river/francescoli/area-pass-stadium.webp) or
+[Riquelme's](public/players/boca/riquelme/area-pass-stadium.webp), shared by every outfielder.
+After the user's own pass `offerAreaPlay` in [encounters.js](src/encounters.js) also stops play
+for his choice. `cinema.js` keeps the end of the scene behind that menu until `main.js` finds no
+encounter pending and calls `release`.
+
+```text
+pass into the area ─► areaPass scene ─► its last picture stays ─► menu
+   play chosen ─► its cinematic      Esc · Control ─► live play
+```
+
 In River–Boca, `blowWhistle` in [main.js](src/main.js) plays the referee whenever `match.half`
 changes: before the kickoff, before the second half and at full time. A play that ends the half
 finishes first. Match time stands still while he is on screen, and Space skips him.
@@ -757,10 +770,9 @@ techniques and interceptions keep their existing views.
 
 During playback, `main.js` advances the director with Phaser's elapsed frame
 time and suspends match ticks. The hidden runner and pitch stay still.
-The command menu clears movement before playback. During a successful pass,
-`cinema.js` lets the input handler track held directions so the receiver can
-move on the first live tick. Releasing a key before contact cancels that input.
-Other cinematics suppress movement. The scene releases controls and texture
+Throughout every cinematic, `cinema.js` lets the input handler track held directions, so the
+carrier moves on the first live tick with the keys that are down, diagonals included. Releasing
+a key before the cut cancels that input. The scene releases controls and texture
 on shutdown. Cancelled commands never start a sequence. See the
 [director tests](tests/director.test.js) and [browser tests](tests/player.spec.js).
 

@@ -272,3 +272,18 @@ test('the passer keeps the kick and the receiver gets the last clip and control'
   expect(script.clips.map((c) => c.playerId)).toEqual([9, 9, 9, 7]);
   expect(match.controlledId).toBe(7);
 });
+
+test('each team shares one drawing of a pass in the area, Salas and Palermo included', () => {
+  const match = createMatch(initial);
+  for (const player of match.players) {
+    const { areaPassAnimation } = appearance(kit, match, player);
+    if (player.role === 'keeper') {
+      expect(areaPassAnimation).toBeUndefined();
+      continue;
+    }
+    const home = player.team === 'home';
+    const folder = home ? 'river/francescoli' : 'boca/riquelme';
+    expect(areaPassAnimation?.src).toBe(`/players/${folder}/area-pass-stadium.webp`);
+    expect(Boolean(areaPassAnimation?.facesLeft)).toBe(!home);
+  }
+});

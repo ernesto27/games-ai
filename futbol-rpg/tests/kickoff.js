@@ -18,7 +18,8 @@ export async function skipReferee(page) {
  * @param {string} team The home team's short name, `BAY` or `RIV`. */
 export async function skipKickoff(page, team = 'BAY') {
   const receiver = team === 'RIV' ? '5' : '7';
-  await expect(page.getByRole('status')).toContainText('Canvas ready');
+  // The status line is hidden during play, so find it by id.
+  await expect(page.locator('#status')).toContainText('Canvas ready');
   await expect(page.locator('#playback')).toBeVisible();
   await skipReferee(page);
   await page.keyboard.press('Space');

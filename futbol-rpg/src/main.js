@@ -263,6 +263,7 @@ class Pitch extends Phaser.Scene {
           }
           if (!cinema.playing) blowWhistle();
           if (cinema.playing) return;
+          if (!match.encounter) cinema.release();
           syncMenu();
           render();
           renderMap();

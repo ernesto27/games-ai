@@ -441,6 +441,42 @@ test('the debug tools force a River corner that must be taken', async ({ page })
   await expect(page.locator('#playback')).toBeVisible();
 });
 
+test('the menu opens over the area scene, and Escape returns to live play', async ({ page }) => {
+  await page.goto('/?scene=player&kit=river');
+  await skipKickoff(page, 'RIV');
+  const menu = page.getByRole('dialog');
+  const canvas = page.locator('#game canvas');
+  /** The turf's colour beside the scoreboard, which only the area scene paints this green. */
+  const turf = () =>
+    canvas.evaluate((/** @type {HTMLCanvasElement} */ element) => {
+      const pixel = element.getContext('2d')?.getImageData(1100, 440, 1, 1).data;
+      return pixel ? [...pixel.slice(0, 3)].join() : '';
+    });
+  // The marker may cut a cross out, so take corners until one arrives.
+  for (let i = 0; i < 6; i++) {
+    await page.locator('#debug-corner').dispatchEvent('click');
+    await expect(page.locator('#pass-picker')).toBeVisible();
+    await page.keyboard.press('e');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#playback')).toBeVisible();
+    // Skipping from the kick must still leave the area scene behind the menu.
+    await page.keyboard.press('Space');
+    await expect(page.locator('#playback')).toBeHidden();
+    const outcome = (await page.locator('#outcome').textContent()) ?? '';
+    if (outcome.startsWith('Pass complete')) break;
+  }
+  await expect(menu).toHaveAccessibleName('Corner! Header or control?');
+  const held = await turf();
+  const [red, green, blue] = held.split(',').map(Number);
+  expect(green).toBeGreaterThan(red);
+  expect(red).toBeGreaterThan(blue + 40);
+  await page.waitForTimeout(300);
+  expect(await turf()).toBe(held);
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
+  await expect.poll(turf).not.toBe(held);
+});
+
 test('Salas uses his own stadium shot', async ({ page }) => {
   await observeDraws(page, '/salas/');
   await page.goto('/?scene=player&kit=river');

@@ -17,6 +17,7 @@ import {
   stadiumHeaderMs,
   stadiumSlideMs,
   stadiumInterceptMs,
+  stadiumAreaPassMs,
 } from '../src/director.js';
 import { createMatch, snapshot } from '../src/simulation.js';
 import { commands, checkEncounter, finishEncounter } from '../src/encounters.js';
@@ -533,4 +534,53 @@ test('the referee checks his watch, whistles and gives way to play', () => {
   movie.advance(1500);
   expect(movie.frame).toBeNull();
   expect(snapshot(match)).toEqual(before);
+});
+
+/** The scenes of a pass whose receiver stands at x, on the pitch's centre line.
+ * @param {{actorId:number, playerId:number, x:number, outcome?:import('../src/actions.js').Outcome, drawn?:boolean, corner?:boolean}} pass */
+function passAt({ actorId, playerId, x, outcome = 'Pass complete', drawn = true, corner }) {
+  const { players } = createMatch(preview);
+  Object.assign(players[playerId], { x, y: 34 });
+  return sequence(
+    { action: 'Pass', outcome, actorId, playerId, faced: [], critical: false, corner },
+    players,
+    {
+      stadiumPass: () => true,
+      sideRun: () => true,
+      corner: () => true,
+      areaPass: () => drawn,
+    },
+  );
+}
+
+test.each([
+  { team: 'River', actorId: 9, playerId: 10, x: 95 },
+  { team: 'Boca', actorId: 20, playerId: 19, x: 10 },
+])('a pass or a cross $team completes in the area ends on its receiver', (pass) => {
+  const last = { scene: 'areaPass', durationMs: stadiumAreaPassMs, playerId: pass.playerId };
+  expect(passAt(pass).clips.map((c) => c.scene)).toEqual(['runUp', 'strike', 'flight', 'areaPass']);
+  expect(passAt(pass).clips.at(-1)).toMatchObject(last);
+  const cross = passAt({ ...pass, corner: true });
+  expect(cross.clips.map((c) => c.scene)).toEqual(['corner', 'areaPass']);
+});
+
+test.each([
+  { why: 'outside the area', x: 80 },
+  { why: 'in his own area', x: 10 },
+  { why: 'cut out', x: 95, outcome: /** @type {const} */ ('Intercepted') },
+  { why: 'without a drawing', x: 95, drawn: false },
+])('a pass $why has no area scene', ({ x, outcome, drawn }) => {
+  const script = passAt({ actorId: 9, playerId: 10, x, outcome, drawn });
+  expect(script.clips.map((c) => c.scene)).not.toContain('areaPass');
+  expect(playback(script).still).toBeNull();
+});
+
+test('the end of the area scene stays available after it finishes or is skipped', () => {
+  for (const end of ['finish', 'skip']) {
+    const movie = playback(passAt({ actorId: 9, playerId: 10, x: 95 }));
+    if (end === 'skip') movie.skip();
+    else movie.advance(60000);
+    expect(movie.frame).toBeNull();
+    expect(movie.still).toMatchObject({ scene: 'areaPass', playerId: 10, progress: 1 });
+  }
 });

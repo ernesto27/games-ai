@@ -539,3 +539,36 @@ test('the pause button freezes the match until it is pressed again', async ({ pa
   );
   await expect(page.locator('#clock')).not.toHaveText(clock, { timeout: 5000 });
 });
+
+test('directions pressed during a cinematic move the carrier diagonally afterwards', async ({
+  page,
+}) => {
+  await page.goto('/?scene=player&kit=river');
+  await skipKickoff(page, 'RIV');
+  const spot = () =>
+    page.locator('#controlled').evaluate((marker) => ({
+      x: Number(marker.getAttribute('cx')),
+      y: Number(marker.getAttribute('cy')),
+    }));
+  /** Press both keys during a scene, release some, and measure the run that follows it.
+   * @param {string[]} released */
+  const runAfter = async (released) => {
+    // Any scene but a completed pass, which already tracked the keys.
+    await page.locator('#debug-header').dispatchEvent('click');
+    await expect(page.locator('#playback')).toBeVisible();
+    await page.keyboard.down('ArrowRight');
+    await page.keyboard.down('ArrowUp');
+    for (const key of released) await page.keyboard.up(key);
+    await page.keyboard.press('Space');
+    await expect(page.locator('#playback')).toBeHidden();
+    const from = await spot();
+    await expect.poll(async () => (await spot()).x).toBeGreaterThan(from.x + 0.5);
+    const to = await spot();
+    await page.keyboard.up('ArrowRight');
+    await page.keyboard.up('ArrowUp');
+    return { x: to.x - from.x, y: to.y - from.y };
+  };
+  const diagonal = await runAfter([]);
+  expect(diagonal.y).toBeCloseTo(-diagonal.x, 1);
+  expect((await runAfter(['ArrowUp'])).y).toBeCloseTo(0, 1);
+});

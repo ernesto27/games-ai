@@ -224,3 +224,36 @@ test('a drawn corner replaces the strike and the flight', () => {
   const header = sequence(match.lastAction, match.players, art).clips.map((c) => c.scene);
   expect(header).not.toContain('corner');
 });
+
+/** An unchallenged ordinary pass to a teammate at x, tried until one arrives.
+ * @param {number} actorId @param {number} receiverId @param {number} x */
+function completedPass(actorId, receiverId, x) {
+  for (let seed = 1; seed < 100; seed++) {
+    const match = createMatch(preview, seed);
+    match.kickoffPass = false;
+    for (const p of match.players) p.y = 2;
+    Object.assign(match.players[actorId], { x: 52, y: 34 });
+    Object.assign(match.players[receiverId], { x, y: 34 });
+    match.controlledId = actorId;
+    match.ball = { ownerId: actorId, x: 52, y: 34 };
+    match.encounter = { defenderIds: [], manual: true };
+    expect(finishEncounter(match, command('Pass'), receiverId)).toBe(true);
+    if (match.lastAction?.outcome === 'Pass complete') return match;
+  }
+  throw new Error('No completed pass');
+}
+
+test("a pass the user completes in the rival's area stops play for his choice", () => {
+  const match = completedPass(9, 10, 95);
+  expect(match.controlledId).toBe(10);
+  expect(match.encounter).toMatchObject({ manual: true });
+  expect(canHeader(match)).toBe(true);
+  // Declining plays on and does not ask again.
+  expect(finishEncounter(match, null)).toBe(true);
+  expect(match.encounter).toBeNull();
+});
+
+test('a pass outside the area, or by the rival, does not stop play', () => {
+  expect(completedPass(9, 10, 80).encounter).toBeNull();
+  expect(completedPass(20, 19, 10).encounter).toBeNull();
+});

@@ -137,8 +137,20 @@ export function finishEncounter(match, choice, targetId, save) {
   }
   match.encounter = null;
   match.corner = null;
-  if (match.cpu && choice) followCorner(match, corner === 'kick');
+  if (match.cpu && choice) {
+    followCorner(match, corner === 'kick');
+    offerAreaPlay(match);
+  }
   return true;
+}
+
+/** A pass the user completes in the rival's area stops play, so he picks what to do with it.
+ * @param {Match} match */
+function offerAreaPlay(match) {
+  const { lastAction: action, players } = match;
+  if (match.encounter || action?.outcome !== 'Pass complete') return;
+  const receiver = players[action.playerId];
+  if (receiver.team === 'home' && inPenaltyArea(receiver, 'home')) checkEncounter(match, true);
 }
 
 /** Debug tool: give a team a corner now, on the side of the pitch where the ball is.

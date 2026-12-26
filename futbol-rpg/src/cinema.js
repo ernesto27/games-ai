@@ -85,12 +85,13 @@ export function createCinema(scene, kits) {
       .setScale((placement.scale * runnerHeight(1)) / strips.height)
       .setVisible(true);
   }
-  function finish() {
+  /** @param {boolean} [held] Keep the last picture behind the menu. */
+  function finish(held = false) {
     hideShooter();
     movie = null;
     controls.hidden = true;
     tools.inert = false;
-    screen.setVisible(false);
+    screen.setVisible(held);
     document.body.classList.remove('referee');
   }
   speed.addEventListener('click', changeSpeed, { signal });
@@ -130,6 +131,7 @@ export function createCinema(scene, kits) {
       Boolean(kits[id].interceptAnimation) && (action === 'Pass' || !kits[id].animations.block),
     sideRun: (id) => Boolean(kits[id].sideRun),
     corner: (id) => Boolean(kits[id].cornerAnimation),
+    areaPass: (id) => Boolean(kits[id].areaPassAnimation),
   };
   return {
     get playing() {
@@ -162,12 +164,21 @@ export function createCinema(scene, kits) {
       start(playback(refereeCall(match.players)));
       document.body.classList.add('referee');
     },
+    /** Return to live play once there is no choice left to make over the last picture. */
+    release() {
+      if (movie || !screen.visible) return;
+      finish();
+    },
     /** @param {number} deltaMs */
     update(deltaMs) {
       if (!movie) return;
       movie.advance(deltaMs);
-      const frame = movie.frame;
-      if (!frame) return finish();
+      const { frame, still } = movie;
+      if (!frame) {
+        // Skipping may leave an earlier scene on screen, so draw the picture that stays.
+        if (still) drawScene(texture.context, kits, still, backdrop);
+        return finish(still !== null);
+      }
       showShooter(drawScene(texture.context, kits, frame, backdrop), frame.durationMs);
     },
   };
