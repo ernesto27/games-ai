@@ -3,7 +3,7 @@
 [] - mas alcance de lejos: que el defensor llegue a 2 metros cuando esta cerca del que patea y hasta 4 metros cuando esta mas lejos, porque tiene mas tiempo para reaccionar
  [] - mostrar el intento fallido: una escena corta del defensor estirandose y la pelota que sigue de largo. usar los dibujos de corte que ya existen, no hacen falta imagenes nuevas
 [] - cuando marco. mis jugadores rodean al rival y se ponden detras
-[] - despues de dribealr existo , no puedo ir en diagonal
+[x] - despues de dribealr existo , no puedo ir en diagonal
 [x] - cuanod el arquero ataja con un puño deberia haber mas posiblidades de que sea corner
 [] - scena cuando se pierde la pelota 
 [] - scena cuando se para la pelota desde un pase
@@ -14,7 +14,7 @@
 [] improve AI movement,  ahora sigue al jugador con pelota solamente, todos al mismo tiempo
 [] - si se patea en el area deberia haber mas chances de gol
 [] - cuando no se tiene la pelota, seleccionaar automaticamente jugador mas cerncano a rival con pelota
-[] - imagen de castrili arbitro cuando empeiza el partido mediot tiempo y termina
+[x] - imagen de castrili arbitro cuando empeiza el partido mediot tiempo y termina
 [] - opcion idioma español ingles
 [] - cuando gano un duelo,  el jugador que perdio no puede nunca volve a tener un duelo, despues de 2 segundos deberia poder hacerlo
 [] - arquedo animacion atajar pelota o gol

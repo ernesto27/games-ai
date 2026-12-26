@@ -47,15 +47,13 @@ export function createCinema(scene, kits) {
   let movie = null;
   /** The movie whose shot already started, so the shot plays once. */
   let shotMovie = movie;
-  let receiving = false;
   function changeSpeed() {
     if (!movie) return;
     movie.changeSpeed();
     speed.textContent = `${movie.rate}×`;
   }
-  /** @param {ReturnType<typeof playback>} next @param {boolean} pass */
-  function start(next, pass) {
-    receiving = pass;
+  /** @param {ReturnType<typeof playback>} next */
+  function start(next) {
     movie = next;
     controls.hidden = false;
     tools.inert = true;
@@ -101,8 +99,9 @@ export function createCinema(scene, kits) {
     'keydown',
     (event) => {
       if (!movie || event.altKey || event.ctrlKey || event.metaKey || event.code === 'Tab') return;
-      // Track held directions through a completed pass. The simulation stays frozen until contact.
-      if (receiving && bindings.has(event.code)) return;
+      // Track held directions through every scene, so play resumes with the keys that are
+      // down, diagonals included. The simulation stays frozen until then.
+      if (bindings.has(event.code)) return;
       event.stopPropagation();
       if (event.code === 'Enter' && !event.repeat) return;
       event.preventDefault();
@@ -139,10 +138,7 @@ export function createCinema(scene, kits) {
     /** @param {ReturnType<typeof import('./simulation.js').createMatch>} match */
     play(match) {
       if (!match.lastAction) return;
-      start(
-        playback(sequence(match.lastAction, match.players, art)),
-        match.lastAction.outcome === 'Pass complete',
-      );
+      start(playback(sequence(match.lastAction, match.players, art)));
     },
     /** Play a made-up result for the debug tools, or only one of its scenes. The match itself
      * is left untouched.
@@ -152,18 +148,18 @@ export function createCinema(scene, kits) {
     rehearse(match, result, only) {
       const script = sequence(result, match.players, art);
       if (only) script.clips = script.clips.filter((clip) => clip.scene === only);
-      start(playback(script), false);
+      start(playback(script));
     },
     /** Show a pending rival shot flying in before the keeper picks a save.
      * @param {ReturnType<typeof import('./simulation.js').createMatch>} match */
     playShot(match) {
-      start(playback(shotWindup(match.controlledId, match.players, art)), false);
+      start(playback(shotWindup(match.controlledId, match.players, art)));
     },
     /** Show the referee's whistle. Only River–Boca has his drawings.
      * @param {ReturnType<typeof import('./simulation.js').createMatch>} match */
     playReferee(match) {
       if (!referee) return;
-      start(playback(refereeCall(match.players)), false);
+      start(playback(refereeCall(match.players)));
       document.body.classList.add('referee');
     },
     /** @param {number} deltaMs */
