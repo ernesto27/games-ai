@@ -1,12 +1,8 @@
-[] - cuando se patea de lejos, si hay jugadores del contrario en el frente deberian intentar frenar
-[x] - mas alcance de lejos: que el defensor llegue a 2 metros cuando esta cerca del que patea y hasta 4 metros cuando esta mas lejos, porque tiene mas tiempo para reaccionar
-[x] - mostrar el intento fallido: una escena corta del defensor estirandose y la pelota que sigue de largo. usar los dibujos de corte que ya existen, no hacen falta imagenes nuevas
 [] - cuando marco. mis jugadores rodean al rival y se ponden detras
 [] - scena cuando se pierde la pelota 
 [] - scena cuando se para la pelota desde un pase
 [] - final partido scena
 [] - los jugadores tienen tendencia a amontonarse,  deberia estar mas separados
-[x] - el jugador que lleva le pelota se mueve muy rapido , hazlo mas lento y que los compañeros suban mas rapido en el mapa
 [] improve AI movement,  ahora sigue al jugador con pelota solamente, todos al mismo tiempo
 [] - si se patea en el area deberia haber mas chances de gol
 [] - cuando no se tiene la pelota, seleccionaar automaticamente jugador mas cerncano a rival con pelota
@@ -16,6 +12,10 @@
 [] - opciones arquero , no fuciono teclado up down solo mouse
 [] - falta imagen de salas (7 river) bloqueando un tiro, ahora sale gallardo. 6 cuadros en fila, de costado mirando a la derecha, sin pelota, 4608 x 512, guardar en public/players/river/salas/block.webp
 [x] - que en el mapa se note mas quien lleva la pelota, remarque
+[x] - cuando se patea de lejos, si hay jugadores del contrario en el frente deberian intentar frenar
+[x] - el jugador que lleva le pelota se mueve muy rapido , hazlo mas lento y que los compañeros suban mas rapido en el mapa
+[x] - mas alcance de lejos: que el defensor llegue a 2 metros cuando esta cerca del que patea y hasta 4 metros cuando esta mas lejos, porque tiene mas tiempo para reaccionar
+[x] - mostrar el intento fallido: una escena corta del defensor estirandose y la pelota que sigue de largo. usar los dibujos de corte que ya existen, no hacen falta imagenes nuevas
 [x] - corte de scena medio tiempo
 [x] - cuando un jugador recivbe un pase en el area , agregar cineatica pase aire
 [x] - cuando doy un pase en el area deberia mostrar opciones con una animacion del jugador y la pelota en el aire

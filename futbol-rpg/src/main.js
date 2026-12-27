@@ -22,7 +22,7 @@ import { preview } from './match.js';
 
 // The root URL opens the River–Boca match. The Phase 1 still moved to ?scene=preview.
 if (!new URLSearchParams(location.search).has('scene'))
-  history.replaceState(null, '', '/?scene=player&kit=river');
+  history.replaceState(null, '', './?scene=player&kit=river');
 const mode = new URLSearchParams(location.search).get('scene');
 const kit = selectKit(mode === 'player' || mode === 'ai' ? location.search : '');
 const environment = mode === 'environment' || mode === 'player';
@@ -30,12 +30,12 @@ if (mode === 'environment')
   element('game').setAttribute('aria-label', 'Football stadium under a sunlit blue sky');
 
 if (kit.river) {
-  element('ai-link').setAttribute('href', '/?scene=ai&kit=river');
-  element('practice').setAttribute('href', '/?scene=player&kit=river');
+  element('ai-link').setAttribute('href', './?scene=ai&kit=river');
+  element('practice').setAttribute('href', './?scene=player&kit=river');
   element('home-mark').setAttribute('fill', kit.sash);
   element('home-mark').setAttribute('d', 'M5 6H17L41 28Q40 34 34 38L5 12Z');
-  element('sheet-link').setAttribute('href', '/sheet.html?kit=river');
-  element('swap').setAttribute('href', '/?scene=player');
+  element('sheet-link').setAttribute('href', './sheet.html?kit=river');
+  element('swap').setAttribute('href', './?scene=player');
   element('swap').textContent = 'Rivera';
 }
 const initial = {
@@ -92,8 +92,8 @@ class Pitch extends Phaser.Scene {
     if (environment) this.load.image('cloud', cloud);
     // River host Boca at the Monumental: its painting stands behind the live view, the duels
     // and River's passes and shots.
-    if (environment && kit.river) this.load.image('monumental', '/scenes/monumental.webp');
-    if (mode === 'player' && kit.river) this.load.image('referee', '/scenes/castrilli.webp');
+    if (environment && kit.river) this.load.image('monumental', './scenes/monumental.webp');
+    if (mode === 'player' && kit.river) this.load.image('referee', './scenes/castrilli.webp');
   }
 
   create() {

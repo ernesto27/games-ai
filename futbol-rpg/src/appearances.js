@@ -90,7 +90,8 @@ export async function loadAppearances(designs) {
       img.onload = resolve;
       img.onerror = () => reject(new Error('Could not load ' + src));
     });
-    img.src = src;
+    // Artwork paths start at the site's root; the dot keeps them inside the published folder.
+    img.src = '.' + src;
     // decode() only warms the pixels up. Chrome refuses it once its decode cache is full
     // (about 256 MB across every image), even for a valid file, so a refusal is not fatal.
     const decoded = loaded.then(() => img.decode().catch(() => {})).then(() => img);

@@ -65,8 +65,8 @@ if (base.river) {
     art.setAttribute('href', reference);
     art.hidden = false;
   }
-  element('stadium').setAttribute('href', '/?scene=player&kit=river');
-  element('switch').setAttribute('href', '/sheet.html');
+  element('stadium').setAttribute('href', './?scene=player&kit=river');
+  element('switch').setAttribute('href', './sheet.html');
   element('switch').textContent = 'Rivera';
 }
 async function display() {
@@ -97,8 +97,8 @@ async function display() {
       : selected.player.number === 1
         ? 'Character concept · Choose a receiver after a save.'
         : `Character concept · Pass to #${selected.player.number} in the stadium to control ${selected.player.name}.`;
-  image.src = concept.src;
-  element('original').setAttribute('href', concept.src);
+  image.src = '.' + concept.src;
+  element('original').setAttribute('href', '.' + concept.src);
   await image.decode();
   element('concept').hidden = false;
 }

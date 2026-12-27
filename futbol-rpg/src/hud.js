@@ -322,6 +322,6 @@ export function menuLabel(id, text, src) {
   const image = new Image();
   image.alt = '';
   image.onerror = () => image.remove();
-  image.src = src;
+  image.src = '.' + src;
   label.prepend(image);
 }
