@@ -18,6 +18,7 @@ import {
   stadiumSlideMs,
   stadiumInterceptMs,
   stadiumAreaPassMs,
+  stadiumMissMs,
 } from '../src/director.js';
 import { createMatch, snapshot } from '../src/simulation.js';
 import { commands, checkEncounter, finishEncounter } from '../src/encounters.js';
@@ -615,4 +616,60 @@ test.each([
   });
   // Without the drawing, the older block remains.
   expect(script(false).interception).toBe(false);
+});
+
+/** The scenes of River's play against the opponents it faced, all with drawn interceptions.
+ * @param {Partial<import('../src/actions.js').ActionResult>} play */
+function against(play) {
+  const { players } = createMatch(preview);
+  return sequence(
+    {
+      action: 'Pass',
+      outcome: 'Pass complete',
+      actorId: 9,
+      playerId: 6,
+      faced: [],
+      critical: false,
+      ...play,
+    },
+    players,
+    { intercept: () => true, sideRun: () => true },
+  ).clips;
+}
+
+test('the last outfielder a pass beats is shown missing it after the flight', () => {
+  const clips = against({ faced: [13, 17] });
+  expect(clips.map((c) => c.scene)).toEqual(['strike', 'flight', 'missed']);
+  expect(clips.at(-1)).toMatchObject({ playerId: 17, durationMs: stadiumMissMs });
+});
+
+test('a shot past a defender shows his miss before the keeper braces', () => {
+  const clips = against({ action: 'Shoot', outcome: 'Saved', playerId: 11, faced: [17, 11] });
+  expect(clips.map((c) => c.scene)).toEqual([
+    'strike',
+    'flight',
+    'missed',
+    'ready',
+    'catchDive',
+    'catch',
+  ]);
+});
+
+test.each([
+  { why: 'nobody was in the way', play: {} },
+  {
+    why: 'another outfielder cut the pass out',
+    play: { outcome: /** @type {const} */ ('Intercepted'), playerId: 17, faced: [13, 17] },
+  },
+  {
+    why: 'only the keeper was beaten',
+    play: {
+      action: /** @type {const} */ ('Shoot'),
+      outcome: /** @type {const} */ ('Goal'),
+      playerId: 9,
+      faced: [11],
+    },
+  },
+])('no miss is shown when $why', ({ play }) => {
+  expect(against(play).map((c) => c.scene)).not.toContain('missed');
 });

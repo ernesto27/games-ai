@@ -74,6 +74,7 @@ The scoreboard reveals goals when playback ends.
 | [src/scroll.js](src/scroll.js)                                        | Browser-independent preview speed and distance calculation                                                                                    |
 | [src/hud.js](src/hud.js)                                              | DOM updates, accessible energy meter and numbered SVG markers (spread apart on the map only, so none overlap), ball and formation debug lines |
 | [src/match.js](src/match.js)                                          | Pitch size, preview ratings, seeded randomness, elapsed time and energy limits                                                                |
+| [src/loadingScreen.js](src/loadingScreen.js)                          | Block bar and percentage that cover the page until the match can start                                                                        |
 | [src/metrics.js](src/metrics.js)                                      | Pure formatting of loading progress and frame diagnostics                                                                                     |
 
 On startup, `main.js` creates a match from the preview and selected kit.
@@ -346,8 +347,12 @@ moves only with keyboard input. While he has the ball, everyone else follows
 teammates push forward, the nearest fresh rival closes him down and rival defenders
 mark his forwards. Practice positioning presses at 4 m/s instead of 8, so a rival
 reaches a carrier who stands still within a few seconds, as in Captain Tsubasa 2,
-but the 9 m/s carrier can run away. `moveOthers` in [simulation.js](src/simulation.js)
+but the 6 m/s carrier can run away. `moveOthers` in [simulation.js](src/simulation.js)
 applies these targets each tick.
+
+With `leadCarrier`, set only while the user has the ball, his forwards aim 20 m ahead of the
+carrier and his midfielders 10 m, at 7.5 m/s. Defenders stay to cover. A runner goes round a
+teammate in his way (`wayRound`), and `separate` moves the rival marking him aside.
 
 When BOC wins the ball, `cpuStep` hands that possession to the CPU. `planPlay`
 points `controlledId` at the carrier, so the scene, header and command checks follow
@@ -560,8 +565,9 @@ outright and one at or above 0.95 loses outright. Otherwise a margin under
 - Dribble faces nearby tacklers starting with the closest.
   After a successful dribble, beaten defenders cannot move or start another
   encounter for two seconds of live play. Cinematic playback pauses that timer.
-- Pass defaults to the closest teammate. Opponents within two metres of the
-  pass segment can intercept in travel order. The automatic practice kickoff instead
+- Pass defaults to the closest teammate. Opponents near the pass segment can
+  intercept in travel order: within 2 m beside the passer, growing to 4 m from 25 m on,
+  as they have longer to react (`inLane`). The last one it beats is shown missing it. The automatic practice kickoff instead
   goes back to the closest teammate at least 10 m behind the centre spot, so play does
   not open on a duel with the rivals near the halfway line.
 - Shoot checks the same corridor toward the goal centre, then tests the
@@ -640,6 +646,11 @@ encounter pending and calls `release`.
 pass into the area ─► areaPass scene ─► its last picture stays ─► menu
    play chosen ─► its cinematic      Esc · Control ─► live play
 ```
+
+When a pass or a shot gets past an outfielder, `director.js` adds `missed` after the flight: the
+same jump as an interception, then `drawMiss` in `stadiumIntercept.js` sends the ball under his
+raised leg for 900 ms. Only the last one beaten is shown, and never for a shot the user's keeper
+answers. The tactical map hides during both scenes, so it does not give the result away.
 
 In River–Boca, `blowWhistle` in [main.js](src/main.js) plays the referee whenever `match.half`
 changes: before the kickoff, before the second half and at full time. A play that ends the half
@@ -775,6 +786,16 @@ carrier moves on the first live tick with the keys that are down, diagonals incl
 a key before the cut cancels that input. The scene releases controls and texture
 on shutdown. Cancelled commands never start a sequence. See the
 [director tests](tests/director.test.js) and [browser tests](tests/player.spec.js).
+
+## Loading and publishing
+
+`loadAppearances` asks for every player image at once and reports the share loaded; Phaser then
+loads the stadium. `loadingScreen.js` shows both as one percentage and hides on the first frame,
+or when a file fails and Retry appears. AI matches need no artwork and skip it.
+
+Artwork paths in `roster.js` start with `/`. The loaders add a dot, and links use `./`, so the
+build works in any folder. [pages.yml](../.github/workflows/pages.yml) builds and publishes it on
+GitHub Pages after each push to `main` that changes this project.
 
 ## Where changes belong
 

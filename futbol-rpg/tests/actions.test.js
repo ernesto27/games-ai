@@ -8,7 +8,7 @@ import {
   finishEncounter,
   tiredPassPenalty,
 } from '../src/encounters.js';
-import { saveFatigue } from '../src/actions.js';
+import { inLane, saveFatigue } from '../src/actions.js';
 import { pitch } from '../src/match.js';
 import { selectKit } from '../src/kits.js';
 
@@ -565,4 +565,22 @@ test('a plain shot from the same spot carries no header flag', () => {
   receiveAt(pitch.width - 8);
   expect(finishEncounter(match, commands[2])).toBe(true);
   expect(match.lastAction?.header).toBeUndefined();
+});
+
+test.each([
+  { along: 0, reach: 2 },
+  { along: 12.5, reach: 3 },
+  { along: 25, reach: 4 },
+  { along: 45, reach: 4 },
+])('$along m down the ball path an opponent reaches $reach m to either side', (spot) => {
+  const { players } = createMatch(preview);
+  const [from, opponent] = [players[9], players[13]];
+  Object.assign(from, { x: 20, y: 34 });
+  const to = { x: 70, y: 34 };
+  for (const side of [-1, 1]) {
+    Object.assign(opponent, { x: 20 + spot.along, y: 34 + side * (spot.reach - 0.01) });
+    expect(inLane(from, to, [opponent])).toEqual([opponent]);
+    opponent.y = 34 + side * (spot.reach + 0.01);
+    expect(inLane(from, to, [opponent])).toEqual([]);
+  }
 });

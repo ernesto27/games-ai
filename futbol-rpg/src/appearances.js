@@ -76,9 +76,22 @@ export function appearance(kit, match, player) {
   };
 }
 
+/** Every image file named anywhere in a design.
+ * @param {unknown} value @param {Set<string>} [files] */
+function artworkFiles(value, files = new Set()) {
+  if (typeof value === 'string') {
+    if (/^\/.+\.(webp|png)$/.test(value)) files.add(value);
+  } else if (value && typeof value === 'object') {
+    for (const entry of Object.values(value)) artworkFiles(entry, files);
+  }
+  return files;
+}
+
 /** Load once per URL and keep browser objects outside the match.
- * @param {ReturnType<typeof appearance>[]} designs @returns {Promise<Appearance[]>} */
-export async function loadAppearances(designs) {
+ * @param {ReturnType<typeof appearance>[]} designs
+ * @param {(progress:number) => void} [onProgress] Share of the files loaded so far, from 0 to 1.
+ * @returns {Promise<Appearance[]>} */
+export async function loadAppearances(designs, onProgress) {
   /** @type {Map<string,Promise<HTMLImageElement>>} */
   const cache = new Map();
   /** @param {string} src */
@@ -98,10 +111,22 @@ export async function loadAppearances(designs) {
     cache.set(src, decoded);
     return decoded;
   }
+  for (const { strideMetres, team, player } of designs) {
+    if (!(strideMetres > 0 && Number.isFinite(strideMetres)))
+      throw new Error('Invalid stride for ' + team + ' #' + player.number);
+  }
+  // Ask for every file at once: it is quicker than one drawing after another, and the total is
+  // known from the start.
+  const files = artworkFiles(designs);
+  let done = 0;
+  await Promise.all(
+    Array.from(files, async (src) => {
+      await image(src);
+      onProgress?.(++done / files.size);
+    }),
+  );
   return Promise.all(
     designs.map(async (design) => {
-      if (!(design.strideMetres > 0 && Number.isFinite(design.strideMetres)))
-        throw new Error('Invalid stride for ' + design.team + ' #' + design.player.number);
       /** @type {Appearance['animations']} */
       const animations = {};
       const motions = /** @type {Motion[]} */ (Object.keys(design.animations));

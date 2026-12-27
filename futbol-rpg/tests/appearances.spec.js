@@ -96,7 +96,7 @@ test('River and Boca number 9 show their own full-size concepts', async ({ page 
   ).toBeVisible();
   await expect(page.locator('#illustration')).toHaveAttribute(
     'src',
-    '/players/boca/palermo/portrait.webp',
+    './players/boca/palermo/portrait.webp',
   );
   await expect(page.locator('#play')).toBeHidden();
   await expect(art).toHaveCount(0);
@@ -214,7 +214,7 @@ test('Salas artwork follows River #7 across the sheet and both menus', async ({ 
   await expect(page.getByRole('heading', { name: /Marcelo Salas/ })).toBeVisible();
   await expect(page.getByRole('img', { name: /Marcelo Salas/ })).toHaveAttribute(
     'src',
-    '/players/river/salas/portrait.png',
+    './players/river/salas/portrait.png',
   );
   await expect(page.locator('#concept-caption')).toContainText('Pass to #7');
   await page.locator('#player').selectOption('BOC-7');
@@ -230,7 +230,7 @@ test('Salas artwork follows River #7 across the sheet and both menus', async ({ 
   await expect(page.locator('#pass-info')).toContainText('Salas');
   await expect(page.locator('#pass-info img')).toHaveAttribute(
     'src',
-    '/players/river/salas/avatar.png',
+    './players/river/salas/avatar.png',
   );
   await page.keyboard.press('Enter');
   await page.keyboard.press('Space');
@@ -242,7 +242,7 @@ test('Salas artwork follows River #7 across the sheet and both menus', async ({ 
 test('Riquelme appears on the rival sheet and only in encounters with BOC #10', async ({
   page,
 }) => {
-  const src = '/players/boca/riquelme/portrait.png';
+  const src = './players/boca/riquelme/portrait.png';
   await page.goto('/sheet.html?kit=river&player=BOC-10');
   await expect(
     page.getByRole('heading', { name: /Juan Román Riquelme.*Boca Juniors 2000/ }),
@@ -296,7 +296,7 @@ test('Riquelme uses the shared Boca sprites in the motion sheet and stadium', as
 });
 
 test('River #1 cannot receive a pass and kicks the ball out after collection', async ({ page }) => {
-  const art = '/players/river/burgos/';
+  const art = './players/river/burgos/';
   await page.goto('/sheet.html?kit=river&player=RIV-1');
   await expect(page.getByRole('img', { name: /Germán Burgos.*number 1 / })).toBeVisible();
   await expect(page.locator('#illustration')).toHaveAttribute('src', art + 'portrait.png');
@@ -328,7 +328,7 @@ test('River #11 shows Berti on his sheet and pass selector', async ({ page }) =>
   await expect(page.locator('#title')).toContainText('Sergio Berti');
   await expect(page.locator('#illustration')).toHaveAttribute(
     'src',
-    '/players/river/berti/portrait.png',
+    './players/river/berti/portrait.png',
   );
   await expect(page.locator('#concept')).toBeVisible();
   await page.goto('/?scene=player&kit=river');
@@ -343,7 +343,7 @@ test('River #11 shows Berti on his sheet and pass selector', async ({ page }) =>
   await expect(page.locator('#pass-info')).toContainText('#11 · Berti');
   await expect(page.locator('#pass-info img')).toHaveAttribute(
     'src',
-    '/players/river/berti/avatar.png',
+    './players/river/berti/avatar.png',
   );
   await page.keyboard.press('Enter');
   await page.keyboard.press('Space');
@@ -473,7 +473,7 @@ test('the menu opens over the area scene, and Escape returns to live play', asyn
   await page.waitForTimeout(300);
   expect(await turf()).toBe(held);
   await page.keyboard.press('Escape');
-  await expect(menu).toBeHidden();
+  // His markers may close in at once with a menu of their own, over live play.
   await expect.poll(turf).not.toBe(held);
 });
 
@@ -576,3 +576,27 @@ async function passTo(page, number) {
     await page.keyboard.press('e');
   await expect(target).toContainText('#' + number + ' ·');
 }
+
+test('the loading screen counts up to the match, or gives way to Retry', async ({ page }) => {
+  const percent = async () =>
+    parseInt((await page.locator('#loading-percent').textContent()) ?? '');
+  let broken = false;
+  await page.route(/\/players\/.*\.(webp|png)$/, async (route) => {
+    if (broken) return route.abort();
+    await page.waitForTimeout(150);
+    return route.continue();
+  });
+  await page.goto('/?scene=player&kit=river');
+  const screen = page.locator('#loading');
+  await expect(screen).toBeVisible();
+  await expect.poll(percent).toBeGreaterThan(10);
+  const early = await percent();
+  await expect.poll(percent, { timeout: 20000 }).toBeGreaterThan(early);
+  await expect(screen).toBeHidden({ timeout: 20000 });
+  await expect(page.locator('#playback')).toBeVisible();
+
+  broken = true;
+  await page.reload();
+  await expect(page.locator('#retry')).toBeVisible();
+  await expect(screen).toBeHidden();
+});

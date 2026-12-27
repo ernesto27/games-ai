@@ -514,10 +514,46 @@ test('teammates outrun a carrier with the ball to offer a pass', () => {
   const before = new Map(mates.map((p) => [p.id, p.x]));
   const start = carrier.x;
   createRunner(state)(2000, right);
-  // The carrier covers 12 m in 2 s at 6 m/s; supporting runners move at 7 m/s.
+  // The carrier covers 12 m in 2 s at 6 m/s; supporting runners move at 7.5 m/s.
   const carried = carrier.x - start;
   expect(carried).toBeCloseTo(12);
   const fastest = Math.max(...mates.map((p) => p.x - (before.get(p.id) ?? p.x)));
   expect(fastest).toBeGreaterThan(carried);
-  expect(fastest).toBeLessThanOrEqual(14.01);
+  expect(fastest).toBeLessThanOrEqual(15.01);
+});
+
+test('forwards and midfielders run ahead of the carrier and defenders stay to cover', () => {
+  const state = clearRivals(createMatch(preview));
+  const carrier = state.players.find((p) => p.team === 'home' && p.role === 'defender');
+  if (!carrier) throw new Error('Missing defender');
+  state.controlledId = carrier.id;
+  state.ball = { ownerId: carrier.id, x: carrier.x, y: carrier.y };
+  createRunner(state)(6000, right);
+  const lead = (/** @type {string} */ role) =>
+    state.players
+      .filter((p) => p.team === 'home' && p.role === role && p !== carrier)
+      .map((p) => p.x - carrier.x);
+  for (const metres of [...lead('forward'), ...lead('midfielder')])
+    expect(metres).toBeGreaterThan(5);
+  for (const metres of lead('defender')) expect(metres).toBeLessThan(0);
+});
+
+test('a marker gives way to a teammate running past him, without stacking on him', () => {
+  const state = clearRivals(createMatch(preview));
+  const carrier = state.players[state.controlledId];
+  const runner = state.players.find(
+    (p) => p.team === 'home' && p.role === 'forward' && p !== carrier,
+  );
+  const marker = state.players.find((p) => p.team === 'away' && p.role === 'defender');
+  if (!runner || !marker) throw new Error('Missing runner or marker');
+  Object.assign(runner, { x: carrier.x - 4 });
+  Object.assign(marker, { x: runner.x + 7, y: runner.y + 0.5 });
+  const run = createRunner(state);
+  let closest = Infinity;
+  for (let i = 0; i < 40; i++) {
+    run(100, right);
+    closest = Math.min(closest, Math.hypot(runner.x - marker.x, runner.y - marker.y));
+  }
+  expect(runner.x).toBeGreaterThan(marker.x);
+  expect(closest).toBeGreaterThan(5);
 });

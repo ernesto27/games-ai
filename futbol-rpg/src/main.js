@@ -9,6 +9,7 @@ import sky from '../generated_images/sky.png';
 import cloud from '../generated_images/cloud.png';
 import { startPreview } from './preview.js';
 import artwork from '../generated_images/exec-ef5c2037-0e1e-45f9-b7cd-e644d2433b8d.png';
+import { loadingScreen } from './loadingScreen.js';
 import { debugMessage, loadingMessage } from './metrics.js';
 
 import '@fontsource/barlow-condensed/latin-800-italic.css';
@@ -66,11 +67,13 @@ toggle.onclick = () => {
   toggle.setAttribute('aria-pressed', String(!debug.hidden));
 };
 retry.onclick = () => location.reload();
+const loading = loadingScreen();
 
 /** @param {string} message */
 function fail(message) {
   status.textContent = message;
   retry.hidden = false;
+  loading.hide();
 }
 
 class Pitch extends Phaser.Scene {
@@ -84,6 +87,7 @@ class Pitch extends Phaser.Scene {
     status.textContent = loadingMessage(0);
     this.load.on('progress', (/** @type {number} */ progress) => {
       if (retry.hidden) status.textContent = loadingMessage(progress);
+      loading.stadium(progress);
     });
     this.load.once('loaderror', () =>
       fail(environment ? 'Could not load stadium artwork.' : 'Could not load Rivera artwork.'),
@@ -256,6 +260,8 @@ class Pitch extends Phaser.Scene {
         };
         /** @param {number} _time @param {number} deltaMs */
         const updateMatch = (_time, deltaMs) => {
+          // Before play moves on: a rival may close in on this very frame and open his own menu.
+          if (!match.encounter) cinema.release();
           if (cinema.playing) cinema.update(deltaMs);
           else if (match.half === whistled) {
             run(deltaMs, readInput);
@@ -263,7 +269,6 @@ class Pitch extends Phaser.Scene {
           }
           if (!cinema.playing) blowWhistle();
           if (cinema.playing) return;
-          if (!match.encounter) cinema.release();
           syncMenu();
           render();
           renderMap();
@@ -280,6 +285,7 @@ class Pitch extends Phaser.Scene {
       background.setScale(Math.max(width / background.width, height / background.height));
     }
     this.game.events.once('postrender', () => {
+      loading.hide();
       status.textContent = `Phaser ${Phaser.VERSION} · Canvas ready · ${width} × ${height}`;
     });
     this.time.addEvent({
@@ -294,8 +300,10 @@ class Pitch extends Phaser.Scene {
   }
 }
 
-if (match.ai) watchMatch(match, match.ai, renderMap);
-else void start();
+if (match.ai) {
+  loading.hide();
+  watchMatch(match, match.ai, renderMap);
+} else void start();
 
 async function start() {
   /** @type {import('./appearances.js').Appearance[]} */
@@ -303,7 +311,10 @@ async function start() {
   if (mode === 'player') {
     status.textContent = 'Loading player artwork…';
     try {
-      kits = await loadAppearances(match.players.map((p) => appearance(kit, match, p)));
+      kits = await loadAppearances(
+        match.players.map((p) => appearance(kit, match, p)),
+        loading.players,
+      );
     } catch (error) {
       fail(error instanceof Error ? error.message : 'Could not load player artwork.');
       return;

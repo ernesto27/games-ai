@@ -1,5 +1,7 @@
 [] - cuando marco. mis jugadores rodean al rival y se ponden detras
 [] - scena cuando se pierde la pelota 
+[] - pantalloa loading assets
+[] - cuando la pelota se va al corner mostrar referi, accion
 [] - scena cuando se para la pelota desde un pase
 [] - final partido scena
 [] - los jugadores tienen tendencia a amontonarse,  deberia estar mas separados

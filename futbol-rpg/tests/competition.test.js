@@ -80,12 +80,12 @@ test('a foul inside the area awards a penalty, a goal restarts once for the conc
 });
 
 test('a draw stands in regulation and the same seeded knockout plays both extra periods', () => {
-  const draw = createMatch(preview, 15, 'normal');
+  const draw = createMatch(preview, 12, 'normal');
   createRunner(draw)(300000);
   expect(draw.tick).toBe(10800);
   expect(draw.ai?.winner).toBeNull();
   expect(draw.ai?.home.substitutions).toHaveLength(1);
-  const m = createMatch(preview, 15, 'normal', true);
+  const m = createMatch(preview, 12, 'normal', true);
   const ai = m.ai;
   if (!ai) throw new Error('Missing AI');
   const replay = snapshot(m);
@@ -96,9 +96,9 @@ test('a draw stands in regulation and the same seeded knockout plays both extra 
   expect(m.half).toBe('FT');
   expect(elapsedSeconds(m)).toBe(7200);
   expect([m.home.score, m.away.score]).toEqual([4, 4]);
-  expect(ai.home.kicks.filter(Boolean)).toHaveLength(5);
+  expect(ai.home.kicks.filter(Boolean)).toHaveLength(3);
   expect(ai.away.kicks.filter(Boolean)).toHaveLength(4);
-  expect(ai.winner).toBe('home');
+  expect(ai.winner).toBe('away');
   expect(ai.home.substitutions).toHaveLength(2);
   expect(ai.home.possessionTicks + ai.away.possessionTicks).toBeLessThanOrEqual(m.tick);
   expect(ai.log.some((line) => line.includes('Throw-in'))).toBe(true);
@@ -148,11 +148,11 @@ test('shootout stops when unreachable and sudden death waits for both kicks', ()
 });
 
 test('open play can earn a penalty or corners without injecting a restart', () => {
-  const penalty = createMatch(preview, 277, 'easy');
+  const penalty = createMatch(preview, 293, 'easy');
   createRunner(penalty)(300000);
   expect(penalty.ai?.away.penalties).toBe(1);
-  expect(penalty.ai?.log).toContain('80′ TST penalty goal · 1 – 4');
-  const corners = createMatch(preview, 19, 'easy');
+  expect(penalty.ai?.log).toContain('68′ TST penalty goal · 2 – 5');
+  const corners = createMatch(preview, 24, 'easy');
   createRunner(corners)(300000);
   expect(corners.ai?.home.corners).toBe(1);
 });
