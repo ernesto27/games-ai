@@ -4,7 +4,7 @@ import { inPenaltyArea } from './match.js';
 // A goal celebration lingers so the moment can sink in. Space still skips it.
 export const celebrateMs = 3000;
 
-/** @typedef {'closeup'|'counter'|'slide'|'duel'|'beat'|'runUp'|'carry'|'strike'|'flight'|'receive'|'ready'|'punchDive'|'punch'|'catchDive'|'catch'|'conceded'|'goalKick'|'corner'|'areaPass'|'celebrate'|'watch'|'whistle'} SceneName */
+/** @typedef {'closeup'|'counter'|'slide'|'duel'|'beat'|'runUp'|'carry'|'strike'|'flight'|'receive'|'ready'|'punchDive'|'punch'|'catchDive'|'catch'|'conceded'|'goalKick'|'corner'|'missed'|'areaPass'|'celebrate'|'watch'|'whistle'} SceneName */
 /** @typedef {{scene:SceneName, durationMs:number, playerId:number, number:number}} Clip */
 /** @typedef {ReturnType<typeof import('./simulation.js').createMatch>} Match */
 
@@ -24,6 +24,8 @@ export const stadiumSlideMs = 2700;
 // A River interception from test-animations' "Interceptar pase": the close-up of the jump,
 // cut on its 34th frame at 60 fps, then 600 ms of the low-angle stretch to the ball.
 export const stadiumInterceptMs = 1167;
+// The same jump when the ball gets past him, then 900 ms for it to pass under his leg.
+export const stadiumMissMs = 1467;
 // The keeper bracing for a shot, from test-animations' "Previa de la atajada" at its own pace:
 // 500 ms with his gloves together, then a second with his arms open.
 export const stadiumReadyMs = 1500;
@@ -169,6 +171,14 @@ export function sequence(result, players, art = {}) {
       outcome === 'Pass complete' &&
       inPenaltyArea(receiver, receiver.team === 'home' ? 'home' : 'away') &&
       Boolean(art.areaPass?.(playerId));
+    // The last outfielder the ball beat on its way stretches for it in vain. An answered shot
+    // already flew in before the save menu.
+    const beaten = faced.filter((id) => !keeps(id)).at(-1);
+    const gotPast =
+      outcome === 'Pass complete' ||
+      (action === 'Shoot' && !answered && faced.length > 0 && keeps(faced[faced.length - 1]));
+    if (gotPast && beaten !== undefined && art.intercept?.(beaten))
+      add('missed', stadiumMissMs, beaten);
     if (inArea) add('areaPass', stadiumAreaPassMs, playerId);
     const keeperId = action === 'Shoot' ? faced.at(-1) : undefined;
     if (keeperId !== undefined && keeps(keeperId)) {

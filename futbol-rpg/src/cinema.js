@@ -92,7 +92,7 @@ export function createCinema(scene, kits) {
     controls.hidden = true;
     tools.inert = false;
     screen.setVisible(held);
-    document.body.classList.remove('referee');
+    document.body.classList.remove('referee', 'interception');
   }
   speed.addEventListener('click', changeSpeed, { signal });
   skip.addEventListener('click', () => movie?.skip(), { signal });
@@ -178,6 +178,11 @@ export function createCinema(scene, kits) {
         if (still) drawScene(texture.context, kits, still, backdrop);
         return finish(still !== null);
       }
+      // The map would cover the boot and the ball. Hide it whether he reaches the ball or not,
+      // so it gives nothing away.
+      const intercepting =
+        frame.scene === 'missed' || (frame.scene === 'receive' && frame.interception);
+      document.body.classList.toggle('interception', intercepting);
       showShooter(drawScene(texture.context, kits, frame, backdrop), frame.durationMs);
     },
   };

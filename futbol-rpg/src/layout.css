@@ -887,6 +887,10 @@ body:not(.spectator) #playback:not([hidden]) {
   right: 2%;
   bottom: 3%;
 }
+/* The map would cover the ball as it reaches or passes an interceptor. */
+body.interception .pitch {
+  visibility: hidden;
+}
 /* The map would cover the referee's hands, and no player is on screen. */
 body.referee .pitch,
 body.referee header,

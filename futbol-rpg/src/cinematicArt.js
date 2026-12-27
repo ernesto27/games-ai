@@ -396,6 +396,8 @@ export function drawScene(ctx, kits, frame, backdrop) {
     drawReferee(ctx, backdrop, frame.scene, frame.progress);
   else if (frame.stadium && frame.scene === 'runUp')
     drawRunUp(ctx, passer, frame.progress, backdrop);
+  else if (frame.scene === 'missed')
+    drawStadiumIntercept(ctx, kits[frame.playerId], frame.progress, true);
   else if (frame.scene === 'areaPass')
     drawStadiumAreaPass(ctx, kits[frame.playerId], frame.progress);
   else if (frame.scene === 'corner') drawStadiumCorner(ctx, passer, frame.progress);

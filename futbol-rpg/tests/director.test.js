@@ -584,3 +584,35 @@ test('the end of the area scene stays available after it finishes or is skipped'
     expect(movie.still).toMatchObject({ scene: 'areaPass', playerId: 10, progress: 1 });
   }
 });
+
+test.each([
+  { play: 'shot', header: false, outcome: /** @type {const} */ ('Blocked') },
+  { play: 'shot', header: false, outcome: /** @type {const} */ ('Loose ball') },
+  { play: 'header', header: true, outcome: /** @type {const} */ ('Blocked') },
+  { play: 'header', header: true, outcome: /** @type {const} */ ('Loose ball') },
+])('a rival $play stopped by an outfielder ($outcome) plays his drawn interception', (shot) => {
+  const { players } = createMatch(preview);
+  /** @param {boolean} drawn */
+  const script = (drawn) =>
+    sequence(
+      {
+        action: 'Shoot',
+        outcome: shot.outcome,
+        actorId: 19,
+        playerId: 3,
+        faced: [3],
+        critical: false,
+        header: shot.header,
+      },
+      players,
+      { header: () => true, intercept: (id) => drawn && id === 3 },
+    );
+  expect(script(true).interception).toBe(true);
+  expect(script(true).clips.at(-1)).toMatchObject({
+    scene: 'receive',
+    playerId: 3,
+    durationMs: stadiumInterceptMs,
+  });
+  // Without the drawing, the older block remains.
+  expect(script(false).interception).toBe(false);
+});

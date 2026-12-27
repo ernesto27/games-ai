@@ -3,6 +3,7 @@ node_modules/
 dist/
 test-results/
 playwright-report/
+.ua/
 
 # Local secrets and credentials
 .env

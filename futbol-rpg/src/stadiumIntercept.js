@@ -1,4 +1,4 @@
-import { stadiumInterceptMs } from './director.js';
+import { stadiumInterceptMs, stadiumMissMs } from './director.js';
 import { aerialRadius, drawBallCell, fit, screenX } from './stadiumPass.js';
 
 /** @typedef {CanvasRenderingContext2D} Context */
@@ -80,13 +80,34 @@ export function drawCell(ctx, strip, cell, x, y, scale, heading = 1) {
   );
 }
 
+/** He hangs in the air at full stretch while the ball goes under his raised leg and behind the
+ * other one. The camera stands further back than for a clean interception, to show the gap.
+ * @param {Context} ctx @param {NonNullable<Kit['interceptAnimation']>} art
+ * @param {number} low Milliseconds since the cut. @param {number} heading */
+function drawMiss(ctx, art, low, heading) {
+  const u = low / (stadiumMissMs - cutMs);
+  drawBallCell(
+    ctx,
+    art.ball,
+    art.ballSize,
+    Math.floor(low / 26) % art.ballCells,
+    screenX(1080 - 1400 * u, heading),
+    (455 + 70 * u) * fit,
+    (36 / aerialRadius) * fit,
+  );
+  // Rising into the leap, then starting to fall.
+  const y = 562 + 46 * (2 * u - 0.9) ** 2;
+  drawCell(ctx, art.src, 1, 385 + 30 * u, y, 480 / 704, heading);
+}
+
 /** An outfielder leaps and stretches a boot into a rival's pass.
- * @param {Context} ctx @param {Kit} kit @param {number} t */
-export function drawStadiumIntercept(ctx, kit, t) {
+ * @param {Context} ctx @param {Kit} kit @param {number} t
+ * @param {boolean} [missed] The ball slips under him instead. */
+export function drawStadiumIntercept(ctx, kit, t, missed = false) {
   const art = kit.interceptAnimation;
   if (!art) return;
   const heading = art.facesLeft ? -1 : 1;
-  const ms = t * stadiumInterceptMs;
+  const ms = t * (missed ? stadiumMissMs : stadiumInterceptMs);
   if (ms < cutMs) {
     const u = ms / cutMs;
     jumpStreaks(ctx, ms, heading);
@@ -102,6 +123,7 @@ export function drawStadiumIntercept(ctx, kit, t) {
   const standX = screenX(700 - standShift) - 0.08 * low * heading * fit;
   const standY = (545 - 0.07 * low) * fit;
   ctx.drawImage(art.stadium, standX - width / 2, standY - height / 2, width, height);
+  if (missed) return drawMiss(ctx, art, low, heading);
   const reach = Math.min(low / contactMs, 1);
   const after = Math.max(0, low - contactMs);
   const x = stretchX - 226 * (1 - reach) + 18 * (1 - Math.exp(-after / 80));

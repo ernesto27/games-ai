@@ -171,7 +171,7 @@ only exist as drawings.
 
 [appearances.js](src/appearances.js) selects the full-body runner sheets and action strips
 from RIV #10 (Gallardo) for River outfielders and BOC #10 (Riquelme) for Boca outfielders.
-Without a drawn block, a Boca outfielder who blocks a shot plays the interception too.
+An outfielder of either team who blocks a shot or a header plays the interception too.
 The shared River front runner sheet depicts Francescoli; the shared side runner and action
 strips depict Gallardo. River #9 uses his own
 [shot strip](public/players/river/francescoli/shoot-v2.webp).
@@ -217,8 +217,8 @@ and the Monumental backdrop are never flipped. The keeper has none of this art.
 
 River #7 ([Salas](public/players/river/salas)) and Boca #9 ([Palermo](public/players/boca/palermo))
 play all nine stadium scenes with their own drawings. `outfielderArt` in `roster.js` lists the files
-a folder needs, and `appearance` prefers a player's own scenes to the ones his team shares. Salas's
-block and both players' remaining strips are still the shared ones.
+a folder needs, and `appearance` prefers a player's own scenes to the ones his team shares. Both
+players' remaining strips are still the shared ones.
 
 When a River outfielder scores, the `celebrate` clip plays test-animations' "Festejo de gol"
 instead of the drawn strip and the GOAL! lettering. `stadiumCelebration.js` plays the six
