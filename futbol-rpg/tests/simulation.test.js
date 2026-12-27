@@ -304,7 +304,8 @@ test('when a rival wins the ball, the CPU carries it toward the home goal', () =
 });
 
 test('control returns to the home player who wins the ball, or the one nearest it', () => {
-  const tackled = createMatch(preview, 2);
+  // This tackle is clean, not a foul.
+  const tackled = createMatch(preview, 5);
   tackled.ball = { ownerId: 20, x: tackled.players[20].x, y: tackled.players[20].y };
   createRunner(tackled)(5000, idle);
   expect(tackled.lastAction).toMatchObject({ action: 'Dribble', outcome: 'Tackled' });

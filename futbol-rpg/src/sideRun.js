@@ -7,9 +7,9 @@ import { topSpeed } from './scroll.js';
 // view scales the runner to its 592 px height; the offsets below are in strip pixels.
 const runnerScale = 0.92;
 // The boots' row on screen, high enough to clear the scoreboard and map at the bottom.
-const feetY = 535;
+export const feetY = 535;
 // How far behind the centre the runner stands, leaving room for the ball ahead of him.
-const runnerBackX = 60;
+export const runnerBackX = 60;
 
 /** Where the pushed ball is in the side-on run, in strip pixels from the runner's boots:
  * the leading boot meets it once every two strides, then it rolls ahead and he catches up.

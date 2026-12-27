@@ -39,6 +39,7 @@ The scoreboard reveals goals when playback ends.
 | [src/stadiumCorner.js](src/stadiumCorner.js)                          | The corner kick beside the flag and the cross in the sky, from test-animations                                                            |
 | [src/refereeScene.js](src/refereeScene.js)                            | Javier Castrilli checking his watch and whistling, from test-animations                                                                       |
 | [src/stadiumAreaPass.js](src/stadiumAreaPass.js)                      | The receiver waiting in the area as a pass drops toward him, from test-animations                                                             |
+| [src/stadiumTrap.js](src/stadiumTrap.js)                              | A pass cushioned and brought down over the live stadium, from test-animations                                                                 |
 | [src/stadiumHeader.js](src/stadiumHeader.js)                          | Jump, low-angle header drawings and ball of River's header from test-animations                                                               |
 | [src/stadiumSlide.js](src/stadiumSlide.js)                            | Run, jump and slide of River's stadium slide from test-animations, over speed streaks and the Monumental                                      |
 | [src/trackingShot.js](src/trackingShot.js)                            | The duel's sky or Monumental stands, tilted grass and speed lines, shared by dribble scenes and the run-up                                    |
@@ -48,6 +49,7 @@ The scoreboard reveals goals when playback ends.
 | [src/techniques.js](src/techniques.js)                                | Special moves, rating bonuses, costs and role requirements                                                                                    |
 | [src/encounters.js](src/encounters.js)                                | Opponent proximity, repeat contact, possession checks, command costs and confirmation                                                         |
 | [src/corners.js](src/corners.js)                                      | Practice corners: where both teams stand and who can cut out the cross                                                                        |
+| [src/freeKicks.js](src/freeKicks.js)                                  | Practice fouls: which plays can be one, and setting up the free kick                                                                          |
 | [src/director.js](src/director.js)                                    | Converts a resolved play to timed clips and advances the playback clock                                                                       |
 | [src/cinema.js](src/cinema.js)                                        | Phaser overlay texture, speed and skip controls, and shutdown cleanup                                                                         |
 | [src/cinematicArt.js](src/cinematicArt.js)                            | Draws each camera view, player poses, ball flight and effects                                                                                 |
@@ -258,9 +260,13 @@ in front of the [Monumental's stands](public/scenes/monumental.webp) and the aer
 drops onto the instep and flies over the camera while it pulls back. The stand is enlarged about the turf
 line so it also fills the game's wider frame. The usual `flight` clip and the keeper follow.
 
-A completed pass to a River outfielder, from a teammate or the keeper, cuts from the ball's
-flight straight to live play: `director.js` skips the receive scene for any receiver with a
-side-on run, so he picks the ball up in the side-on view. Other receivers keep the receive scene.
+A completed pass to an outfielder of either team outside the area he attacks ends on `trap`:
+[stadiumTrap.js](src/stadiumTrap.js) plays test-animations' "Recepción de pase" over the live
+stadium, with no background of its own. He stands where the side-on run draws him (`feetY` and
+`runnerBackX` in `sideRun.js`), so the cut to live play is smooth. River share
+[Francescoli's sheet](public/players/river/francescoli/trap-stadium.webp) and Boca
+[Riquelme's](public/players/boca/riquelme/trap-stadium.webp), mirrored by position only. A receiver
+without one goes straight to live play if he has a side-on run, and otherwise keeps the receive scene.
 
 Open `/sheet.html?kit=river&player=BOC-10&motion=1` to see Riquelme's
 motion art, shared by every Boca outfielder. The [Riquelme portrait](public/players/boca/riquelme/portrait.png)
@@ -652,6 +658,21 @@ same jump as an interception, then `drawMiss` in `stadiumIntercept.js` sends the
 raised leg for 900 ms. Only the last one beaten is shown, and never for a shot the user's keeper
 answers. The tactical map hides during both scenes, so it does not give the result away.
 
+### Fouls
+
+In practice 28% of the dribbles an outfielder tackles are fouls (`foulChance`), the same share as
+in AI matches. `callFoul` in [encounters.js](src/encounters.js) decides it and `startFreeKick` in
+[freeKicks.js](src/freeKicks.js) returns the ball to the fouled player and sends the rivals back
+9.15 m. One in the attacked area is not given, as practice play has no penalties.
+
+```text
+dribble tackled ─► slide ─► foul? ─► referee whistles
+   River fouled ─► match.freeKick ─► menu: Pass or Shoot (no Escape)
+   Boca fouled  ─► waits 1 s ─► plays on by itself
+```
+
+The Debug panel's "Force foul on River" and "Force foul on Boca" buttons foul the #10 of each team.
+
 In River–Boca, `blowWhistle` in [main.js](src/main.js) plays the referee whenever `match.half`
 changes: before the kickoff, before the second half and at full time. A play that ends the half
 finishes first. Match time stands still while he is on screen, and Space skips him.
@@ -791,7 +812,9 @@ on shutdown. Cancelled commands never start a sequence. See the
 
 `loadAppearances` asks for every player image at once and reports the share loaded; Phaser then
 loads the stadium. `loadingScreen.js` shows both as one percentage and hides on the first frame,
-or when a file fails and Retry appears. AI matches need no artwork and skip it.
+or when a file fails and Retry appears. AI matches need no artwork and skip it. `matchArtwork`
+leaves out the older drawings of players with every stadium scene; only the character sheet
+downloads those.
 
 Artwork paths in `roster.js` start with `/`. The loaders add a dot, and links use `./`, so the
 build works in any folder. [pages.yml](../.github/workflows/pages.yml) builds and publishes it on

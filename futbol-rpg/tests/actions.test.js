@@ -229,6 +229,8 @@ test('one extra defender reduces dribble success across the same 2000 seeds', ()
   const wins = [0, 0];
   for (let i = 0; i < 2000; i++) {
     for (const count of [1, 2]) {
+      // The last dribble may have left a free kick to take.
+      state.encounter = null;
       newAttack(state);
       state.randomState = Math.imul(i, 2654435761) >>> 0;
       state.players[9].energy = 100;

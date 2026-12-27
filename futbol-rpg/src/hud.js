@@ -289,7 +289,7 @@ export function liveHud(match) {
         outcome.textContent =
           match.corner === 'kick'
             ? `Corner · ${side.name} #${taker.number}`
-            : `${moves ? moves + ' · ' : ''}${action.critical ? 'Critical · ' : ''}${recoveryId !== null ? 'Recovered' : action.outcome} · ${team.name} #${actor.number}`;
+            : `${moves ? moves + ' · ' : ''}${action.critical ? 'Critical · ' : ''}${recoveryId !== null ? 'Recovered' : action.foul ? 'Foul' : action.outcome} · ${team.name} #${actor.number}`;
         restart.hidden =
           action.outcome !== 'Goal' &&
           action.outcome !== 'Pass complete' &&

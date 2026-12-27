@@ -115,6 +115,8 @@ export function createMatch(initial, seed = 1, difficulty, knockout = false) {
     encounter: null,
     /** @type {import('./corners.js').CornerStage | null} Practice play only. */
     corner: null,
+    /** The user must pass or shoot from a foul. Practice play only. */
+    freeKick: false,
     /** @type {import('./actions.js').ActionResult | null} */
     lastAction: null,
     /** @type {Set<number>} */
@@ -542,6 +544,7 @@ function whistle(match) {
   if (match.tick >= practiceFullTime) {
     match.half = 'FT';
     match.encounter = null;
+    match.freeKick = false;
     for (const p of match.players) p.moving = false;
     return true;
   }

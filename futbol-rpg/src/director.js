@@ -4,7 +4,7 @@ import { inPenaltyArea } from './match.js';
 // A goal celebration lingers so the moment can sink in. Space still skips it.
 export const celebrateMs = 3000;
 
-/** @typedef {'closeup'|'counter'|'slide'|'duel'|'beat'|'runUp'|'carry'|'strike'|'flight'|'receive'|'ready'|'punchDive'|'punch'|'catchDive'|'catch'|'conceded'|'goalKick'|'corner'|'missed'|'areaPass'|'celebrate'|'watch'|'whistle'} SceneName */
+/** @typedef {'closeup'|'counter'|'slide'|'duel'|'beat'|'runUp'|'carry'|'strike'|'flight'|'receive'|'ready'|'punchDive'|'punch'|'catchDive'|'catch'|'conceded'|'goalKick'|'corner'|'missed'|'areaPass'|'trap'|'celebrate'|'watch'|'whistle'} SceneName */
 /** @typedef {{scene:SceneName, durationMs:number, playerId:number, number:number}} Clip */
 /** @typedef {ReturnType<typeof import('./simulation.js').createMatch>} Match */
 
@@ -48,12 +48,15 @@ export const stadiumCornerMs = 970;
 // A pass reaching a teammate in the area, from test-animations' "Área – Pase": the ball crosses
 // in 740 ms there, and drops on toward him until the cut.
 export const stadiumAreaPassMs = 1000;
+// A pass brought down outside the area, from test-animations' "Recepción de pase": six drawings
+// at its own 8 a second.
+export const stadiumTrapMs = 750;
 // The referee before each half and at full time: he checks his watch, then whistles.
 export const refereeWatchMs = 1500;
 export const refereeWhistleMs = 1500;
 
 /** Which participants have drawn art that changes a dribble's scenes.
- * @typedef {{slide?:(id:number) => boolean, beat?:(id:number) => boolean, stadiumPass?:(id:number) => boolean, stadiumShot?:(id:number) => boolean, header?:(id:number) => boolean, intercept?:(id:number) => boolean, sideRun?:(id:number) => boolean, corner?:(id:number) => boolean, areaPass?:(id:number) => boolean}} DrawnArt */
+ * @typedef {{slide?:(id:number) => boolean, beat?:(id:number) => boolean, stadiumPass?:(id:number) => boolean, stadiumShot?:(id:number) => boolean, header?:(id:number) => boolean, intercept?:(id:number) => boolean, sideRun?:(id:number) => boolean, corner?:(id:number) => boolean, areaPass?:(id:number) => boolean, trap?:(id:number) => boolean, referee?:boolean}} DrawnArt */
 
 /** Copy only display data. Playback has no reference to the mutable match.
  * @param {import('./actions.js').ActionResult} result @param {Match['players']} players
@@ -180,6 +183,8 @@ export function sequence(result, players, art = {}) {
     if (gotPast && beaten !== undefined && art.intercept?.(beaten))
       add('missed', stadiumMissMs, beaten);
     if (inArea) add('areaPass', stadiumAreaPassMs, playerId);
+    const trap = !inArea && outcome === 'Pass complete' && Boolean(art.trap?.(playerId));
+    if (trap) add('trap', stadiumTrapMs, playerId);
     const keeperId = action === 'Shoot' ? faced.at(-1) : undefined;
     if (keeperId !== undefined && keeps(keeperId)) {
       // The user's keeper already braced before the save menu. The dive never gives away how
@@ -190,7 +195,10 @@ export function sequence(result, players, art = {}) {
       if (outcome === 'Saved') add('catch', stadiumCatchMs, keeperId);
       else if (outcome === 'Goal') add('conceded', stadiumConcededMs, keeperId);
       else if (outcome !== 'Wide') add('punch', stadiumPunchMs, keeperId);
-    } else if (!(outcome === 'Pass complete' && (inArea || stadium || art.sideRun?.(playerId)))) {
+    } else if (!(
+      outcome === 'Pass complete' &&
+      (inArea || trap || stadium || art.sideRun?.(playerId))
+    )) {
       // A completed pass to a receiver who runs on in the side-on view, such as a River
       // outfielder, cuts from the ball's flight straight to live play: after a stadium pass,
       // a keeper's throw or kick, or a special pass. Other passes show the first touch, and a
@@ -209,6 +217,8 @@ export function sequence(result, players, art = {}) {
     }
     if (outcome === 'Goal') add('celebrate', celebrateMs);
   }
+  // add() stretches dribble clips, so take that back for the referee's own pace.
+  if (result.foul && art.referee) add('whistle', refereeWhistleMs / durationScale);
   return {
     actorId: result.actorId,
     action,

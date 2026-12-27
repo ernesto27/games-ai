@@ -74,6 +74,8 @@ test('specials improve contested odds without guaranteeing a win over 2000 paire
     const m = createMatch(preview);
     let wins = 0;
     for (let i = 0; i < 2000; i++) {
+      // The last play may have left a free kick to take.
+      m.encounter = null;
       newAttack(m);
       m.randomState = Math.imul(i, 2654435761) >>> 0;
       for (const p of m.players) p.energy = 100;

@@ -352,9 +352,8 @@ test('River #11 shows Berti on his sheet and pass selector', async ({ page }) =>
   await expect(page.locator('#attack')).toContainText('Berti #11');
 });
 
-test('the opening pass cuts to live play without a receive scene', async ({ page }) => {
-  // Gallardo kicks off back to Astrada. A River outfielder picks a completed pass up in the
-  // live side-on view, so the old first touch never plays.
+test('the opening pass is brought down and cuts to live play', async ({ page }) => {
+  // Gallardo kicks off back to Astrada, who traps it. The old first touch never plays.
   await observeDraws(page, '/francescoli/');
   await page.goto('/?scene=player&kit=river');
   await skipReferee(page);
@@ -362,6 +361,7 @@ test('the opening pass cuts to live play without a receive scene', async ({ page
   await expect(page.locator('#playback')).toBeHidden({ timeout: 10000 });
   await expect(page.locator('#number')).toHaveText('5');
   const drawn = await page.locator('html').getAttribute('data-drawn');
+  expect(drawn).toMatch(/trap-stadium\.webp/);
   expect(drawn).not.toMatch(/receive\.png/);
 });
 
@@ -599,4 +599,22 @@ test('the loading screen counts up to the match, or gives way to Retry', async (
   await page.reload();
   await expect(page.locator('#retry')).toBeVisible();
   await expect(screen).toBeHidden();
+});
+
+test('a foul brings the referee, then a free kick that must be taken', async ({ page }) => {
+  await page.goto('/?scene=player&kit=river');
+  await skipKickoff(page, 'RIV');
+  await page.locator('#debug-foul').dispatchEvent('click');
+  await expect(page.locator('#playback')).toBeVisible();
+  await expect(page.locator('body.referee')).toHaveCount(1, { timeout: 10000 });
+  await page.keyboard.press('Space');
+  const menu = page.getByRole('dialog');
+  await expect(menu).toHaveAccessibleName('Free kick! Pass or shoot?');
+  await expect(page.locator('#outcome')).toContainText('Foul');
+  await expect(page.locator('body.referee')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeVisible();
+  await menu.getByRole('button', { name: /Shoot/ }).click();
+  await expect(menu).toBeHidden();
+  await expect(page.locator('#playback')).toBeVisible();
 });

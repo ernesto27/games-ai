@@ -73,6 +73,7 @@ export function startCorner(match, side, y) {
   match.defenderOrder.length = 0;
   match.touchStartTick = null;
   match.corner = 'kick';
+  match.freeKick = false;
   if (match.cpu && side === 'away') match.cpu.remainingTicks = rivalWaitTicks;
 }
 

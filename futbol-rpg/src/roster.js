@@ -73,7 +73,10 @@
 /** A pass arriving in the area from test-animations' "Área – Pase": one drawing of the waiting
  * receiver, the stadium and an aerial ball in square cells.
  * @template T @typedef {{src:T, stadium:T, ball:T, ballSize:number, ballCells:number, facesLeft?:boolean}} AreaPassAnimation */
-/** @typedef {{runner?:RunnerSheets<string>,body?:Body,concept?:{name:string,src:string,teamLabel?:string}, captain?:boolean, river97?:'short'|'long', menu?:{avatar:string}, portrait?:'luna'|'rivera'|{src:string,turn?:string}, strideMetres?:number, animations?:Partial<Record<Motion,Strip>>, possessionArt?:string, runAnimation?:RunAnimation<string>, shotAnimation?:ShotAnimation<string>, receiveAnimation?:ReceiveAnimation<string>, slideAnimation?:SlideAnimation<string>, beatAnimation?:BeatAnimation<string>, sideRun?:SideRun<string>, stadiumPass?:StadiumPass<string>, stadiumShot?:StadiumShot<string>, interceptAnimation?:InterceptAnimation<string>, headerAnimation?:HeaderAnimation<string>, celebration?:Celebration<string>, readyAnimation?:ReadyAnimation<string>, punchAnimation?:PunchAnimation<string>, catchAnimation?:CatchAnimation<string>, goalKickAnimation?:GoalKickAnimation<string>, concededAnimation?:ConcededAnimation<string>, cornerAnimation?:CornerAnimation<string>, areaPassAnimation?:AreaPassAnimation<string>}} Profile */
+/** A first touch on a dropping pass from test-animations' "Recepción de pase": a 3 × 2 sheet of
+ * 420 × 672 cells and a ball in square cells. It plays over the live stadium.
+ * @template T @typedef {{src:T, ball:T, ballSize:number, facesLeft?:boolean}} TrapAnimation */
+/** @typedef {{runner?:RunnerSheets<string>,body?:Body,concept?:{name:string,src:string,teamLabel?:string}, captain?:boolean, river97?:'short'|'long', menu?:{avatar:string}, portrait?:'luna'|'rivera'|{src:string,turn?:string}, strideMetres?:number, animations?:Partial<Record<Motion,Strip>>, possessionArt?:string, runAnimation?:RunAnimation<string>, shotAnimation?:ShotAnimation<string>, receiveAnimation?:ReceiveAnimation<string>, slideAnimation?:SlideAnimation<string>, beatAnimation?:BeatAnimation<string>, sideRun?:SideRun<string>, stadiumPass?:StadiumPass<string>, stadiumShot?:StadiumShot<string>, interceptAnimation?:InterceptAnimation<string>, headerAnimation?:HeaderAnimation<string>, celebration?:Celebration<string>, readyAnimation?:ReadyAnimation<string>, punchAnimation?:PunchAnimation<string>, catchAnimation?:CatchAnimation<string>, goalKickAnimation?:GoalKickAnimation<string>, concededAnimation?:ConcededAnimation<string>, cornerAnimation?:CornerAnimation<string>, areaPassAnimation?:AreaPassAnimation<string>, trapAnimation?:TrapAnimation<string>}} Profile */
 
 // Ball positions on each drawing of the "Regate" strip, whose sheets all have the same layout.
 // The ball follows the viewer's positions: lifted on cells 2 to 4, then carried across the body in
@@ -174,6 +177,17 @@ function areaPassArt(folder, facesLeft) {
     ball: '/scenes/aerial-ball.webp',
     ballSize: 480,
     ballCells: 12,
+    facesLeft,
+  };
+}
+
+/** How a teammate brings down a pass outside the area. The whole team shares one sheet.
+ * @param {string} folder @param {boolean} [facesLeft] */
+function trapArt(folder, facesLeft) {
+  return {
+    src: folder + '/trap-stadium.webp',
+    ball: '/scenes/rolling-ball.webp',
+    ballSize: 144,
     facesLeft,
   };
 }
@@ -316,6 +330,7 @@ export const roster = {
         corner: { height: 457, bootX: [252, 255, 258, 258, 235, 239] },
       }),
       areaPassAnimation: areaPassArt('/players/river/francescoli'),
+      trapAnimation: trapArt('/players/river/francescoli'),
       runner: {
         front: '/players/river/francescoli/run-front-v2.webp',
         frontIdleCell: 2,
@@ -387,6 +402,7 @@ export const roster = {
       // Riquelme's stadium scenes, for every Boca outfielder without his own.
       ...outfielderArt('/players/boca/riquelme', boca),
       areaPassAnimation: areaPassArt('/players/boca/riquelme', true),
+      trapAnimation: trapArt('/players/boca/riquelme', true),
       concept: {
         name: 'Juan Román Riquelme',
         teamLabel: 'Boca Juniors 2000',

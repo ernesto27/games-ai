@@ -139,9 +139,11 @@ export function commandMenu(scene, match, playAction, playShot) {
       ? `${team(shooter).name} #${shooter.number} shoots!`
       : receiving
         ? 'Corner! Header or control?'
-        : challenger
-          ? `${team(challenger).name} ${opponents.join(' + ')} ${opponents.length === 1 ? 'closes' : 'close'} in!`
-          : 'Choose your play';
+        : match.freeKick
+          ? 'Free kick! Pass or shoot?'
+          : challenger
+            ? `${team(challenger).name} ${opponents.join(' + ')} ${opponents.length === 1 ? 'closes' : 'close'} in!`
+            : 'Choose your play';
     buttons.forEach((button, i) => {
       // With no rival in range there is nobody to dribble past.
       button.hidden =
@@ -194,6 +196,7 @@ export function commandMenu(scene, match, playAction, playShot) {
     (event) => {
       event.preventDefault();
       if (match.encounter?.shot || match.corner === 'kick') return;
+      if (match.freeKick && !map.active) return;
       if (map.active) map.back();
       else finish(null);
     },

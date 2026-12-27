@@ -131,6 +131,8 @@ export function createCinema(scene, kits) {
     sideRun: (id) => Boolean(kits[id].sideRun),
     corner: (id) => Boolean(kits[id].cornerAnimation),
     areaPass: (id) => Boolean(kits[id].areaPassAnimation),
+    trap: (id) => Boolean(kits[id].trapAnimation),
+    referee: Boolean(referee),
   };
   return {
     get playing() {
@@ -183,6 +185,8 @@ export function createCinema(scene, kits) {
       const intercepting =
         frame.scene === 'missed' || (frame.scene === 'receive' && frame.interception);
       document.body.classList.toggle('interception', intercepting);
+      const refereeing = frame.scene === 'watch' || frame.scene === 'whistle';
+      document.body.classList.toggle('referee', refereeing);
       showShooter(drawScene(texture.context, kits, frame, backdrop), frame.durationMs);
     },
   };

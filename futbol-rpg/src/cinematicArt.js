@@ -18,6 +18,7 @@ import { drawPunchDive, drawStadiumPunch } from './stadiumPunch.js';
 import { drawReferee } from './refereeScene.js';
 import { drawStadiumReady } from './stadiumReady.js';
 import { drawStadiumShot } from './stadiumShot.js';
+import { drawStadiumTrap } from './stadiumTrap.js';
 import { drawStadiumSlide } from './stadiumSlide.js';
 import { drawCell, drawStadiumIntercept } from './stadiumIntercept.js';
 import { drawStadiumCelebration } from './stadiumCelebration.js';
@@ -400,6 +401,7 @@ export function drawScene(ctx, kits, frame, backdrop) {
     drawStadiumIntercept(ctx, kits[frame.playerId], frame.progress, true);
   else if (frame.scene === 'areaPass')
     drawStadiumAreaPass(ctx, kits[frame.playerId], frame.progress);
+  else if (frame.scene === 'trap') drawStadiumTrap(ctx, kits[frame.playerId], frame.progress);
   else if (frame.scene === 'corner') drawStadiumCorner(ctx, passer, frame.progress);
   else if (frame.stadium && frame.scene === 'strike')
     drawStadiumKick(ctx, passer, frame.progress, backdrop);
@@ -420,9 +422,12 @@ export function drawScene(ctx, kits, frame, backdrop) {
   } else {
     shooter = drawAction(ctx, kits, frame, backdrop);
   }
-  ctx.fillStyle = ink;
-  ctx.fillRect(0, 0, 1280, 22);
-  ctx.fillRect(0, 570, 1280, 22);
+  // The trap plays over the live view, which has no bars.
+  if (frame.scene !== 'trap') {
+    ctx.fillStyle = ink;
+    ctx.fillRect(0, 0, 1280, 22);
+    ctx.fillRect(0, 570, 1280, 22);
+  }
   ctx.restore();
   return shooter;
 }

@@ -3,6 +3,7 @@ import { actualizarConduccion, crearCesped } from './conduccion.js';
 import { actualizarAreaPase, duracionesPase } from './paseEstadio.js';
 import { actualizarEsquina, duracionesEsquina } from './esquina.js';
 import { actualizarDisparo, duracionesDisparo } from './disparoEstadio.js';
+import { actualizarPenal, duracionesPenal } from './penal.js';
 import { actualizarBarrida, cuadrosBarrida } from './barridaEstadio.js';
 import { actualizarIntercepcion, duracionesIntercepcion } from './intercepcion.js';
 import { actualizarFestejo, duracionesFestejo } from './festejo.js';
@@ -126,6 +127,24 @@ const FESTEJO = {
   actualizarEscenario: actualizarFestejo,
 };
 
+const RECEPCION = {
+  nombre: 'Recepción de pase',
+  frameWidth: 420,
+  frameHeight: 672,
+  fps: 8,
+  loop: true,
+  pausaEntreRepeticiones: 650,
+  interpolarPelota: true,
+  pelota: [
+    { dx: -266, dy: -473, escala: 0.81, angulo: 0 },   // llega el pase
+    { dx: -151, dy: -380, escala: 0.81, angulo: 32 },  // sube la rodilla
+    { dx: -63, dy: -366, escala: 0.81, angulo: 70 },  // contacto con el empeine
+    { dx: -76, dy: -250, escala: 0.81, angulo: 96 },  // acompaña la caída
+    { dx: -107, dy: -135, escala: 0.81, angulo: 124 },   // la pelota baja al césped
+    { dx: -61, dy: -53, escala: 0.81, angulo: 138 },   // queda a distancia de control
+  ],
+};
+
 function animacionesBoca(carpeta) {
   const carrera = { ...CONDUCCION, archivo: `assets/boca/${carpeta}/correr-2000.webp` };
   return {
@@ -175,6 +194,10 @@ function animacionesBoca(carpeta) {
       sinPelota: true,
     },
     conduccion: carrera,
+    recepcion: {
+      ...RECEPCION,
+      archivo: `assets/boca/${carpeta}/recepcion-2000.webp`,
+    },
   };
 }
 
@@ -369,22 +392,19 @@ const JUGADORES = {
         ],
       },
       recepcion: {
-        nombre: 'Recepción de pase',
-        archivo: 'assets/francescoli/francescoli_recepcion.png',
-        frameWidth: 420,
-        frameHeight: 672,
-        fps: 8,
+        ...RECEPCION,
+        archivo: 'assets/francescoli/francescoli_recepcion_44m06.webp',
+      },
+      penal: {
+        nombre: 'Tiro penal',
+        archivo: 'assets/francescoli/francescoli_penal_1h09m45.webp',
+        frameWidth: 624,
+        frameHeight: 624,
+        fps: 12,
         loop: true,
-        pausaEntreRepeticiones: 650,
-        interpolarPelota: true,
-        pelota: [
-          { dx: -275, dy: -450, escala: 0.72, angulo: 0 },   // llega el pase
-          { dx: -220, dy: -365, escala: 0.72, angulo: 32 },  // sube la rodilla
-          { dx: -158, dy: -270, escala: 0.72, angulo: 70 },  // contacto con el empeine
-          { dx: -113, dy: -167, escala: 0.72, angulo: 96 },  // acompaña la caída
-          { dx: -62, dy: -71, escala: 0.72, angulo: 124 },   // la pelota baja al césped
-          { dx: -38, dy: -62, escala: 0.72, angulo: 138 },   // queda a distancia de control
-        ],
+        escenario: ESTADIO,
+        duracionCuadro: duracionesPenal,
+        actualizarEscenario: actualizarPenal,
       },
     },
   },

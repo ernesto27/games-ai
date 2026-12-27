@@ -9,7 +9,7 @@ export const runCadence = 1.05;
 /** @typedef {ReturnType<typeof import('./kits.js').selectKit>} Kit */
 /** @typedef {ReturnType<typeof import('./simulation.js').createMatch>} Match */
 /** @typedef {Omit<import('./roster.js').Strip,'src'> & {image:HTMLImageElement}} AnimationStrip */
-/** @typedef {Omit<Kit,'player'|'formation'> & {runner?:import('./roster.js').RunnerSheets<HTMLImageElement>,body:import('./roster.js').Body,player:{number:number,name:string},captain:boolean,river97?:import('./roster.js').Profile['river97'],portrait:'luna'|'rivera'|{front:HTMLImageElement,turn?:HTMLImageElement}, animations:Partial<Record<Motion,AnimationStrip>>, possessionArt?:HTMLImageElement, runAnimation?:import('./roster.js').RunAnimation<HTMLImageElement>, shotAnimation?:import('./roster.js').ShotAnimation<HTMLImageElement>, receiveAnimation?:import('./roster.js').ReceiveAnimation<HTMLImageElement>, slideAnimation?:import('./roster.js').SlideAnimation<HTMLImageElement>, beatAnimation?:import('./roster.js').BeatAnimation<HTMLImageElement>, sideRun?:import('./roster.js').SideRun<HTMLImageElement>, stadiumPass?:import('./roster.js').StadiumPass<HTMLImageElement>, stadiumShot?:import('./roster.js').StadiumShot<HTMLImageElement>, interceptAnimation?:import('./roster.js').InterceptAnimation<HTMLImageElement>, headerAnimation?:import('./roster.js').HeaderAnimation<HTMLImageElement>, celebration?:import('./roster.js').Celebration<HTMLImageElement>, readyAnimation?:import('./roster.js').ReadyAnimation<HTMLImageElement>, punchAnimation?:import('./roster.js').PunchAnimation<HTMLImageElement>, catchAnimation?:import('./roster.js').CatchAnimation<HTMLImageElement>, goalKickAnimation?:import('./roster.js').GoalKickAnimation<HTMLImageElement>, concededAnimation?:import('./roster.js').ConcededAnimation<HTMLImageElement>, cornerAnimation?:import('./roster.js').CornerAnimation<HTMLImageElement>, areaPassAnimation?:import('./roster.js').AreaPassAnimation<HTMLImageElement>}} Appearance */
+/** @typedef {Omit<Kit,'player'|'formation'> & {runner?:import('./roster.js').RunnerSheets<HTMLImageElement>,body:import('./roster.js').Body,player:{number:number,name:string},captain:boolean,river97?:import('./roster.js').Profile['river97'],portrait:'luna'|'rivera'|{front:HTMLImageElement,turn?:HTMLImageElement}, animations:Partial<Record<Motion,AnimationStrip>>, possessionArt?:HTMLImageElement, runAnimation?:import('./roster.js').RunAnimation<HTMLImageElement>, shotAnimation?:import('./roster.js').ShotAnimation<HTMLImageElement>, receiveAnimation?:import('./roster.js').ReceiveAnimation<HTMLImageElement>, slideAnimation?:import('./roster.js').SlideAnimation<HTMLImageElement>, beatAnimation?:import('./roster.js').BeatAnimation<HTMLImageElement>, sideRun?:import('./roster.js').SideRun<HTMLImageElement>, stadiumPass?:import('./roster.js').StadiumPass<HTMLImageElement>, stadiumShot?:import('./roster.js').StadiumShot<HTMLImageElement>, interceptAnimation?:import('./roster.js').InterceptAnimation<HTMLImageElement>, headerAnimation?:import('./roster.js').HeaderAnimation<HTMLImageElement>, celebration?:import('./roster.js').Celebration<HTMLImageElement>, readyAnimation?:import('./roster.js').ReadyAnimation<HTMLImageElement>, punchAnimation?:import('./roster.js').PunchAnimation<HTMLImageElement>, catchAnimation?:import('./roster.js').CatchAnimation<HTMLImageElement>, goalKickAnimation?:import('./roster.js').GoalKickAnimation<HTMLImageElement>, concededAnimation?:import('./roster.js').ConcededAnimation<HTMLImageElement>, cornerAnimation?:import('./roster.js').CornerAnimation<HTMLImageElement>, areaPassAnimation?:import('./roster.js').AreaPassAnimation<HTMLImageElement>, trapAnimation?:import('./roster.js').TrapAnimation<HTMLImageElement>}} Appearance */
 
 /** @param {Kit} kit @param {Match} match @param {Match['players'][number]} player */
 export function appearance(kit, match, player) {
@@ -68,6 +68,7 @@ export function appearance(kit, match, player) {
     celebration: scenes.celebration,
     cornerAnimation: scenes.cornerAnimation,
     areaPassAnimation: scenes.areaPassAnimation,
+    trapAnimation: scenes.trapAnimation,
     readyAnimation: keeperArt?.readyAnimation,
     punchAnimation: keeperArt?.punchAnimation,
     catchAnimation: keeperArt?.catchAnimation,
@@ -423,6 +424,17 @@ export async function loadAppearances(designs, onProgress) {
         ]);
         areaPassAnimation = { ...design.areaPassAnimation, src: drawing, stadium, ball };
       }
+      let trapAnimation;
+      if (design.trapAnimation) {
+        const [sheet, ball] = await Promise.all([
+          image(design.trapAnimation.src),
+          image(design.trapAnimation.ball),
+        ]);
+        // stadiumTrap.js cuts its drawings from this exact layout.
+        if (sheet.naturalWidth !== 1260 || sheet.naturalHeight !== 1344)
+          throw new Error('Invalid trap sheet ' + sheet.src);
+        trapAnimation = { ...design.trapAnimation, src: sheet, ball };
+      }
       let interceptAnimation;
       if (design.interceptAnimation) {
         const { frames, ballSize, ballCells } = design.interceptAnimation;
@@ -505,6 +517,7 @@ export async function loadAppearances(designs, onProgress) {
         concededAnimation,
         cornerAnimation,
         areaPassAnimation,
+        trapAnimation,
       };
     }),
   );

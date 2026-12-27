@@ -1,7 +1,9 @@
 import { placeKickoff } from './competition.js';
 import { cornerChance, punchCornerChance, startCorner } from './corners.js';
+import { kickoffNumber } from './formations.js';
+import { canBeFoul, foulChance, startFreeKick } from './freeKicks.js';
 import { specials, canUseTechnique } from './techniques.js';
-import { passTargets, resolveAction } from './actions.js';
+import { distance, passTargets, resolveAction } from './actions.js';
 import { inPenaltyArea, pitch, random, recoveringFromDribble } from './match.js';
 /** @typedef {ReturnType<typeof import('./simulation.js').createMatch>} Match */
 /** `shot`: a rival shot waits for the user's keeper to choose Catch or Punch.
@@ -82,6 +84,8 @@ export function finishEncounter(match, choice, targetId, save) {
   const { corner } = match;
   if (corner === 'kick' && choice?.name !== 'Pass') return false;
   if (corner === 'control' && choice && choice.name !== 'Header') return false;
+  // So must a free kick.
+  if (match.freeKick && !choice) return false;
   if (choice) {
     const player = match.players[match.controlledId];
     if (
@@ -137,11 +141,46 @@ export function finishEncounter(match, choice, targetId, save) {
   }
   match.encounter = null;
   match.corner = null;
+  match.freeKick = false;
   if (match.cpu && choice) {
+    callFoul(match);
     followCorner(match, corner === 'kick');
     offerAreaPlay(match);
   }
   return true;
+}
+
+/** The referee may give a lost dribble as a foul: the dribbler gets the ball back.
+ * @param {Match} match */
+function callFoul(match) {
+  const { lastAction: action, players } = match;
+  if (!action || !canBeFoul(action, players) || random(match) >= foulChance) return;
+  match.lastAction = { ...action, foul: true };
+  startFreeKick(match, players[action.actorId]);
+  if (match.freeKick) checkEncounter(match, true);
+}
+
+/** Debug tool: foul a team's #10 where he stands. Like the forced corners, this is a real one.
+ * @param {Match} match @param {'home'|'away'} side */
+export function forceFoul(match, side) {
+  if (!match.cpu || match.encounter || match.half === 'FT') return;
+  // The starting #10, as for corners and kickoffs. Player IDs follow the starting numbers.
+  const taker = match.players[kickoffNumber - 1 + (side === 'home' ? 0 : match.players.length / 2)];
+  const rivals = match.players.filter((p) => p.team !== side && p.role !== 'keeper');
+  const tackler = rivals.reduce((a, b) => (distance(a, taker) <= distance(b, taker) ? a : b));
+  match.kickoffPass = false;
+  match.corner = null;
+  match.lastAction = {
+    action: 'Dribble',
+    outcome: 'Tackled',
+    actorId: taker.id,
+    playerId: tackler.id,
+    faced: [tackler.id],
+    critical: false,
+    foul: true,
+  };
+  startFreeKick(match, taker);
+  if (match.freeKick) checkEncounter(match, true);
 }
 
 /** A pass the user completes in the rival's area stops play, so he picks what to do with it.

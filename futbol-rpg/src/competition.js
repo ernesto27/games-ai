@@ -41,6 +41,7 @@ export function placeKickoff(match, side) {
   match.defenderOrder.length = 0;
   match.touchStartTick = null;
   match.corner = null;
+  match.freeKick = false;
   for (const p of match.players)
     Object.assign(p, p.anchor, { moving: false, dribbleRecoveryUntilTick: -1 });
   if (match.cpu) {

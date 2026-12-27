@@ -19,6 +19,7 @@ import {
   stadiumInterceptMs,
   stadiumAreaPassMs,
   stadiumMissMs,
+  stadiumTrapMs,
 } from '../src/director.js';
 import { createMatch, snapshot } from '../src/simulation.js';
 import { commands, checkEncounter, finishEncounter } from '../src/encounters.js';
@@ -672,4 +673,25 @@ test.each([
   },
 ])('no miss is shown when $why', ({ play }) => {
   expect(against(play).map((c) => c.scene)).not.toContain('missed');
+});
+
+test.each([
+  { team: 'River', actorId: 9, playerId: 10, outside: 60, area: 95 },
+  { team: 'Boca', actorId: 20, playerId: 19, outside: 45, area: 10 },
+])('a pass $team completes is brought down outside the area only', (pass) => {
+  const { actorId, playerId, outside, area } = pass;
+  const { players } = createMatch(preview);
+  /** @param {number} x @param {import('../src/actions.js').Outcome} [outcome] */
+  const clips = (x, outcome = 'Pass complete') => {
+    Object.assign(players[playerId], { x, y: 34 });
+    return sequence(
+      { action: 'Pass', outcome, actorId, playerId, faced: [], critical: false },
+      players,
+      { stadiumPass: () => true, sideRun: () => true, areaPass: () => true, trap: () => true },
+    ).clips;
+  };
+  expect(clips(outside).map((c) => c.scene)).toEqual(['runUp', 'strike', 'flight', 'trap']);
+  expect(clips(outside).at(-1)).toMatchObject({ playerId, durationMs: stadiumTrapMs });
+  expect(clips(area).at(-1)?.scene).toBe('areaPass');
+  expect(clips(outside, 'Intercepted').map((c) => c.scene)).not.toContain('trap');
 });

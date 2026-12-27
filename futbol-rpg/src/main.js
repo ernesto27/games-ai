@@ -18,7 +18,7 @@ import './layout.css';
 import { renderHud, drawFormation, element, liveHud } from './hud.js';
 import { appearance, loadAppearances, matchArtwork } from './appearances.js';
 import { selectKit } from './kits.js';
-import { forceCorner } from './encounters.js';
+import { forceCorner, forceFoul } from './encounters.js';
 import { preview } from './match.js';
 
 // The root URL opens the River–Boca match. The Phase 1 still moved to ?scene=preview.
@@ -230,6 +230,15 @@ class Pitch extends Phaser.Scene {
         const corner = element('debug-corner');
         const rivalCorner = element('debug-rival-corner');
         corner.hidden = rivalCorner.hidden = false;
+        const foul = element('debug-foul');
+        const rivalFoul = element('debug-rival-foul');
+        foul.hidden = rivalFoul.hidden = false;
+        foul.onclick = () => {
+          if (!cinema.playing) forceFoul(match, 'home');
+        };
+        rivalFoul.onclick = () => {
+          if (!cinema.playing) forceFoul(match, 'away');
+        };
         corner.onclick = () => {
           if (!cinema.playing) forceCorner(match, 'home');
         };
@@ -247,6 +256,8 @@ class Pitch extends Phaser.Scene {
           head.hidden = true;
           corner.onclick = rivalCorner.onclick = null;
           corner.hidden = rivalCorner.hidden = true;
+          foul.onclick = rivalFoul.onclick = null;
+          foul.hidden = rivalFoul.hidden = true;
         });
         // The referee opens each half and ends the match, after any play still on screen.
         /** @type {string | null} */

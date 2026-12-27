@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { appearance, loadAppearances } from '../src/appearances.js';
+import { appearance, loadAppearances, matchArtwork } from '../src/appearances.js';
 import { selectKit } from '../src/kits.js';
 import { preview } from '../src/match.js';
 import { createMatch } from '../src/simulation.js';
@@ -269,21 +269,44 @@ test('the passer keeps the kick and the receiver gets the last clip and control'
   if (!match.lastAction) throw new Error('Missing pass');
   const script = sequence(match.lastAction, match.players);
   expect(script.actorId).toBe(9);
-  expect(script.clips.map((c) => c.playerId)).toEqual([9, 9, 9, 7]);
+  // The strike, the flight and the first touch: passes no longer open on a close-up.
+  expect(script.clips.map((c) => c.playerId)).toEqual([9, 9, 7]);
   expect(match.controlledId).toBe(7);
 });
 
-test('each team shares one drawing of a pass in the area, Salas and Palermo included', () => {
+test('each team shares its drawings of a received pass, Salas and Palermo included', () => {
   const match = createMatch(initial);
   for (const player of match.players) {
-    const { areaPassAnimation } = appearance(kit, match, player);
+    const { areaPassAnimation, trapAnimation } = appearance(kit, match, player);
     if (player.role === 'keeper') {
       expect(areaPassAnimation).toBeUndefined();
+      expect(trapAnimation).toBeUndefined();
       continue;
     }
     const home = player.team === 'home';
     const folder = home ? 'river/francescoli' : 'boca/riquelme';
     expect(areaPassAnimation?.src).toBe(`/players/${folder}/area-pass-stadium.webp`);
     expect(Boolean(areaPassAnimation?.facesLeft)).toBe(!home);
+    expect(trapAnimation?.src).toBe(`/players/${folder}/trap-stadium.webp`);
+    expect(Boolean(trapAnimation?.facesLeft)).toBe(!home);
+  }
+});
+
+test('a match skips the older drawings only for players with every stadium scene', () => {
+  const match = createMatch(initial);
+  for (const player of match.players) {
+    const design = appearance(kit, match, player);
+    const art = matchArtwork(design);
+    if (player.role === 'keeper') {
+      expect(art).toBe(design);
+      continue;
+    }
+    expect(art).toMatchObject({ animations: {}, portrait: 'rivera' });
+    expect(art.runner).toBeUndefined();
+    expect(art.stadiumShot).toBe(design.stadiumShot);
+    // The character sheet still reads the full design.
+    expect(Object.keys(design.animations).length).toBeGreaterThan(0);
+    const incomplete = { ...design, celebration: undefined };
+    expect(matchArtwork(incomplete)).toBe(incomplete);
   }
 });
