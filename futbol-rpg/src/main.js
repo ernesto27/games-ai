@@ -16,7 +16,7 @@ import '@fontsource/barlow-condensed/latin-800-italic.css';
 import '@fontsource/press-start-2p/latin-400.css';
 import './layout.css';
 import { renderHud, drawFormation, element, liveHud } from './hud.js';
-import { appearance, loadAppearances } from './appearances.js';
+import { appearance, loadAppearances, matchArtwork } from './appearances.js';
 import { selectKit } from './kits.js';
 import { forceCorner } from './encounters.js';
 import { preview } from './match.js';
@@ -312,7 +312,7 @@ async function start() {
     status.textContent = 'Loading player artwork…';
     try {
       kits = await loadAppearances(
-        match.players.map((p) => appearance(kit, match, p)),
+        match.players.map((p) => matchArtwork(appearance(kit, match, p))),
         loading.players,
       );
     } catch (error) {

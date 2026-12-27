@@ -76,6 +76,26 @@ export function appearance(kit, match, player) {
   };
 }
 
+/** What a match needs of a design. The stadium scenes replace every older drawing of a player who
+ * has them all; only his character sheet still shows those, so the match does not download them.
+ * @param {ReturnType<typeof appearance>} design @returns {ReturnType<typeof appearance>} */
+export function matchArtwork(design) {
+  const scenes = [
+    design.sideRun,
+    design.stadiumPass,
+    design.stadiumShot,
+    design.beatAnimation,
+    design.slideAnimation,
+    design.interceptAnimation,
+    design.headerAnimation,
+    design.cornerAnimation,
+    design.areaPassAnimation,
+    design.celebration,
+  ];
+  if (!scenes.every(Boolean)) return design;
+  return { ...design, animations: {}, runner: undefined, portrait: 'rivera' };
+}
+
 /** Every image file named anywhere in a design.
  * @param {unknown} value @param {Set<string>} [files] */
 function artworkFiles(value, files = new Set()) {
