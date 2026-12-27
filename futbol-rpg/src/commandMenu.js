@@ -3,6 +3,7 @@ import { answerShot, canCommand, newAttack, switchDefender } from './simulation.
 import { bindings } from './mapControls.js';
 import { affordable, canHeader, checkEncounter, commands, finishEncounter } from './encounters.js';
 import { element } from './hud.js';
+import { aims, takePenalty } from './penalties.js';
 
 // The player chooses only the standard plays. AI matches can still use the techniques.
 const plays = commands.filter((command) => !('title' in command));
@@ -85,7 +86,24 @@ export function commandMenu(scene, match, playAction, playShot) {
   controlCursor.className = 'cursor';
   controlButton.append(controlCursor, 'Control');
   controlButton.addEventListener('click', () => finish(null), { signal });
-  choices.replaceChildren(...buttons, controlButton, ...saveButtons);
+  const aimButtons = aims.map((aim) => {
+    const button = document.createElement('button');
+    const cursor = document.createElement('span');
+    cursor.className = 'cursor';
+    button.append(cursor, aim);
+    button.addEventListener(
+      'click',
+      () => {
+        if (!takePenalty(match, aim)) return;
+        document.body.classList.remove('penalty');
+        dialog.close();
+        playAction();
+      },
+      { signal },
+    );
+    return button;
+  });
+  choices.replaceChildren(...buttons, controlButton, ...saveButtons, ...aimButtons);
   changePlayer.addEventListener('click', () => switchDefender(match), { signal });
   /** @type {number | undefined} */
   let selected;
@@ -109,8 +127,9 @@ export function commandMenu(scene, match, playAction, playShot) {
       return;
     }
     const { defenderIds, shot } = match.encounter;
-    // A rival shot puts the user's keeper in the left frame, facing the shooter.
-    const shooter = shot ? match.players[match.controlledId] : null;
+    const { penalty } = match;
+    // A rival shot or penalty puts the user's keeper in the left frame, facing the shooter.
+    const shooter = shot || penalty === 'away' ? match.players[match.controlledId] : null;
     const keeper = match.players.find((p) => p.team === 'home' && p.role === 'keeper');
     const player = shooter && keeper ? keeper : match.players[match.controlledId];
     const team = (/** @type {typeof player} */ p) => (p.team === 'home' ? match.home : match.away);
@@ -135,19 +154,24 @@ export function commandMenu(scene, match, playAction, playShot) {
       element('rival-team').textContent = team(challenger).name;
     }
     const receiving = match.corner === 'control';
-    element('challenge').textContent = shooter
-      ? `${team(shooter).name} #${shooter.number} shoots!`
-      : receiving
-        ? 'Corner! Header or control?'
-        : match.freeKick
-          ? 'Free kick! Pass or shoot?'
-          : challenger
-            ? `${team(challenger).name} ${opponents.join(' + ')} ${opponents.length === 1 ? 'closes' : 'close'} in!`
-            : 'Choose your play';
+    element('challenge').textContent = penalty
+      ? penalty === 'home'
+        ? 'Where do you shoot?'
+        : 'Where do you dive?'
+      : shooter
+        ? `${team(shooter).name} #${shooter.number} shoots!`
+        : receiving
+          ? 'Corner! Header or control?'
+          : match.freeKick
+            ? 'Free kick! Pass or shoot?'
+            : challenger
+              ? `${team(challenger).name} ${opponents.join(' + ')} ${opponents.length === 1 ? 'closes' : 'close'} in!`
+              : 'Choose your play';
     buttons.forEach((button, i) => {
       // With no rival in range there is nobody to dribble past.
       button.hidden =
         Boolean(shooter) ||
+        Boolean(penalty) ||
         (receiving && plays[i].name !== 'Header') ||
         (plays[i].name === 'Dribble' && !defenderIds.length) ||
         // The header only appears after a pass received inside the rival's area.
@@ -157,10 +181,14 @@ export function commandMenu(scene, match, playAction, playShot) {
       costs[i].textContent = plays[i].cost > player.energy ? 'TIRED' : `${plays[i].cost} EN`;
     });
     controlButton.hidden = !receiving;
-    for (const button of saveButtons) button.hidden = !shooter;
+    for (const button of saveButtons) button.hidden = !shot;
+    for (const button of aimButtons) button.hidden = !penalty;
     element('command-tip').textContent = '↑↓ Select · Enter OK';
+    // Its three choices sit in a row under the goal, so the keeper stays in view.
+    document.body.classList.toggle('penalty', Boolean(penalty));
     dialog.showModal();
     // Enter the same picker as a manual pass. The keeper retains Back; a corner must be taken.
+    if (penalty) return;
     if ((player.role === 'keeper' && match.encounter.manual) || match.corner === 'kick')
       passButton.click();
   };
@@ -195,7 +223,7 @@ export function commandMenu(scene, match, playAction, playShot) {
     'cancel',
     (event) => {
       event.preventDefault();
-      if (match.encounter?.shot || match.corner === 'kick') return;
+      if (match.encounter?.shot || match.penalty || match.corner === 'kick') return;
       if (match.freeKick && !map.active) return;
       if (map.active) map.back();
       else finish(null);
@@ -210,7 +238,7 @@ export function commandMenu(scene, match, playAction, playShot) {
       const direction = bindings.get(event.code);
       if (!direction) return;
       event.preventDefault();
-      const enabled = [...buttons, controlButton, ...saveButtons].filter(
+      const enabled = [...buttons, controlButton, ...saveButtons, ...aimButtons].filter(
         (button) => !button.disabled && !button.hidden,
       );
       if (event.repeat || !enabled.length) return;

@@ -117,6 +117,9 @@ export function createMatch(initial, seed = 1, difficulty, knockout = false) {
     corner: null,
     /** The user must pass or shoot from a foul. Practice play only. */
     freeKick: false,
+    /** The side about to take a penalty. Practice play only.
+     * @type {'home'|'away'|null} */
+    penalty: null,
     /** @type {import('./actions.js').ActionResult | null} */
     lastAction: null,
     /** @type {Set<number>} */
@@ -545,6 +548,7 @@ function whistle(match) {
     match.half = 'FT';
     match.encounter = null;
     match.freeKick = false;
+    match.penalty = null;
     for (const p of match.players) p.moving = false;
     return true;
   }

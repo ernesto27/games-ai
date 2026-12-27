@@ -2,6 +2,7 @@ import { placeKickoff } from './competition.js';
 import { cornerChance, punchCornerChance, startCorner } from './corners.js';
 import { kickoffNumber } from './formations.js';
 import { canBeFoul, foulChance, startFreeKick } from './freeKicks.js';
+import { keeperAgainst, startPenalty } from './penalties.js';
 import { specials, canUseTechnique } from './techniques.js';
 import { distance, passTargets, resolveAction } from './actions.js';
 import { inPenaltyArea, pitch, random, recoveringFromDribble } from './match.js';
@@ -77,7 +78,8 @@ export function checkEncounter(match, manual) {
  * @param {Match} match @param {typeof commands[number] | null} choice @param {number} [targetId]
  * @param {import('./actions.js').Save} [save] */
 export function finishEncounter(match, choice, targetId, save) {
-  if (!match.encounter) return false;
+  // `takePenalty` resolves a penalty.
+  if (!match.encounter || match.penalty) return false;
   // A pending rival shot can only be resolved as that shot, never cancelled.
   if (match.encounter.shot && choice?.name !== 'Shoot') return false;
   // A corner must be taken. Its receiver then heads the ball or, with null, brings it down.
@@ -155,14 +157,24 @@ export function finishEncounter(match, choice, targetId, save) {
 function callFoul(match) {
   const { lastAction: action, players } = match;
   if (!action || !canBeFoul(action, players) || random(match) >= foulChance) return;
+  const fouled = players[action.actorId];
   match.lastAction = { ...action, foul: true };
-  startFreeKick(match, players[action.actorId]);
+  if (inPenaltyArea(fouled, fouled.team)) return callPenalty(match, fouled);
+  startFreeKick(match, fouled);
   if (match.freeKick) checkEncounter(match, true);
 }
 
+/** @param {Match} match @param {Match['players'][number]} taker */
+function callPenalty(match, taker) {
+  const keeper = keeperAgainst(match, taker.team);
+  if (match.lastAction) match.lastAction.penaltyKeeperId = keeper.id;
+  startPenalty(match, taker);
+}
+
 /** Debug tool: foul a team's #10 where he stands. Like the forced corners, this is a real one.
- * @param {Match} match @param {'home'|'away'} side */
-export function forceFoul(match, side) {
+ * @param {Match} match @param {'home'|'away'} side
+ * @param {boolean} [penalty] Give it as a penalty, wherever he stands. */
+export function forceFoul(match, side, penalty = false) {
   if (!match.cpu || match.encounter || match.half === 'FT') return;
   // The starting #10, as for corners and kickoffs. Player IDs follow the starting numbers.
   const taker = match.players[kickoffNumber - 1 + (side === 'home' ? 0 : match.players.length / 2)];
@@ -179,6 +191,7 @@ export function forceFoul(match, side) {
     critical: false,
     foul: true,
   };
+  if (penalty) return callPenalty(match, taker);
   startFreeKick(match, taker);
   if (match.freeKick) checkEncounter(match, true);
 }

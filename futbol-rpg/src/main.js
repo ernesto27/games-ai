@@ -233,6 +233,15 @@ class Pitch extends Phaser.Scene {
         const foul = element('debug-foul');
         const rivalFoul = element('debug-rival-foul');
         foul.hidden = rivalFoul.hidden = false;
+        const penalty = element('debug-penalty');
+        const rivalPenalty = element('debug-rival-penalty');
+        penalty.hidden = rivalPenalty.hidden = false;
+        penalty.onclick = () => {
+          if (!cinema.playing) forceFoul(match, 'home', true);
+        };
+        rivalPenalty.onclick = () => {
+          if (!cinema.playing) forceFoul(match, 'away', true);
+        };
         foul.onclick = () => {
           if (!cinema.playing) forceFoul(match, 'home');
         };
@@ -258,6 +267,8 @@ class Pitch extends Phaser.Scene {
           corner.hidden = rivalCorner.hidden = true;
           foul.onclick = rivalFoul.onclick = null;
           foul.hidden = rivalFoul.hidden = true;
+          penalty.onclick = rivalPenalty.onclick = null;
+          penalty.hidden = rivalPenalty.hidden = true;
         });
         // The referee opens each half and ends the match, after any play still on screen.
         /** @type {string | null} */

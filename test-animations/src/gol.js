@@ -53,8 +53,13 @@ export function actualizarGol(escena) {
     return;
   }
 
+  detalleRed(escena, ms - 580, lado);
+}
+
+export function detalleRed({ fondo, pelota, cesped }, ms, lado) {
+  const x = valor => 400 + lado * (valor - 400);
   fondo.setDisplaySize(2100, 1575).setPosition(400, 740);
-  const impacto = ms - 790;
+  const impacto = ms - 210;
   const entrada = Math.min(0, impacto) / 210;
   const avance = Math.max(0, impacto);
   const tension = 1 - Math.exp(-avance / 140) * Math.cos(avance / 68);

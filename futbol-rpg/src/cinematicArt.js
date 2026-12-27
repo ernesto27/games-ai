@@ -16,6 +16,7 @@ import { drawStadiumCorner } from './stadiumCorner.js';
 import { drawKeeper, drawStadiumGoalKick } from './stadiumGoalKick.js';
 import { drawPunchDive, drawStadiumPunch } from './stadiumPunch.js';
 import { drawReferee } from './refereeScene.js';
+import { drawPenaltyDive, drawPenaltyNet, drawStadiumPenalty } from './stadiumPenalty.js';
 import { drawStadiumReady } from './stadiumReady.js';
 import { drawStadiumShot } from './stadiumShot.js';
 import { drawStadiumTrap } from './stadiumTrap.js';
@@ -402,6 +403,11 @@ export function drawScene(ctx, kits, frame, backdrop) {
   else if (frame.scene === 'areaPass')
     drawStadiumAreaPass(ctx, kits[frame.playerId], frame.progress);
   else if (frame.scene === 'trap') drawStadiumTrap(ctx, kits[frame.playerId], frame.progress);
+  else if (frame.scene === 'penalty') drawStadiumPenalty(ctx, kits[frame.playerId]);
+  else if (frame.scene === 'penaltyDive' && frame.penalty)
+    drawPenaltyDive(ctx, kits[frame.playerId], frame.penalty, frame.outcome, frame.progress);
+  else if (frame.scene === 'netHit' && frame.penalty)
+    drawPenaltyNet(ctx, kits[frame.playerId], frame.penalty.aim, frame.progress);
   else if (frame.scene === 'corner') drawStadiumCorner(ctx, passer, frame.progress);
   else if (frame.stadium && frame.scene === 'strike')
     drawStadiumKick(ctx, passer, frame.progress, backdrop);

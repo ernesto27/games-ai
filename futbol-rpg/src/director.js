@@ -4,7 +4,7 @@ import { inPenaltyArea } from './match.js';
 // A goal celebration lingers so the moment can sink in. Space still skips it.
 export const celebrateMs = 3000;
 
-/** @typedef {'closeup'|'counter'|'slide'|'duel'|'beat'|'runUp'|'carry'|'strike'|'flight'|'receive'|'ready'|'punchDive'|'punch'|'catchDive'|'catch'|'conceded'|'goalKick'|'corner'|'missed'|'areaPass'|'trap'|'celebrate'|'watch'|'whistle'} SceneName */
+/** @typedef {'closeup'|'counter'|'slide'|'duel'|'beat'|'runUp'|'carry'|'strike'|'flight'|'receive'|'ready'|'punchDive'|'punch'|'catchDive'|'catch'|'conceded'|'goalKick'|'corner'|'missed'|'areaPass'|'trap'|'celebrate'|'watch'|'whistle'|'penalty'|'penaltyDive'|'netHit'} SceneName */
 /** @typedef {{scene:SceneName, durationMs:number, playerId:number, number:number}} Clip */
 /** @typedef {ReturnType<typeof import('./simulation.js').createMatch>} Match */
 
@@ -54,9 +54,16 @@ export const stadiumTrapMs = 750;
 // The referee before each half and at full time: he checks his watch, then whistles.
 export const refereeWatchMs = 1500;
 export const refereeWhistleMs = 1500;
+// The keeper on his line before the penalty menu opens over him.
+export const penaltyWaitMs = 600;
+// A penalty seen from the spot: the ball's flight, then a stopped one stays in his gloves, while a
+// goal cuts to the net, for as long as `conceded` shows it.
+export const penaltyFlightMs = 1080;
+export const penaltyHeldMs = 900;
+export const netHitMs = 1770;
 
 /** Which participants have drawn art that changes a dribble's scenes.
- * @typedef {{slide?:(id:number) => boolean, beat?:(id:number) => boolean, stadiumPass?:(id:number) => boolean, stadiumShot?:(id:number) => boolean, header?:(id:number) => boolean, intercept?:(id:number) => boolean, sideRun?:(id:number) => boolean, corner?:(id:number) => boolean, areaPass?:(id:number) => boolean, trap?:(id:number) => boolean, referee?:boolean}} DrawnArt */
+ * @typedef {{slide?:(id:number) => boolean, beat?:(id:number) => boolean, stadiumPass?:(id:number) => boolean, stadiumShot?:(id:number) => boolean, header?:(id:number) => boolean, intercept?:(id:number) => boolean, sideRun?:(id:number) => boolean, corner?:(id:number) => boolean, areaPass?:(id:number) => boolean, trap?:(id:number) => boolean, penalty?:(id:number) => boolean, referee?:boolean}} DrawnArt */
 
 /** Copy only display data. Playback has no reference to the mutable match.
  * @param {import('./actions.js').ActionResult} result @param {Match['players']} players
@@ -68,6 +75,8 @@ export function sequence(result, players, art = {}) {
     outcome === 'Pass complete' && !result.technique && !result.delivery
       ? { receiverId: playerId, metres: distance(players[result.actorId], players[playerId]) }
       : undefined;
+  // A drawn keeper answers a penalty in one shot from the spot.
+  const penaltyDive = Boolean(result.penalty && art.penalty?.(result.faced[0]));
   /** @type {Clip[]} */
   const clips = [];
   let interception = false;
@@ -157,17 +166,26 @@ export function sequence(result, players, art = {}) {
                   : 650,
       );
       // Play the sky shot at half speed while keeping the strike and first touch snappy.
-      add(
-        'flight',
-        pass
-          ? 2 * (420 + Math.min(440, Math.round(pass.metres * 9)))
-          : action === 'Shoot'
-            ? 550
-            : 440,
-      );
+      // A drawn penalty shows its flight from the spot instead.
+      if (!penaltyDive)
+        add(
+          'flight',
+          pass
+            ? 2 * (420 + Math.min(440, Math.round(pass.metres * 9)))
+            : action === 'Shoot'
+              ? 550
+              : 440,
+        );
     }
   }
-  if (action !== 'Dribble') {
+  if (penaltyDive) {
+    const saved = outcome === 'Saved';
+    add('penaltyDive', penaltyFlightMs + (saved ? penaltyHeldMs : 0), faced[0]);
+    if (!saved) {
+      add('netHit', netHitMs, faced[0]);
+      add('celebrate', celebrateMs);
+    }
+  } else if (action !== 'Dribble') {
     const receiver = players[playerId];
     // A pass or a cross completed in the rival's area shows its receiver waiting for the ball.
     const inArea =
@@ -189,7 +207,8 @@ export function sequence(result, players, art = {}) {
     if (keeperId !== undefined && keeps(keeperId)) {
       // The user's keeper already braced before the save menu. The dive never gives away how
       // it ends: he holds the ball, knocks it away or lets it in.
-      if (!answered) add('ready', stadiumReadyMs, keeperId);
+      // Before a penalty he already waited behind the menu.
+      if (!answered && !result.penalty) add('ready', stadiumReadyMs, keeperId);
       if (result.save === 'Punch') add('punchDive', stadiumPunchDiveMs, keeperId);
       else add('catchDive', stadiumCatchDiveMs, keeperId);
       if (outcome === 'Saved') add('catch', stadiumCatchMs, keeperId);
@@ -219,6 +238,9 @@ export function sequence(result, players, art = {}) {
   }
   // add() stretches dribble clips, so take that back for the referee's own pace.
   if (result.foul && art.referee) add('whistle', refereeWhistleMs / durationScale);
+  const { penaltyKeeperId } = result;
+  if (penaltyKeeperId !== undefined && art.penalty?.(penaltyKeeperId))
+    add('penalty', penaltyWaitMs / durationScale, penaltyKeeperId);
   return {
     actorId: result.actorId,
     action,
@@ -235,6 +257,7 @@ export function sequence(result, players, art = {}) {
     technique: result.technique,
     counter: result.counter?.title,
     save: result.save,
+    penalty: result.penalty,
   };
 }
 
@@ -272,6 +295,7 @@ export function shotWindup(shooterId, players, art = {}) {
     technique: undefined,
     counter: undefined,
     save: undefined,
+    penalty: undefined,
   };
 }
 
@@ -302,6 +326,7 @@ export function refereeCall(players) {
     technique: undefined,
     counter: undefined,
     save: undefined,
+    penalty: undefined,
   };
 }
 
@@ -329,6 +354,7 @@ export function playback(script) {
       technique: script.technique,
       counter: script.counter,
       save: script.save,
+      penalty: script.penalty,
       // Slow the runner's feet and touches along with the camera.
       motionSeconds: elapsedMs / script.durationScale / 1000,
       progress: elapsedMs / clip.durationMs,
@@ -342,10 +368,11 @@ export function playback(script) {
     get frame() {
       return frameAt(index, elapsedMs);
     },
-    /** The picture that stays behind the menu when the play ends on a pass in the area, or null. */
+    /** The picture that stays behind the menu when the play ends on a pass in the area or a
+     * penalty, or null. */
     get still() {
       const last = script.clips.length - 1;
-      return script.clips[last]?.scene === 'areaPass'
+      return ['areaPass', 'penalty'].includes(script.clips[last]?.scene)
         ? frameAt(last, script.clips[last].durationMs)
         : null;
     },

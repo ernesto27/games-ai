@@ -132,6 +132,7 @@ export function createCinema(scene, kits) {
     corner: (id) => Boolean(kits[id].cornerAnimation),
     areaPass: (id) => Boolean(kits[id].areaPassAnimation),
     trap: (id) => Boolean(kits[id].trapAnimation),
+    penalty: (id) => Boolean(kits[id].penaltyAnimation),
     referee: Boolean(referee),
   };
   return {
@@ -183,7 +184,11 @@ export function createCinema(scene, kits) {
       // The map would cover the boot and the ball. Hide it whether he reaches the ball or not,
       // so it gives nothing away.
       const intercepting =
-        frame.scene === 'missed' || (frame.scene === 'receive' && frame.interception);
+        frame.scene === 'penalty' ||
+        frame.scene === 'penaltyDive' ||
+        frame.scene === 'netHit' ||
+        frame.scene === 'missed' ||
+        (frame.scene === 'receive' && frame.interception);
       document.body.classList.toggle('interception', intercepting);
       const refereeing = frame.scene === 'watch' || frame.scene === 'whistle';
       document.body.classList.toggle('referee', refereeing);

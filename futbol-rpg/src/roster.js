@@ -66,6 +66,10 @@
 /** A keeper beaten by a shot, from test-animations' "Gol recibido": one drawing of him at full
  * stretch, twice as wide as tall, the stadium and an aerial ball in square cells.
  * @template T @typedef {{src:T, stadium:T, ball:T, ballSize:number, ballCells:number}} ConcededAnimation */
+/** A keeper facing a penalty from test-animations' "Espera de penal": the drawing in which he waits,
+ * the stadium and an aerial ball in square cells. `dives` holds one square drawing for each side, as
+ * the kicker sees it. Without one for the center he stays on his feet there.
+ * @template T @typedef {{src:T, stadium:T, ball:T, ballSize:number, ballCells:number, dives:{Left:T, Center?:T, Right:T}}} PenaltyAnimation */
 /** A corner kick from test-animations' "Tiro de esquina": a strip of square drawings of the taker
  * beside the flag, the stadium and an aerial ball in square cells. `height` is his crown-to-boots
  * size and `bootX` the standing boot's column in each drawing, both in source pixels.
@@ -76,7 +80,7 @@
 /** A first touch on a dropping pass from test-animations' "Recepción de pase": a 3 × 2 sheet of
  * 420 × 672 cells and a ball in square cells. It plays over the live stadium.
  * @template T @typedef {{src:T, ball:T, ballSize:number, facesLeft?:boolean}} TrapAnimation */
-/** @typedef {{runner?:RunnerSheets<string>,body?:Body,concept?:{name:string,src:string,teamLabel?:string}, captain?:boolean, river97?:'short'|'long', menu?:{avatar:string}, portrait?:'luna'|'rivera'|{src:string,turn?:string}, strideMetres?:number, animations?:Partial<Record<Motion,Strip>>, possessionArt?:string, runAnimation?:RunAnimation<string>, shotAnimation?:ShotAnimation<string>, receiveAnimation?:ReceiveAnimation<string>, slideAnimation?:SlideAnimation<string>, beatAnimation?:BeatAnimation<string>, sideRun?:SideRun<string>, stadiumPass?:StadiumPass<string>, stadiumShot?:StadiumShot<string>, interceptAnimation?:InterceptAnimation<string>, headerAnimation?:HeaderAnimation<string>, celebration?:Celebration<string>, readyAnimation?:ReadyAnimation<string>, punchAnimation?:PunchAnimation<string>, catchAnimation?:CatchAnimation<string>, goalKickAnimation?:GoalKickAnimation<string>, concededAnimation?:ConcededAnimation<string>, cornerAnimation?:CornerAnimation<string>, areaPassAnimation?:AreaPassAnimation<string>, trapAnimation?:TrapAnimation<string>}} Profile */
+/** @typedef {{runner?:RunnerSheets<string>,body?:Body,concept?:{name:string,src:string,teamLabel?:string}, captain?:boolean, river97?:'short'|'long', menu?:{avatar:string}, portrait?:'luna'|'rivera'|{src:string,turn?:string}, strideMetres?:number, animations?:Partial<Record<Motion,Strip>>, possessionArt?:string, runAnimation?:RunAnimation<string>, shotAnimation?:ShotAnimation<string>, receiveAnimation?:ReceiveAnimation<string>, slideAnimation?:SlideAnimation<string>, beatAnimation?:BeatAnimation<string>, sideRun?:SideRun<string>, stadiumPass?:StadiumPass<string>, stadiumShot?:StadiumShot<string>, interceptAnimation?:InterceptAnimation<string>, headerAnimation?:HeaderAnimation<string>, celebration?:Celebration<string>, readyAnimation?:ReadyAnimation<string>, penaltyAnimation?:PenaltyAnimation<string>, punchAnimation?:PunchAnimation<string>, catchAnimation?:CatchAnimation<string>, goalKickAnimation?:GoalKickAnimation<string>, concededAnimation?:ConcededAnimation<string>, cornerAnimation?:CornerAnimation<string>, areaPassAnimation?:AreaPassAnimation<string>, trapAnimation?:TrapAnimation<string>}} Profile */
 
 // Ball positions on each drawing of the "Regate" strip, whose sheets all have the same layout.
 // The ball follows the viewer's positions: lifted on cells 2 to 4, then carried across the body in
@@ -101,13 +105,24 @@ const regateBall = [
 const eightFrameStride = [1, 1, 2, 2, 3, 4, 5, 5, 6, 6, 7, 8];
 
 /** Every scene a keeper plays, from test-animations' keeper drawings. Both keepers' sheets share
- * one layout, so a folder with these five files is all a new keeper needs.
- * @param {string} folder */
-function keeperArt(folder) {
+ * one layout, so a folder with these eight files is all a new keeper needs. `penaltyCenter` adds
+ * the drawing of his jump when he stays in the middle for a penalty.
+ * @param {string} folder @param {{penaltyCenter?:boolean}} [options] */
+function keeperArt(folder, { penaltyCenter } = {}) {
   const stadium = '/scenes/monumental.webp';
   const scene = { stadium, ball: '/scenes/aerial-ball.webp', ballSize: 480, ballCells: 12 };
   return {
     readyAnimation: { src: folder + '/ready-stadium.webp', stadium },
+    // How he waits for a penalty, behind the menu, and how he dives for it.
+    penaltyAnimation: {
+      src: folder + '/penalty-stadium.webp',
+      ...scene,
+      dives: {
+        Left: folder + '/penalty-left-stadium.webp',
+        Center: penaltyCenter ? folder + '/penalty-center-stadium.webp' : undefined,
+        Right: folder + '/penalty-right-stadium.webp',
+      },
+    },
     // The first drawing of the punch is the dive that opens every save.
     punchAnimation: { src: folder + '/punch-stadium.webp', frames: 3, ...scene },
     catchAnimation: { src: folder + '/catch-stadium.webp', frames: 2, ...scene },
@@ -206,7 +221,7 @@ const boca = {
 export const roster = {
   RIV: {
     1: {
-      ...keeperArt('/players/river/burgos'),
+      ...keeperArt('/players/river/burgos', { penaltyCenter: true }),
       concept: { name: 'Germán Burgos', src: '/players/river/burgos/portrait.png' },
       menu: { avatar: '/players/river/burgos/avatar.png' },
     },

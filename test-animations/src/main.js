@@ -8,7 +8,7 @@ import { actualizarBarrida, cuadrosBarrida } from './barridaEstadio.js';
 import { actualizarIntercepcion, duracionesIntercepcion } from './intercepcion.js';
 import { actualizarFestejo, duracionesFestejo } from './festejo.js';
 import { actualizarCabezazo, duracionesCabezazo } from './cabezazo.js';
-import { actualizarPrevia } from './previaArquero.js';
+import { actualizarPrevia, esperaPenal, penalArquero } from './previaArquero.js';
 import { actualizarPuno, duracionesPuno } from './puno.js';
 import { actualizarCatch, duracionesCatch } from './catch.js';
 import { actualizarSaque, duracionesSaque } from './saque.js';
@@ -202,6 +202,24 @@ function animacionesBoca(carpeta) {
 }
 
 function animacionesArquero(carpeta, id) {
+  const posturaPenal = {
+    archivo: `assets/${carpeta}/${id}_penal_1h09m20.webp`,
+    frameWidth: 768,
+    frameHeight: 832,
+    fps: 1,
+    loop: true,
+    escenario: ESTADIO,
+  };
+  const atajadaPenal = (direccion, destino) => ({
+    nombre: `Penal · ${direccion}`,
+    archivo: `assets/${carpeta}/${id}_penal_${direccion}_1h09m47.webp`,
+    frameWidth: 832,
+    frameHeight: 832,
+    fps: 1,
+    loop: true,
+    escenario: ESTADIO,
+    actualizarEscenario: (escena, tiempo) => penalArquero(escena, tiempo, destino),
+  });
   return {
     previa: {
       nombre: 'Previa de la atajada',
@@ -214,6 +232,19 @@ function animacionesArquero(carpeta, id) {
       escenario: ESTADIO,
       actualizarEscenario: actualizarPrevia,
     },
+    penal: {
+      ...posturaPenal,
+      nombre: 'Espera de penal',
+      actualizarEscenario: esperaPenal,
+    },
+    penalDerecha: atajadaPenal('derecha', 1),
+    penalCentro: {
+      ...posturaPenal,
+      nombre: 'Penal · centro',
+      reutiliza: 'penal',
+      actualizarEscenario: (escena, tiempo) => penalArquero(escena, tiempo, 0),
+    },
+    penalIzquierda: atajadaPenal('izquierda', -1),
     puno: {
       nombre: 'Volada y despeje de puño',
       archivo: `assets/${carpeta}/${id}_puno_1h20m42.webp`,

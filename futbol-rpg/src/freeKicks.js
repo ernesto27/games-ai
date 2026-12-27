@@ -1,5 +1,5 @@
 import { distance, giveBall } from './actions.js';
-import { inPenaltyArea, pitch } from './match.js';
+import { pitch } from './match.js';
 
 /** @typedef {ReturnType<typeof import('./simulation.js').createMatch>} Match */
 
@@ -8,17 +8,10 @@ export const foulChance = 0.28;
 // Rivals retreat this far from the ball.
 const retreatMetres = 9.15;
 
-/** Whether a play can be given as a foul: an outfielder tackled the dribbler. One in the area he
- * attacks would be a penalty, which practice play does not have yet.
+/** Whether a play can be given as a foul: an outfielder tackled the dribbler.
  * @param {import('./actions.js').ActionResult} action @param {Match['players']} players */
-export function canBeFoul({ action, outcome, actorId, playerId }, players) {
-  const fouled = players[actorId];
-  return (
-    action === 'Dribble' &&
-    outcome === 'Tackled' &&
-    players[playerId].role !== 'keeper' &&
-    !inPenaltyArea(fouled, fouled.team)
-  );
+export function canBeFoul({ action, outcome, playerId }, players) {
+  return action === 'Dribble' && outcome === 'Tackled' && players[playerId].role !== 'keeper';
 }
 
 /** Give the ball back to the fouled player where he fell, with the rivals sent back. The user

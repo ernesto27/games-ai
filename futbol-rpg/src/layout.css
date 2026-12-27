@@ -224,6 +224,31 @@ button[aria-pressed='true'] {
 #encounter::backdrop {
   background: #050d206b;
 }
+/* A penalty's choices: one row at the bottom, clear of the goal and the keeper. */
+.penalty #encounter {
+  width: 36%; /* narrow enough to leave the scoreboard whole */
+  margin-bottom: 1.5%;
+  padding: clamp(6px, 1vw, 14px);
+}
+.penalty #encounter::backdrop {
+  background: transparent;
+}
+.penalty .versus,
+.penalty #command-tip {
+  display: none;
+}
+.penalty #choices {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+.penalty .message,
+.penalty #choices {
+  padding: clamp(6px, 1vw, 12px) clamp(6px, 1.2vw, 16px);
+}
+.penalty #challenge,
+.penalty #choices button {
+  font-size: clamp(9px, 1.2vw, 16px);
+}
 #play-options {
   display: flex;
   flex-direction: column;
@@ -888,6 +913,7 @@ body:not(.spectator) #playback:not([hidden]) {
   bottom: 3%;
 }
 /* The map would cover the ball as it reaches or passes an interceptor. */
+body.penalty .pitch,
 body.interception .pitch {
   visibility: hidden;
 }
