@@ -33,7 +33,14 @@ const practicePositioning = {
   pressSpeed: 4,
   supportSpeed: 7,
 };
-const playerPossessionPositioning = { ...practicePositioning, pressStationaryCarrier: true };
+// While the user has the ball his forwards and midfielders run to stay ahead of him, so he
+// always has a pass forward.
+const playerPossessionPositioning = {
+  ...practicePositioning,
+  pressStationaryCarrier: true,
+  supportSpeed: 7.5,
+  leadCarrier: true,
+};
 // Practice plays 90 minutes in three real minutes, like an AI match: halftime at 45′
 // and the final whistle at 90′, with no extra time or shootout.
 const practiceFullTime = (90 * 60 * ticksPerSecond) / clockScale;
@@ -246,24 +253,29 @@ function moveOthers(match) {
   // A teammate holding the ball without control (Give ball to) keeps the simple shift.
   if (owner && owner.id !== controlledId && owner.team === players[controlledId].team) {
     shiftFormations(match);
-    return;
+    return {};
   }
   const targets = positionTeams(match, playerPossessionPositioning);
   let pressingId;
+  /** @type {Set<number>} */
+  const runners = new Set();
   for (const player of match.players) {
     if (player.id === match.controlledId) continue;
     const target = targets[player.id];
     if (owner && !owner.moving && target.pressing) pressingId = player.id;
+    if (target.overtaking) runners.add(player.id);
     approach(player, target.x, target.y, target.speed / ticksPerSecond, match.tick);
   }
-  return pressingId;
+  return { pressingId, runners };
 }
 
 /** Push automatically moving players apart so no two map markers stack. The ball carrier
  * and the controlled player are never pushed, and rivals may still close in on them to
  * challenge. Players standing still are only pushed by being moved around, not moved.
- * @param {Match} match @param {number} [pressingId] */
-function separate({ players, ball, controlledId, defenderOrder }, pressingId) {
+ * A teammate sprinting ahead of the carrier is not held up by the rival marking him, who steps
+ * aside instead.
+ * @param {Match} match @param {{pressingId?:number, runners?:Set<number>}} [movement] */
+function separate({ players, ball, controlledId, defenderOrder }, { pressingId, runners } = {}) {
   const fixed = (/** @type {Match['players'][number]} */ p) =>
     p.id === controlledId || p.id === ball.ownerId || p.id === defenderOrder[0];
   for (let i = 0; i < players.length; i++) {
@@ -278,6 +290,15 @@ function separate({ players, ball, controlledId, defenderOrder }, pressingId) {
       if (a.team !== b.team && (fixed(a) || fixed(b))) continue;
       const gap = Math.hypot(b.x - a.x, b.y - a.y);
       if (gap >= spacingMetres) continue;
+      const runner = runners?.has(a.id) ? a : runners?.has(b.id) ? b : null;
+      if (runner && a.team !== b.team) {
+        const marker = runner === a ? b : a;
+        const along = marker.x - runner.x;
+        const side = marker.y >= runner.y ? 1 : -1;
+        const y = runner.y + side * Math.sqrt(spacingMetres ** 2 - along ** 2);
+        marker.y = Math.max(0, Math.min(pitch.height, y));
+        continue;
+      }
       // Players on the same spot separate vertically, keeping replays deterministic.
       const ux = gap > 0 ? (b.x - a.x) / gap : 0;
       const uy = gap > 0 ? (b.y - a.y) / gap : 1;
@@ -511,8 +532,7 @@ function step(match, input, events) {
   // A teammate who collects a loose ball takes over, as in Captain Tsubasa.
   const collector = match.ball.ownerId === null ? null : match.players[match.ball.ownerId];
   if (loose && collector?.team === player.team) match.controlledId = collector.id;
-  const pressingId = moveOthers(match);
-  separate(match, pressingId);
+  separate(match, moveOthers(match));
   checkEncounter(match, loose && collector?.role === 'keeper');
 }
 

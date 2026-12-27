@@ -47,7 +47,13 @@ export function passDelivery(carrier) {
   return carrier.role === 'keeper' ? 'Kick' : 'Pass';
 }
 
-/** Opponents within two metres of the ball's path, in travel order.
+// How far from the ball's path an opponent can still challenge it. The further the ball has
+// travelled, the longer he has to react, up to laneReachFarMetres after laneReactionMetres.
+const laneReachMetres = 2;
+const laneReachFarMetres = 4;
+const laneReactionMetres = 25;
+
+/** Opponents close enough to the ball's path to challenge it, in travel order.
  * @param {Player} from @param {{x:number,y:number}} to @param {Player[]} opponents */
 export function inLane(from, to, opponents) {
   const dx = to.x - from.x;
@@ -60,7 +66,9 @@ export function inLane(from, to, opponents) {
     const y = player.y - from.y;
     const along = (x * dx + y * dy) / length;
     const across = Math.abs(x * dy - y * dx) / length;
-    if (along >= 0 && along <= length && across <= 2) lane.push({ player, along });
+    const reaction = Math.min(1, along / laneReactionMetres);
+    const reach = laneReachMetres + (laneReachFarMetres - laneReachMetres) * reaction;
+    if (along >= 0 && along <= length && across <= reach) lane.push({ player, along });
   }
   return lane.sort((a, b) => a.along - b.along).map((entry) => entry.player);
 }

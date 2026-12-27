@@ -13,7 +13,7 @@ import { distance, inLane, passTargets } from './actions.js';
 /** @typedef {Match['players'][number]} Player */
 /** @typedef {ReturnType<typeof createAI>} AI */
 /** @typedef {keyof typeof levels} Difficulty */
-/** @typedef {{x:number,y:number,speed:number,pressing:boolean}} MovementTarget */
+/** @typedef {{x:number,y:number,speed:number,pressing:boolean,overtaking:boolean}} MovementTarget */
 
 const levels = {
   easy: { reactionSeconds: 1.45, press: 24, risk: 0.8, range: 18 },
@@ -103,7 +103,7 @@ function direction(player) {
 
 /** Settings positioning needs. Practice play passes its own: no match length and a
  * slower press, so the player can still run away from a closing defender.
- * @typedef {Pick<AI,'difficulty'|'fullTime'> & {pressSpeed?:number,supportSpeed?:number,pressStationaryCarrier?:boolean}} Positioning */
+ * @typedef {Pick<AI,'difficulty'|'fullTime'> & {pressSpeed?:number,supportSpeed?:number,leadCarrier?:boolean,pressStationaryCarrier?:boolean}} Positioning */
 
 /** @param {Match} match @param {Positioning} ai @param {Player} player */
 function tactics(match, ai, player) {
@@ -150,6 +150,36 @@ function spaceOffBallTargets(players, targets, ownerId) {
       }
     }
   }
+}
+
+// How far ahead of the carrier his teammates run with `leadCarrier`. Defenders stay behind to
+// cover, and nobody runs closer than this to the rival's goal line.
+/** @type {Partial<Record<Player['role'],number>>} */
+const leadMetres = { forward: 20, midfielder: 10 };
+const leadLineMetres = 6;
+// Markers cannot overlap, so a runner with a teammate this close in front goes round him.
+// Rivals step aside instead (see `separate` in simulation.js).
+const runnerSightMetres = 9;
+const runnerWidthMetres = 6;
+
+/** Where a runner heads to get past whoever stands in his way, or null with a clear run.
+ * @param {Player} runner @param {Player[]} squad @param {number} sign */
+function wayRound(runner, squad, sign) {
+  const ahead = (/** @type {Player} */ p) => (p.x - runner.x) * sign;
+  const blockers = squad.filter(
+    (p) =>
+      p !== runner &&
+      ahead(p) > 0 &&
+      ahead(p) < runnerSightMetres &&
+      Math.abs(p.y - runner.y) < runnerWidthMetres,
+  );
+  if (!blockers.length) return null;
+  const blocker = nearest(blockers, runner);
+  let side = runner.y >= blocker.y ? 1 : -1;
+  // Never into the touchline.
+  const y = blocker.y + side * runnerWidthMetres;
+  if (y < 2 || y > pitch.height - 2) side = -side;
+  return { x: runner.x + sign * 3, y: runner.y + side * runnerWidthMetres };
 }
 
 /** Recompute assignments together so teammates do not all chase the ball.
@@ -202,6 +232,16 @@ export function positionTeams(match, ai) {
       let speed = 4;
       // Supporting runs: off-ball attackers can outpace a carrier with the ball.
       if (attacking && !keeper && p !== owner && ai.supportSpeed) speed = ai.supportSpeed;
+      const lead = ai.leadCarrier && attacking && p !== owner ? leadMetres[p.role] : undefined;
+      let overtaking = false;
+      if (owner && lead !== undefined) {
+        // Metres toward the rival's goal, so both teams compare the same way.
+        const furthest = sign * (pitch.width - ownGoal) - leadLineMetres;
+        x = sign * Math.max(sign * x, Math.min(furthest, sign * owner.x + lead));
+        overtaking = !tired && sign * (x - p.x) > 3;
+        const round = overtaking ? wayRound(p, squad, sign) : null;
+        if (round) ({ x, y } = round);
+      }
       let pressing = false;
       if (keeper) {
         x = ownGoal + sign * (attacking ? 7 : 3);
@@ -253,6 +293,7 @@ export function positionTeams(match, ai) {
         y: Math.max(2, Math.min(pitch.height - 2, y)),
         speed: tired ? 2 : speed,
         pressing,
+        overtaking,
       };
     }
   }
