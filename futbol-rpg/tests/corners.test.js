@@ -47,8 +47,15 @@ test('about half the blocked shots go out for a corner on the side they were hit
     finishEncounter(match, command('Shoot'));
     if (match.lastAction?.outcome !== 'Blocked') continue;
     blocked++;
-    if (match.corner !== 'kick') continue;
+    if (match.corner !== 'kick') {
+      expect(match.lastAction.cornerWon).toBeUndefined();
+      continue;
+    }
     corners++;
+    // The referee gives it before the kick is taken.
+    const script = sequence(match.lastAction, match.players, { referee: true });
+    expect(script.clips.at(-1)?.scene).toBe('whistle');
+    expect(script.call).toBe('Corner');
     expect(match.controlledId).toBe(9);
     expect(match.ball).toEqual({ ownerId: 9, x: 105, y: 68 });
     expect(match.encounter).not.toBeNull();

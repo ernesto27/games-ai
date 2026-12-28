@@ -65,6 +65,15 @@ export const netHitMs = 1770;
 /** Which participants have drawn art that changes a dribble's scenes.
  * @typedef {{slide?:(id:number) => boolean, beat?:(id:number) => boolean, stadiumPass?:(id:number) => boolean, stadiumShot?:(id:number) => boolean, header?:(id:number) => boolean, intercept?:(id:number) => boolean, sideRun?:(id:number) => boolean, corner?:(id:number) => boolean, areaPass?:(id:number) => boolean, trap?:(id:number) => boolean, penalty?:(id:number) => boolean, referee?:boolean}} DrawnArt */
 
+/** What the referee gives when he stops play.
+ * @typedef {'Corner'|'Free kick'|'Penalty'} Call */
+
+/** @param {import('./actions.js').ActionResult} result @returns {Call | undefined} */
+function refereeDecision({ foul, penaltyKeeperId, cornerWon }) {
+  if (foul) return penaltyKeeperId === undefined ? 'Free kick' : 'Penalty';
+  return cornerWon ? 'Corner' : undefined;
+}
+
 /** Copy only display data. Playback has no reference to the mutable match.
  * @param {import('./actions.js').ActionResult} result @param {Match['players']} players
  * @param {DrawnArt} [art] */
@@ -237,7 +246,8 @@ export function sequence(result, players, art = {}) {
     if (outcome === 'Goal') add('celebrate', celebrateMs);
   }
   // add() stretches dribble clips, so take that back for the referee's own pace.
-  if (result.foul && art.referee) add('whistle', refereeWhistleMs / durationScale);
+  const call = refereeDecision(result);
+  if (call && art.referee) add('whistle', refereeWhistleMs / durationScale);
   const { penaltyKeeperId } = result;
   if (penaltyKeeperId !== undefined && art.penalty?.(penaltyKeeperId))
     add('penalty', penaltyWaitMs / durationScale, penaltyKeeperId);
@@ -258,6 +268,7 @@ export function sequence(result, players, art = {}) {
     counter: result.counter?.title,
     save: result.save,
     penalty: result.penalty,
+    call,
   };
 }
 
@@ -296,13 +307,14 @@ export function shotWindup(shooterId, players, art = {}) {
     counter: undefined,
     save: undefined,
     penalty: undefined,
+    call: undefined,
   };
 }
 
-/** The referee opens each half and ends the match. No player takes part, so the clips carry
- * the first player only to keep one clip shape.
- * @param {Match['players']} players */
-export function refereeCall(players) {
+/** The referee opens each half and ends the match, or gives a `call`, which needs no look at his
+ * watch. No player takes part, so the clips carry the first player only to keep one clip shape.
+ * @param {Match['players']} players @param {Call} [call] */
+export function refereeCall(players, call) {
   /** @param {SceneName} scene @param {number} durationMs */
   const clip = (scene, durationMs) => ({
     scene,
@@ -315,7 +327,7 @@ export function refereeCall(players) {
     action: /** @type {const} */ ('Whistle'),
     outcome: undefined,
     critical: false,
-    clips: [clip('watch', refereeWatchMs), clip('whistle', refereeWhistleMs)],
+    clips: [...(call ? [] : [clip('watch', refereeWatchMs)]), clip('whistle', refereeWhistleMs)],
     durationScale: 1,
     pass: undefined,
     stadium: false,
@@ -327,6 +339,7 @@ export function refereeCall(players) {
     counter: undefined,
     save: undefined,
     penalty: undefined,
+    call,
   };
 }
 
@@ -355,6 +368,7 @@ export function playback(script) {
       counter: script.counter,
       save: script.save,
       penalty: script.penalty,
+      call: script.call,
       // Slow the runner's feet and touches along with the camera.
       motionSeconds: elapsedMs / script.durationScale / 1000,
       progress: elapsedMs / clip.durationMs,

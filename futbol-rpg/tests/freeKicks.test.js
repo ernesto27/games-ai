@@ -104,4 +104,9 @@ test('the referee whistles after the tackle, where there are drawings of him', (
   expect(scenes(true).map((c) => c.scene)).toEqual(['slide', 'whistle']);
   expect(scenes(true).at(-1)?.durationMs).toBeCloseTo(1500);
   expect(scenes(false).map((c) => c.scene)).toEqual(['slide']);
+  expect(sequence(lastAction, match.players).call).toBe('Free kick');
+  const inArea = createMatch(preview);
+  forceFoul(inArea, 'home', true);
+  if (!inArea.lastAction) throw new Error('Missing penalty');
+  expect(sequence(inArea.lastAction, inArea.players).call).toBe('Penalty');
 });

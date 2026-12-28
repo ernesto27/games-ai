@@ -395,7 +395,7 @@ export function drawScene(ctx, kits, frame, backdrop) {
   let shooter;
   const passer = kits[frame.actorId];
   if (frame.scene === 'watch' || frame.scene === 'whistle')
-    drawReferee(ctx, backdrop, frame.scene, frame.progress);
+    drawReferee(ctx, backdrop, frame.scene, frame.progress, frame.call);
   else if (frame.stadium && frame.scene === 'runUp')
     drawRunUp(ctx, passer, frame.progress, backdrop);
   else if (frame.scene === 'missed')

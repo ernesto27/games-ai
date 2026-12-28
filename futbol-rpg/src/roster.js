@@ -275,6 +275,14 @@ export const roster = {
       concept: { name: 'Hernán Díaz', src: '/players/river/diaz/portrait.webp' },
       menu: { avatar: '/players/river/diaz/avatar.webp' },
     },
+    5: {
+      // Astrada's own stadium scenes, instead of the ones the other River outfielders share.
+      ...outfielderArt('/players/river/astrada', {
+        corner: { height: 437, bootX: [229, 229, 253, 226, 204, 228] },
+      }),
+      areaPassAnimation: areaPassArt('/players/river/astrada'),
+      trapAnimation: trapArt('/players/river/astrada'),
+    },
     7: {
       // His own stadium scenes, instead of the ones the other River outfielders share.
       ...outfielderArt('/players/river/salas', {

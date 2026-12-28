@@ -358,7 +358,7 @@ test('River #11 shows Berti on his sheet and pass selector', async ({ page }) =>
 
 test('the opening pass is brought down and cuts to live play', async ({ page }) => {
   // Gallardo kicks off back to Astrada, who traps it. The old first touch never plays.
-  await observeDraws(page, '/francescoli/');
+  await observeDraws(page, '/astrada/');
   await page.goto('/?scene=player&kit=river');
   await skipReferee(page);
   await expect(page.locator('body.cinematic')).toBeVisible();
@@ -392,7 +392,7 @@ test('the River match is played in front of the Monumental', async ({ page }) =>
 test("the debug tools play River's drawn interception without changing the match", async ({
   page,
 }) => {
-  await observeDraws(page, '/francescoli/');
+  await observeDraws(page, '/astrada/');
   await page.goto('/?scene=player&kit=river');
   await skipKickoff(page, 'RIV');
   const outcome = await page.locator('#outcome').textContent();
@@ -408,7 +408,7 @@ test("the debug tools play River's drawn interception without changing the match
 test("the debug tools play River's goal celebration without changing the score", async ({
   page,
 }) => {
-  await observeDraws(page, '/francescoli/');
+  await observeDraws(page, '/astrada/');
   await page.goto('/?scene=player&kit=river');
   await skipKickoff(page, 'RIV');
   await page.keyboard.press('b');
@@ -421,7 +421,7 @@ test("the debug tools play River's goal celebration without changing the score",
 });
 
 test("the debug tools play River's header without changing the match", async ({ page }) => {
-  await observeDraws(page, '/francescoli/');
+  await observeDraws(page, '/astrada/');
   await page.goto('/?scene=player&kit=river');
   await skipKickoff(page, 'RIV');
   await page.keyboard.press('b');
@@ -438,6 +438,7 @@ test('the debug tools force a River corner that must be taken', async ({ page })
   await skipKickoff(page, 'RIV');
   await page.keyboard.press('b');
   await page.getByRole('button', { name: 'Force River corner' }).click();
+  await expect(page.locator('body.referee')).toHaveCount(1);
   await expect(page.locator('#pass-heading')).toHaveText('Córner · Pasar a');
   await expect(page.locator('#pass-back')).toBeHidden();
   await page.keyboard.press('Escape');

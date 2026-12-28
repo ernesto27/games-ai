@@ -221,9 +221,9 @@ Each art entry carries `facesLeft` and its scene computes `heading = -1`, mirror
 (player, ball, shadows, streaks, the pan of the stand) through `screenX(x, heading)`. The drawing
 and the Monumental backdrop are never flipped. The keeper has none of this art.
 
-River #7 ([Salas](public/players/river/salas)), River #10 ([Gallardo](public/players/river/gallardo))
+River #5 ([Astrada](public/players/river/astrada)), River #7 ([Salas](public/players/river/salas)), River #10 ([Gallardo](public/players/river/gallardo))
 and Boca #9 ([Palermo](public/players/boca/palermo)) play all nine stadium scenes with their own
-drawings. Gallardo also receives passes with his own; the other River outfielders share Francescoli's
+drawings. Astrada and Gallardo also receive passes with their own; the other River outfielders share Francescoli's
 (RIV #9). `outfielderArt` in `roster.js` lists the files
 a folder needs, and `appearance` prefers a player's own scenes to the ones his team shares. These
 players' remaining strips are still the shared ones.
@@ -646,6 +646,9 @@ and a completed cross is always headed. The user's keeper has no save menu for i
 The Debug panel's "Force River corner" and "Force Boca corner" buttons call `forceCorner` and start a
 real corner in the match, unlike the scenes the other buttons rehearse.
 
+The referee gives every corner a shot wins: `followCorner` marks the action `cornerWon` and
+`director.js` ends its scenes on his `whistle`.
+
 A pass or a cross completed in the rival's area ends on `areaPass` (`stadiumAreaPass.js`): one
 drawing per team, [Francescoli's](public/players/river/francescoli/area-pass-stadium.webp) or
 [Riquelme's](public/players/boca/riquelme/area-pass-stadium.webp), shared by every outfielder.
@@ -675,6 +678,9 @@ dribble tackled ─► slide ─► foul? ─► referee whistles
    River fouled ─► match.freeKick ─► menu: Pass or Shoot (no Escape)
    Boca fouled  ─► waits 1 s ─► plays on by itself
 ```
+
+While he whistles for a corner, a free kick or a penalty, `refereeScene.js` writes the call over him.
+`refereeDecision` in [director.js](src/director.js) reads it from the action.
 
 The Debug panel's "Force foul on River" and "Force foul on Boca" buttons foul the #10 of each team.
 

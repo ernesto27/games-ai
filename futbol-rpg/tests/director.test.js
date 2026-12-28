@@ -538,6 +538,12 @@ test('the referee checks his watch, whistles and gives way to play', () => {
   expect(snapshot(match)).toEqual(before);
 });
 
+test('a referee who gives a call goes straight to the whistle', () => {
+  const { players } = createMatch(preview);
+  const movie = playback(refereeCall(players, 'Corner'));
+  expect(movie.frame).toMatchObject({ scene: 'whistle', call: 'Corner', final: true });
+});
+
 /** The scenes of a pass whose receiver stands at x, on the pitch's centre line.
  * @param {{actorId:number, playerId:number, x:number, outcome?:import('../src/actions.js').Outcome, drawn?:boolean, corner?:boolean}} pass */
 function passAt({ actorId, playerId, x, outcome = 'Pass complete', drawn = true, corner }) {

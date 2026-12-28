@@ -1,0 +1,4 @@
+interface:
+  display_name: "Sprites de fútbol anime"
+  short_description: "Generá todas las poses de un futbolista desde su foto"
+  default_prompt: "Usá $generar-sprites-jugador para crear todos los sprites de un jugador al estilo Supercampeones. Pedime el nombre, la imagen, el número y el equipo que falten."

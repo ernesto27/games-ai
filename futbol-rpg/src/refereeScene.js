@@ -1,4 +1,5 @@
 import { refereeWatchMs, refereeWhistleMs } from './director.js';
+import { callNames } from './spanish.js';
 
 /** @typedef {CanvasRenderingContext2D} Context */
 
@@ -11,10 +12,10 @@ const floorY = 570;
 // Right of centre, so his name clears the scoreboard.
 const centreX = 660;
 
-/** Javier Castrilli checks his watch, then whistles.
+/** Javier Castrilli checks his watch, then whistles. A `call` says what he gives.
  * @param {Context} ctx @param {import('./passArt.js').Backdrop} backdrop
- * @param {'watch'|'whistle'} pose @param {number} t */
-export function drawReferee(ctx, { referee, stands }, pose, t) {
+ * @param {'watch'|'whistle'} pose @param {number} t @param {import('./director.js').Call} [call] */
+export function drawReferee(ctx, { referee, stands }, pose, t, call) {
   if (!referee) return;
   const whistling = pose === 'whistle';
   // The camera creeps in across both drawings.
@@ -52,4 +53,20 @@ export function drawReferee(ctx, { referee, stands }, pose, t) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText('JAVIER CASTRILLI', centreX, 521);
+  if (!call) return;
+  // The call lands on the whistle: it shrinks into place over the first sixth of the scene.
+  const landed = Math.min(1, t * 6);
+  ctx.save();
+  ctx.translate(centreX, 426);
+  ctx.scale(1.6 - 0.6 * landed, 1.6 - 0.6 * landed);
+  ctx.globalAlpha = landed;
+  ctx.font = 'italic 800 120px "Barlow Condensed", sans-serif';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 16;
+  ctx.strokeStyle = '#0b2a66';
+  const text = callNames[call].toUpperCase();
+  ctx.strokeText(text, 0, 0);
+  ctx.fillStyle = '#f8b800';
+  ctx.fillText(text, 0, 0);
+  ctx.restore();
 }

@@ -1,9 +1,10 @@
 [] - cuando marco. mis jugadores rodean al rival y se ponden detras
+[] - en un corner,  no me aparecieron opciones para atajar
 [] - scena cuando se pierde la pelota 
 [] - tiros especiales
 [] - pared entre dos jugadores
 [] - tiro de volea en area
-[] - cuando la pelota se va al corner mostrar referi, accion
+[x] - cuando la pelota se va al corner mostrar referi, accion
 [] - scena cuando se para la pelota desde un pase
 [] - final partido scena
 [] - los jugadores tienen tendencia a amontonarse,  deberia estar mas separados
@@ -11,7 +12,7 @@
 [] - si se patea en el area deberia haber mas chances de gol
 [] - cuando no se tiene la pelota, seleccionaar automaticamente jugador mas cerncano a rival con pelota
 [] - opcion idioma español ingles
-[] - antes del corner, que aparezca el arbirtro
+[x] - antes del corner, que aparezca el arbirtro
 [] - cuando gano un duelo,  el jugador que perdio no puede nunca volve a tener un duelo, despues de 2 segundos deberia poder hacerlo
 [] - arquedo animacion atajar pelota o gol
 [] - opciones arquero , no fuciono teclado up down solo mouse

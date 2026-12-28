@@ -38,5 +38,8 @@ export const roleNames = {
   forward: 'delantero',
 };
 
+/** @type {Record<import('./director.js').Call, string>} */
+export const callNames = { Corner: '¡Córner!', 'Free kick': '¡Tiro libre!', Penalty: '¡Penal!' };
+
 /** @type {Record<string, string>} */
 export const halfNames = { '1st': '1T', '2nd': '2T', FT: 'Final' };

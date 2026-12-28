@@ -238,12 +238,16 @@ function followCorner(match, crossed) {
   const { team, y } = players[action.actorId];
   const side = team === 'home' ? 'home' : 'away';
   const receiver = players[action.playerId];
+  /** @param {number} outY */
+  const winCorner = (outY) => {
+    match.lastAction = { ...action, cornerWon: true };
+    startCorner(match, side, outY);
+  };
   if (crossed && action.outcome === 'Pass complete' && inPenaltyArea(receiver, side))
     match.corner = 'control';
-  else if (action.outcome === 'Blocked' && random(match) < cornerChance)
-    startCorner(match, side, y);
+  else if (action.outcome === 'Blocked' && random(match) < cornerChance) winCorner(y);
   else if (punchedShot(action, receiver) && random(match) < punchCornerChance)
     // The fists send it away from the shooter's side.
-    startCorner(match, side, pitch.height - y);
+    winCorner(pitch.height - y);
   if (match.corner && side === 'home') checkEncounter(match, true);
 }

@@ -262,12 +262,14 @@ class Pitch extends Phaser.Scene {
         rivalFoul.onclick = () => {
           if (!cinema.playing) forceFoul(match, 'away');
         };
-        corner.onclick = () => {
-          if (!cinema.playing) forceCorner(match, 'home');
+        /** @param {'home'|'away'} side */
+        const giveCorner = (side) => {
+          if (cinema.playing || match.encounter) return;
+          forceCorner(match, side);
+          if (match.corner) cinema.playReferee(match, 'Corner');
         };
-        rivalCorner.onclick = () => {
-          if (!cinema.playing) forceCorner(match, 'away');
-        };
+        corner.onclick = () => giveCorner('home');
+        rivalCorner.onclick = () => giveCorner('away');
         this.events.once('shutdown', () => {
           recipient.onchange = null;
           element('ball-tools').hidden = true;

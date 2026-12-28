@@ -145,11 +145,13 @@ export function createCinema(scene, kits) {
     playShot(match) {
       start(playback(shotWindup(match.controlledId, match.players, art)));
     },
-    /** Show the referee's whistle. Only River–Boca has his drawings.
-     * @param {ReturnType<typeof import('./simulation.js').createMatch>} match */
-    playReferee(match) {
+    /** Show the referee's whistle, with his `call` if he gives one. Only River–Boca has his
+     * drawings.
+     * @param {ReturnType<typeof import('./simulation.js').createMatch>} match
+     * @param {import('./director.js').Call} [call] */
+    playReferee(match, call) {
       if (!referee) return;
-      start(playback(refereeCall(match.players)));
+      start(playback(refereeCall(match.players, call)));
       document.body.classList.add('referee');
     },
     /** Return to live play once there is no choice left to make over the last picture. */
