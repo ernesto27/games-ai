@@ -131,7 +131,7 @@ test('stadium runs and comes to rest independently of Rivera', async ({ page }) 
 });
 
 test('missing cloud leaves the stadium retryable', async ({ page }) => {
-  const cloud = '**/generated_images/cloud.png';
+  const cloud = '**/generated_images/cloud.webp';
   await page.route(cloud, (route) => route.abort());
   await page.goto('/?scene=environment');
   await expect(page.getByRole('status')).toContainText('Could not load stadium artwork');

@@ -498,6 +498,33 @@ const JUGADORES = {
   },
 };
 
+// Gallardo comparte el formato y los tiempos de las secuencias de Francescoli.
+const archivosGallardo = {
+  esquina: 'esquina',
+  cabezazo: 'cabezazo',
+  festejo: 'festejo',
+  interceptarPase: 'intercepcion',
+  barridaEstadio: 'barrida_estadio',
+  disparoEstadio: 'disparo',
+  paseEstadio: 'pase_estadio',
+  'area-pase': 'area-pase',
+  conduccion: 'conduccion',
+  regate: 'regate',
+  barrida: 'barrida',
+  pase: 'pase',
+  correr: 'correr',
+  tiro: 'tiro',
+  recepcion: 'recepcion',
+  penal: 'penal',
+};
+JUGADORES.gallardo = {
+  nombre: 'Gallardo (10)',
+  animaciones: Object.fromEntries(Object.entries(archivosGallardo).map(([tipo, archivo]) => [
+    tipo,
+    { ...JUGADORES.francescoli.animaciones[tipo], archivo: `assets/gallardo/${archivo}.webp` },
+  ])),
+};
+
 // Vite enumera los archivos sin descargarlos. La precarga y los selectores
 // usan el mismo catálogo, incluso si se quita o se repone un sprite.
 const archivos = new Set(Object.keys(import.meta.glob('/public/assets/**/*.{png,webp}')));

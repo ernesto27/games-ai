@@ -1,5 +1,8 @@
 [] - cuando marco. mis jugadores rodean al rival y se ponden detras
 [] - scena cuando se pierde la pelota 
+[] - tiros especiales
+[] - pared entre dos jugadores
+[] - tiro de volea en area
 [] - cuando la pelota se va al corner mostrar referi, accion
 [] - scena cuando se para la pelota desde un pase
 [] - final partido scena
