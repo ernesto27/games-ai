@@ -1,8 +1,9 @@
 import { test, expect } from '@playwright/test';
-import { giveBall, skipKickoff, skipReferee } from './kickoff.js';
+import { giveBall, skipKickoff, skipReferee, startMatch } from './kickoff.js';
 
 test('player and pitch stay still until movement and stop on focus loss', async ({ page }) => {
   await page.goto('/?scene=player');
+  await startMatch(page);
   await expect(page.getByRole('status')).toContainText('Canvas ready');
   await expect(page.getByLabel('Facing')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Run' })).toBeHidden();
@@ -140,6 +141,7 @@ test('stop sequence settles on the last frame and can be replayed', async ({ pag
 
 test('player match clock runs and energy follows tactical movement', async ({ page }) => {
   await page.goto('/?scene=player');
+  await startMatch(page);
   await expect(page.getByRole('status')).toContainText('Canvas ready');
   const time = page.locator('#clock');
   const initial = await time.innerText();
@@ -157,6 +159,7 @@ test('numbered teams shift together and possession stays distinct from control',
   page,
 }) => {
   await page.goto('/?scene=player');
+  await startMatch(page);
   await expect(page.getByRole('status')).toContainText('Canvas ready');
   const dots = page.locator('#players circle');
   await expect(dots).toHaveCount(22);
@@ -205,6 +208,7 @@ test('numbered teams shift together and possession stays distinct from control',
 
 test('contact freezes the entire preview until one command is confirmed', async ({ page }) => {
   await page.goto('/?scene=player');
+  await startMatch(page);
   await expect(page.getByRole('status')).toContainText('Canvas ready');
   await page.keyboard.down('ArrowRight');
   const menu = page.getByRole('dialog');
@@ -258,6 +262,7 @@ test('manual commands can be cancelled by keyboard and touch without losing ener
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/?scene=player&kit=river');
+  await startMatch(page);
   await expect(page.getByRole('status')).toContainText('Canvas ready');
   const trigger = page.getByRole('button', { name: /Command/ });
   const menu = page.getByRole('dialog');
@@ -287,6 +292,7 @@ test('a completed pass hands movement and commands to the receiver until a new a
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/?scene=player&kit=river');
+  await startMatch(page);
   await expect(page.getByRole('status')).toContainText('Canvas ready');
   await page.keyboard.press('c');
   await page.keyboard.press('ArrowRight');
@@ -328,6 +334,7 @@ test('repeated seeded shots update the scoreboard once and preserve it on reset'
   page,
 }) => {
   await page.goto('/?scene=player');
+  await startMatch(page);
   await expect(page.getByRole('status')).toContainText('Canvas ready');
   for (const outcome of ['Saved', 'Saved', 'Saved', 'Loose ball', 'Goal']) {
     await page.keyboard.press('c');
@@ -354,6 +361,7 @@ test('cinematic playback changes frames while the match stays frozen and skips e
   const errors = /** @type {string[]} */ ([]);
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/?scene=player&kit=river');
+  await startMatch(page);
   await expect(page.getByRole('status')).toContainText('Canvas ready');
   await page.keyboard.press('c');
   const clock = await page.locator('#clock').textContent();
@@ -390,6 +398,7 @@ test('aiming a special pass stays paused and Escape returns to the same command'
   page,
 }) => {
   await page.goto('/?scene=player&kit=river');
+  await startMatch(page);
   await expect(page.getByRole('status')).toContainText('Canvas ready');
   await page.keyboard.press('c');
   const laser = page.getByRole('button', { name: /Laser Thread/ });
@@ -432,6 +441,7 @@ test('holding a direction during a pass steers the receiver without a second key
   page,
 }) => {
   await page.goto('/?scene=player&kit=river');
+  await startMatch(page);
   await expect(page.getByRole('status')).toContainText('Canvas ready');
   await page.keyboard.press('c');
   await page.getByRole('button', { name: /Pass / }).click();
@@ -450,6 +460,7 @@ test('holding a direction during a pass steers the receiver without a second key
 
 test('when Boca has the ball, the scene and header follow the CPU carrier', async ({ page }) => {
   await page.goto('/?scene=player&kit=river');
+  await startMatch(page);
   await expect(page.getByRole('status')).toContainText('Canvas ready');
   await page.getByRole('button', { name: 'Debug' }).click();
   await page.getByRole('combobox', { name: 'Give ball to' }).selectOption({ label: 'BOC #10' });
@@ -470,6 +481,7 @@ test('X and the switch button move defensive control while the rival keeps the b
   page,
 }) => {
   await page.goto('/?scene=player&kit=river');
+  await startMatch(page);
   await expect(page.getByRole('status')).toContainText('Canvas ready');
   const button = page.locator('#switch-player');
   await expect(button).toBeHidden();
@@ -571,4 +583,24 @@ test('directions pressed during a cinematic move the carrier diagonally afterwar
   const diagonal = await runAfter([]);
   expect(diagonal.y).toBeCloseTo(-diagonal.x, 1);
   expect((await runAfter(['ArrowUp'])).y).toBeCloseTo(0, 1);
+});
+
+test('the start menu holds the match until Start is pressed', async ({ page }) => {
+  await page.goto('/?scene=player&kit=river');
+  const menu = page.getByRole('dialog', { name: 'Football RPG' });
+  await expect(menu).toBeVisible();
+  await expect(page.locator('#loading')).toBeHidden();
+  const start = page.getByRole('button', { name: 'Start', exact: true });
+  await expect(start).toBeFocused();
+  const clock = await page.locator('#clock').textContent();
+  for (const key of ['c', 'x', 'p', 'Escape']) await page.keyboard.press(key);
+  await page.waitForTimeout(1000);
+  await expect(menu).toBeVisible();
+  await expect(page.locator('#encounter')).toBeHidden();
+  await expect(page.locator('#playback')).toBeHidden();
+  await expect(page.locator('#clock')).toHaveText(clock ?? '');
+  await expect(page.locator('body')).not.toHaveClass(/paused/);
+  await page.keyboard.press('Enter');
+  await expect(menu).toBeHidden();
+  await expect(page.locator('body')).toHaveClass(/referee/);
 });

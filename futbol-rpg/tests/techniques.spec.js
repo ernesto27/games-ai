@@ -1,10 +1,12 @@
 import { expect, test } from '@playwright/test';
+import { startMatch } from './kickoff.js';
 
 test('only regular Shoot is offered alongside the pass and dribble techniques', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 844, height: 390 });
   await page.goto('/?scene=player&kit=river');
+  await startMatch(page);
   await expect(page.getByRole('status')).toContainText('Canvas ready');
   await page.keyboard.press('c');
   const menu = page.getByRole('dialog');

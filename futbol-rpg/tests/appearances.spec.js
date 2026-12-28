@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { giveBall, skipKickoff, skipReferee } from './kickoff.js';
+import { giveBall, skipKickoff, skipReferee, startMatch } from './kickoff.js';
 
 test('inspect both teams, retry a missing strip and scrub a rival animation', async ({ page }) => {
   await page.route('**/src/roster.js*', (route) =>
@@ -60,6 +60,7 @@ test('stadium draws shared outfield strips', async ({ page }) => {
   await observeDraws(page, '/fixtures/');
   const open = async () => {
     await page.goto('/?scene=player&kit=river');
+    await startMatch(page);
     await expect(page.getByRole('status')).toContainText('Canvas ready');
     await expect(page.locator('#name')).toHaveText('Gallardo');
   };
@@ -104,6 +105,7 @@ test('River and Boca number 9 show their own full-size concepts', async ({ page 
 
 test('River #9 has a static portrait for targeting', async ({ page }) => {
   await page.goto('/?scene=player&kit=river');
+  await startMatch(page);
   await expect(page.getByRole('status')).toContainText('Canvas ready');
   await page.keyboard.press('c');
   await page.locator('#pass-target').selectOption('8');
@@ -252,6 +254,7 @@ test('Riquelme appears on the rival sheet and only in encounters with BOC #10', 
   const head = page.waitForResponse('**/players/boca/riquelme/head.png');
   const turn = page.waitForResponse('**/players/boca/riquelme/turn.png');
   await page.goto('/?scene=player&kit=river');
+  await startMatch(page);
   expect((await head).ok()).toBe(true);
   expect((await turn).ok()).toBe(true);
   await expect(page.getByRole('status')).toContainText('Canvas ready');
@@ -301,6 +304,7 @@ test('River #1 cannot receive a pass and kicks the ball out after collection', a
   await expect(page.getByRole('img', { name: /Germán Burgos.*number 1 / })).toBeVisible();
   await expect(page.locator('#illustration')).toHaveAttribute('src', art + 'portrait.png');
   await page.goto('/?scene=player&kit=river');
+  await startMatch(page);
   await expect(page.getByRole('status')).toContainText('Canvas ready');
   await page.keyboard.press('c');
   await expect(page.locator('#pass-target option[value="0"]')).toHaveCount(0);
@@ -380,6 +384,7 @@ test('Salas uses the shared River pass strip', async ({ page }) => {
 test('the River match is played in front of the Monumental', async ({ page }) => {
   await observeDraws(page, '/scenes/');
   await page.goto('/?scene=player&kit=river');
+  await startMatch(page);
   await expect(page.getByRole('status')).toContainText('Canvas ready');
   await expect(page.locator('html')).toHaveAttribute('data-drawn', /monumental\.webp/);
 });
@@ -522,6 +527,7 @@ test('a refused decode does not stop loaded art from playing', async ({ page }) 
     };
   });
   await page.goto('/?scene=player&kit=river');
+  await startMatch(page);
   await expect(page.getByRole('status')).toContainText('Canvas ready');
 });
 
@@ -593,6 +599,7 @@ test('the loading screen counts up to the match, or gives way to Retry', async (
   const early = await percent();
   await expect.poll(percent, { timeout: 20000 }).toBeGreaterThan(early);
   await expect(screen).toBeHidden({ timeout: 20000 });
+  await startMatch(page);
   await expect(page.locator('#playback')).toBeVisible();
 
   broken = true;

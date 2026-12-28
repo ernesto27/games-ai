@@ -10,6 +10,7 @@ import cloud from '../generated_images/cloud.png';
 import { startPreview } from './preview.js';
 import artwork from '../generated_images/exec-ef5c2037-0e1e-45f9-b7cd-e644d2433b8d.png';
 import { loadingScreen } from './loadingScreen.js';
+import { startMenu } from './startMenu.js';
 import { debugMessage, loadingMessage } from './metrics.js';
 
 import '@fontsource/barlow-condensed/latin-800-italic.css';
@@ -108,6 +109,9 @@ class Pitch extends Phaser.Scene {
       if (!(control instanceof HTMLButtonElement)) throw new Error('Missing Run button');
 
       if (mode === 'player') {
+        // First, so its key guard runs before every other key listener.
+        const menu = startMenu();
+        this.events.once('shutdown', menu.close);
         // Pausing the scene freezes the match, the cinematic, the stadium and the runner.
         const pauseListeners = new AbortController();
         createPause((paused) => {
@@ -282,6 +286,7 @@ class Pitch extends Phaser.Scene {
         };
         /** @param {number} _time @param {number} deltaMs */
         const updateMatch = (_time, deltaMs) => {
+          if (menu.isOpen()) return;
           // Before play moves on: a rival may close in on this very frame and open his own menu.
           if (!match.encounter) cinema.release();
           if (cinema.playing) cinema.update(deltaMs);

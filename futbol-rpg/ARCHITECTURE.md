@@ -77,6 +77,7 @@ The scoreboard reveals goals when playback ends.
 | [src/hud.js](src/hud.js)                                              | DOM updates, accessible energy meter and numbered SVG markers (spread apart on the map only, so none overlap), ball and formation debug lines |
 | [src/match.js](src/match.js)                                          | Pitch size, preview ratings, seeded randomness, elapsed time and energy limits                                                                |
 | [src/loadingScreen.js](src/loadingScreen.js)                          | Block bar and percentage that cover the page until the match can start                                                                        |
+| [src/startMenu.js](src/startMenu.js)                                  | Title, instructions and Start button that hold the match, and its keys, until pressed                                                         |
 | [src/metrics.js](src/metrics.js)                                      | Pure formatting of loading progress and frame diagnostics                                                                                     |
 
 On startup, `main.js` creates a match from the preview and selected kit.

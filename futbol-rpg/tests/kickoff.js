@@ -1,8 +1,16 @@
 import { expect } from '@playwright/test';
 
-/** The referee whistles before a River match kicks off. Skip him so the kickoff pass plays.
+/** Press Start on the menu that opens every match.
+ * @param {import('@playwright/test').Page} page */
+export async function startMatch(page) {
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+}
+
+/** The referee whistles before a River match kicks off. Press Start, then skip him so the
+ * kickoff pass plays.
  * @param {import('@playwright/test').Page} page */
 export async function skipReferee(page) {
+  await startMatch(page);
   await expect(page.locator('#playback')).toBeVisible();
   const referee = page.locator('body.referee');
   if (!(await referee.count())) return;
@@ -20,7 +28,6 @@ export async function skipKickoff(page, team = 'BAY') {
   const receiver = team === 'RIV' ? '5' : '7';
   // The status line is hidden during play, so find it by id.
   await expect(page.locator('#status')).toContainText('Canvas ready');
-  await expect(page.locator('#playback')).toBeVisible();
   await skipReferee(page);
   await page.keyboard.press('Space');
   await expect(page.locator('#playback')).toBeHidden();

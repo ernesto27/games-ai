@@ -1041,3 +1041,45 @@ body:not(.spectator) #toggle {
 #loading-percent {
   color: #f8b800;
 }
+
+/* Covers the page until the user presses Start. */
+#start-menu:not([hidden]) {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: clamp(14px, 4vh, 32px);
+  padding: 16px;
+  background: #000;
+  font-size: clamp(10px, 1.4vw, 16px);
+  line-height: 1.6;
+  text-align: center;
+  text-transform: uppercase;
+}
+#start-menu h1,
+#start-menu dl {
+  margin: 0;
+}
+#start-menu h1,
+#start-menu dt {
+  color: #f8b800;
+}
+#start-menu h1 {
+  font: inherit;
+  font-size: 1.6em;
+}
+#start-menu dl {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 0.8em 2em;
+  text-align: left;
+}
+#start-menu dd {
+  margin: 0;
+}
+#start {
+  padding: 1em 2.4em;
+  text-transform: inherit;
+}
