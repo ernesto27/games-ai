@@ -3,7 +3,7 @@ import { expect } from '@playwright/test';
 /** Press Start on the menu that opens every match.
  * @param {import('@playwright/test').Page} page */
 export async function startMatch(page) {
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await page.getByRole('button', { name: 'Empezar', exact: true }).click();
 }
 
 /** The referee whistles before a River match kicks off. Press Start, then skip him so the
@@ -11,12 +11,12 @@ export async function startMatch(page) {
  * @param {import('@playwright/test').Page} page */
 export async function skipReferee(page) {
   await startMatch(page);
-  await expect(page.locator('#playback')).toBeVisible();
+  await expect(page.locator('body.cinematic')).toBeVisible();
   const referee = page.locator('body.referee');
   if (!(await referee.count())) return;
   await page.keyboard.press('Space');
   await expect(referee).toHaveCount(0);
-  await expect(page.locator('#playback')).toBeVisible();
+  await expect(page.locator('body.cinematic')).toBeVisible();
 }
 
 /** Practice play, and every New attack, opens with an automatic pass from the centre spot
@@ -30,17 +30,17 @@ export async function skipKickoff(page, team = 'BAY') {
   await expect(page.locator('#status')).toContainText('Canvas ready');
   await skipReferee(page);
   await page.keyboard.press('Space');
-  await expect(page.locator('#playback')).toBeHidden();
-  await expect(page.locator('#outcome')).toHaveText(`Pass complete · ${team} #${receiver}`);
+  await expect(page.locator('body.cinematic')).toBeHidden();
+  await expect(page.locator('#outcome')).toHaveText(`Pase completo · ${team} #${receiver}`);
   await expect(page.locator('#number')).toHaveText(receiver);
 }
 
 /** Hand the ball to a player through the debug tools, such as `RIV #7`, where he stands.
  * @param {import('@playwright/test').Page} page @param {string} label */
 export async function giveBall(page, label) {
-  await page.getByRole('button', { name: 'Debug' }).click();
+  await page.keyboard.press('b');
   await page.getByRole('combobox', { name: 'Give ball to' }).selectOption({ label });
-  await page.getByRole('button', { name: 'Debug' }).click();
+  await page.keyboard.press('b');
 }
 
 /** The receiving touch carries #7 a few centimetres after the pass. Wait until he stands
@@ -60,4 +60,12 @@ export async function settledCarrier(page) {
     .toBe(true);
   const [x, y] = last.split(',').map(Number);
   return { x, y };
+}
+
+/** Take the opening kickoff again, through the debug tools.
+ * @param {import('@playwright/test').Page} page */
+export async function restartAttack(page) {
+  await page.keyboard.press('b');
+  await page.getByRole('button', { name: 'New attack' }).click();
+  await page.keyboard.press('b');
 }

@@ -61,10 +61,9 @@ test('renders artwork, scales proportionally and toggles diagnostics', async ({ 
   });
   await expect(meter).toHaveAttribute('aria-valuenow', '20');
   await expect(meter).toHaveCSS('--level', '25%');
-  const button = page.getByRole('button', { name: 'Debug' });
-  await button.click();
+  await page.keyboard.press('b');
   await expect(page.locator('#debug')).toHaveText(/\d+ FPS · \d+\.\d{2} ms · Scene: Pitch/);
-  await button.click();
+  await page.keyboard.press('b');
   await expect(page.locator('#debug')).toBeHidden();
   expect(errors).toEqual([]);
 });
@@ -86,9 +85,9 @@ test('shows progress and recovers from a missing asset', async ({ page }) => {
   });
   await page.goto('/?scene=preview', { waitUntil: 'domcontentloaded' });
   await pending;
-  await expect(page.getByRole('status')).toContainText('Could not load');
+  await expect(page.getByRole('status')).toContainText('No se pudo cargar');
   await page.unroute(pattern);
-  await page.getByRole('button', { name: 'Retry' }).click();
+  await page.getByRole('button', { name: 'Reintentar' }).click();
   await expect(page.getByRole('status')).toContainText('Canvas ready');
 });
 
@@ -134,10 +133,10 @@ test('missing cloud leaves the stadium retryable', async ({ page }) => {
   const cloud = '**/generated_images/cloud.webp';
   await page.route(cloud, (route) => route.abort());
   await page.goto('/?scene=environment');
-  await expect(page.getByRole('status')).toContainText('Could not load stadium artwork');
+  await expect(page.getByRole('status')).toContainText('No se pudo cargar el estadio');
   await expect(page.getByRole('button', { name: 'Run' })).toBeHidden();
   await page.unroute(cloud);
-  await page.getByRole('button', { name: 'Retry' }).click();
+  await page.getByRole('button', { name: 'Reintentar' }).click();
   await expect(page.getByRole('button', { name: 'Run' })).toBeVisible();
 });
 
@@ -208,6 +207,6 @@ test('a loose ball is recovered at once by the nearest player', async ({ page })
     render();
     return [loose, label?.textContent];
   });
-  expect(labels).toEqual(['Recovered · BAY #17', 'Recovered · BAY #17']);
+  expect(labels).toEqual(['Recuperada · BAY #17', 'Recuperada · BAY #17']);
   await expect(page.locator('#new-attack')).toBeHidden();
 });

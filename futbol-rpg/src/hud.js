@@ -1,5 +1,6 @@
 import { elapsedSeconds } from './simulation.js';
 import { clock, energyLevel, pitch } from './match.js';
+import { aimNames, halfNames, outcomeNames } from './spanish.js';
 
 /** @param {string} id */
 export function element(id) {
@@ -19,16 +20,29 @@ export function setEnergy(energy, capacity) {
   element('capacity').textContent = String(capacity);
 }
 
+/** @param {{score:number}} home @param {{score:number}} away */
+export function showScore(home, away) {
+  for (const [id, { score }] of /** @type {const} */ ([
+    ['home-goals', home],
+    ['away-goals', away],
+  ])) {
+    const goals = element(id);
+    goals.textContent = String(score);
+    // The match scoreboard pads a single digit with a zero, as stadium boards do.
+    goals.classList.toggle('single', score < 10);
+  }
+}
+
 /** @param {typeof import('./match.js').preview} match */
 export function renderHud({ player, half, seconds, home, away }) {
   element('number').textContent = String(player.number);
   element('name').textContent = player.name;
   setEnergy(player.energy, player.capacity);
-  element('half').textContent = half;
+  element('half').textContent = halfNames[half] ?? half;
   element('clock').textContent = clock(seconds);
   element('home').textContent = home.name;
   element('away').textContent = away.name;
-  element('score').textContent = `${home.score} – ${away.score}`;
+  showScore(home, away);
 }
 
 /** @typedef {ReturnType<typeof import('./simulation.js').createMatch>} Match */
@@ -242,9 +256,7 @@ export function liveHud(match) {
   /** @type {string | null} */
   let period = null;
   let energy = player.energy;
-  const banner = element('result');
   const outcome = element('outcome');
-  const restart = element('new-attack');
   /** @type {Match['lastAction']} */
   let shown = null;
   let owner = match.ball.ownerId;
@@ -256,7 +268,7 @@ export function liveHud(match) {
       element('name').textContent = player.name;
       element('game').setAttribute(
         'aria-label',
-        player.name + ' #' + player.number + ' on the stadium pitch',
+        player.name + ' #' + player.number + ' en la cancha',
       );
     }
     const nearest = nearestRival(match);
@@ -276,9 +288,9 @@ export function liveHud(match) {
     if (shown !== action || owner !== match.ball.ownerId) {
       owner = match.ball.ownerId;
       shown = action;
-      element('score').textContent = `${match.home.score} – ${match.away.score}`;
-      banner.hidden = !action;
-      if (action) {
+      showScore(match.home, match.away);
+      if (!action) outcome.textContent = '';
+      else {
         const loose = action.outcome === 'Loose ball' || action.outcome === 'Punched';
         const recoveryId = loose ? owner : null;
         const actor = match.players[recoveryId ?? action.playerId];
@@ -288,22 +300,15 @@ export function liveHud(match) {
         const side = taker.team === 'home' ? match.home : match.away;
         outcome.textContent =
           match.corner === 'kick'
-            ? `Corner · ${side.name} #${taker.number}`
-            : `${action.penalty ? `Shot ${action.penalty.aim}, dive ${action.penalty.dive} · ` : ''}${moves ? moves + ' · ' : ''}${action.critical ? 'Critical · ' : ''}${recoveryId !== null ? 'Recovered' : action.foul ? (match.penalty ? 'Penalty' : 'Foul') : action.outcome} · ${team.name} #${actor.number}`;
-        restart.hidden =
-          action.outcome !== 'Goal' &&
-          action.outcome !== 'Pass complete' &&
-          match.ball.ownerId === match.controlledId;
+            ? `Córner · ${side.name} #${taker.number}`
+            : `${action.penalty ? `Tiro: ${aimNames[action.penalty.aim]}, arquero: ${aimNames[action.penalty.dive]} · ` : ''}${moves ? moves + ' · ' : ''}${action.critical ? 'Crítico · ' : ''}${recoveryId !== null ? 'Recuperada' : action.foul ? (match.penalty ? 'Penal' : 'Falta') : outcomeNames[action.outcome]} · ${team.name} #${actor.number}`;
       }
     }
     if (period !== match.half) {
       period = match.half;
-      half.textContent = period;
-      if (period === 'FT') {
-        banner.hidden = false;
-        restart.hidden = true;
-        outcome.textContent = `Full time · ${match.home.name} ${match.home.score} – ${match.away.score} ${match.away.name}`;
-      }
+      half.textContent = halfNames[period] ?? period;
+      if (period === 'FT')
+        outcome.textContent = `Final · ${match.home.name} ${match.home.score} – ${match.away.score} ${match.away.name}`;
     }
     const now = elapsedSeconds(match);
     if (now !== seconds) {

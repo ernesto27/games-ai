@@ -4,6 +4,7 @@ import { bindings } from './mapControls.js';
 import { affordable, canHeader, checkEncounter, commands, finishEncounter } from './encounters.js';
 import { element } from './hud.js';
 import { aims, takePenalty } from './penalties.js';
+import { aimNames, playNames, saveNames } from './spanish.js';
 
 // The player chooses only the standard plays. AI matches can still use the techniques.
 const plays = commands.filter((command) => !('title' in command));
@@ -32,7 +33,9 @@ export function commandMenu(scene, match, playAction, playShot) {
   const listeners = new AbortController();
   const { signal } = listeners;
 
-  element('new-attack').addEventListener('click', () => newAttack(match), { signal });
+  const restart = element('new-attack');
+  restart.hidden = false;
+  restart.addEventListener('click', () => newAttack(match), { signal });
 
   /** Without a target, a pass goes to the closest teammate.
    * @param {typeof commands[number] | null} command @param {number} [target] */
@@ -54,7 +57,7 @@ export function commandMenu(scene, match, playAction, playShot) {
     cost.className = 'cost';
     cost.textContent = `${command.cost} EN`;
     costs.push(cost);
-    button.append(cursor, command.name, cost);
+    button.append(cursor, playNames[command.name], cost);
     button.addEventListener(
       'click',
       () => {
@@ -76,7 +79,7 @@ export function commandMenu(scene, match, playAction, playShot) {
     const button = document.createElement('button');
     const cursor = document.createElement('span');
     cursor.className = 'cursor';
-    button.append(cursor, save);
+    button.append(cursor, saveNames[save]);
     button.addEventListener('click', () => answer(save), { signal });
     return button;
   });
@@ -90,7 +93,7 @@ export function commandMenu(scene, match, playAction, playShot) {
     const button = document.createElement('button');
     const cursor = document.createElement('span');
     cursor.className = 'cursor';
-    button.append(cursor, aim);
+    button.append(cursor, aimNames[aim]);
     button.addEventListener(
       'click',
       () => {
@@ -116,7 +119,8 @@ export function commandMenu(scene, match, playAction, playShot) {
       selected = id;
       changePlayer.hidden = id === undefined;
       trigger.hidden = id !== undefined;
-      if (id !== undefined) changePlayer.textContent = `#${match.players[id].number} · Switch (X)`;
+      if (id !== undefined)
+        element('switch-label').textContent = `Cambiar #${match.players[id].number}`;
     }
     trigger.disabled = !canCommand(match);
     if (!match.encounter || dialog.open) return;
@@ -156,17 +160,17 @@ export function commandMenu(scene, match, playAction, playShot) {
     const receiving = match.corner === 'control';
     element('challenge').textContent = penalty
       ? penalty === 'home'
-        ? 'Where do you shoot?'
-        : 'Where do you dive?'
+        ? 'Lado del tiro'
+        : 'Lado del arquero'
       : shooter
-        ? `${team(shooter).name} #${shooter.number} shoots!`
+        ? `¡Patea ${team(shooter).name} #${shooter.number}!`
         : receiving
-          ? 'Corner! Header or control?'
+          ? '¡Córner! ¿Cabezazo o control?'
           : match.freeKick
-            ? 'Free kick! Pass or shoot?'
+            ? '¡Tiro libre! ¿Pase o tiro?'
             : challenger
-              ? `${team(challenger).name} ${opponents.join(' + ')} ${opponents.length === 1 ? 'closes' : 'close'} in!`
-              : 'Choose your play';
+              ? `¡Se ${opponents.length === 1 ? 'acerca' : 'acercan'} ${team(challenger).name} ${opponents.join(' + ')}!`
+              : 'Tu jugada';
     buttons.forEach((button, i) => {
       // With no rival in range there is nobody to dribble past.
       button.hidden =
@@ -178,12 +182,12 @@ export function commandMenu(scene, match, playAction, playShot) {
         (plays[i].name === 'Header' && !canHeader(match));
       button.disabled = !affordable(player, plays[i]);
       // Short of energy, the pass is still on offer as a tired pass.
-      costs[i].textContent = plays[i].cost > player.energy ? 'TIRED' : `${plays[i].cost} EN`;
+      costs[i].textContent = plays[i].cost > player.energy ? 'CANSADO' : `${plays[i].cost} EN`;
     });
     controlButton.hidden = !receiving;
     for (const button of saveButtons) button.hidden = !shot;
     for (const button of aimButtons) button.hidden = !penalty;
-    element('command-tip').textContent = '↑↓ Select · Enter OK';
+    element('command-tip').textContent = '↑↓ Elegir · Enter: confirmar';
     // Its three choices sit in a row under the goal, so the keeper stays in view.
     document.body.classList.toggle('penalty', Boolean(penalty));
     dialog.showModal();
@@ -250,6 +254,7 @@ export function commandMenu(scene, match, playAction, playShot) {
   );
   scene.events.once('shutdown', () => {
     listeners.abort();
+    restart.hidden = true;
     dialog.close();
     choices.replaceChildren();
   });

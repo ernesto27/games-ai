@@ -1,4 +1,4 @@
-import { element } from './hud.js';
+import { element, showScore } from './hud.js';
 import { createPause } from './pause.js';
 import { clock } from './match.js';
 import { createRunner, elapsedSeconds } from './simulation.js';
@@ -41,7 +41,7 @@ export function watchMatch(match, ai, renderMap) {
     renderMap();
     element('half').textContent = match.half;
     element('clock').textContent = clock(elapsedSeconds(match));
-    element('score').textContent = `${match.home.score} – ${match.away.score}`;
+    showScore(match.home, match.away);
     const events = element('events');
     while (events.childElementCount < ai.log.length) {
       const entry = document.createElement('li');

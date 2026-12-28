@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { giveBall, skipKickoff, skipReferee, startMatch } from './kickoff.js';
+import { giveBall, skipKickoff, restartAttack, skipReferee, startMatch } from './kickoff.js';
 
 test('player and pitch stay still until movement and stop on focus loss', async ({ page }) => {
   await page.goto('/?scene=player');
@@ -12,7 +12,7 @@ test('player and pitch stay still until movement and stop on focus loss', async 
   const y = async () => Number(await marker.getAttribute('cy'));
   // Without input the carrier never moves, but the nearest rival closes in and challenges.
   const menu = page.getByRole('dialog');
-  await expect(menu).toHaveAccessibleName('BOC #10 closes in!', { timeout: 8000 });
+  await expect(menu).toHaveAccessibleName('¡Se acerca BOC #10!', { timeout: 8000 });
   expect(await x()).toBe(52.5);
   expect(await y()).toBe(34);
   await page.keyboard.press('Escape');
@@ -188,7 +188,7 @@ test('numbered teams shift together and possession stays distinct from control',
   await expect(menu).toBeVisible({ timeout: 8000 });
   await page.keyboard.press('Escape');
   await expect(menu).toBeHidden();
-  await page.getByRole('button', { name: 'Debug' }).click();
+  await page.keyboard.press('b');
   await expect(page.locator('#displacement')).toHaveAttribute('d', /^M/);
   const select = page.getByRole('combobox', { name: 'Give ball to' });
   for (const team of ['BOC #6', 'BAY #3']) {
@@ -202,7 +202,7 @@ test('numbered teams shift together and possession stays distinct from control',
     expect(lead).toBeCloseTo(2.5);
     await expect(page.locator('#controlled')).toHaveAttribute('fill', '#ffbb28');
   }
-  await page.getByRole('button', { name: 'Debug' }).click();
+  await page.keyboard.press('b');
   await expect(page.locator('#displacement')).not.toHaveAttribute('d', /^M/);
 });
 
@@ -213,10 +213,10 @@ test('contact freezes the entire preview until one command is confirmed', async 
   await page.keyboard.down('ArrowRight');
   const menu = page.getByRole('dialog');
   await expect(menu).toBeVisible();
-  await expect(menu).toHaveAccessibleName('BOC #10 closes in!');
+  await expect(menu).toHaveAccessibleName('¡Se acerca BOC #10!');
   await page.keyboard.down('ArrowRight');
   await page.keyboard.up('ArrowRight');
-  await expect(menu.getByRole('button', { name: /Dribble/ })).toBeFocused();
+  await expect(menu.getByRole('button', { name: /Gambeta/ })).toBeFocused();
   // Compare the match as drawn: scene pixels, every map marker, clock and energy.
   // (Screenshots of the SVG map can differ by one colour level between captures.)
   const capture = async () => ({
@@ -242,16 +242,16 @@ test('contact freezes the entire preview until one command is confirmed', async 
   const before = await energy();
   await page.keyboard.press('Enter');
   await expect(menu).toBeHidden();
-  await expect(page.locator('#playback')).toBeVisible();
+  await expect(page.locator('body.cinematic')).toBeVisible();
   await expect.poll(energy).toBe(before - 6);
   // The full dribble lasts 3.64 seconds at normal speed.
-  await expect(page.locator('#playback')).toBeHidden({ timeout: 10000 });
-  await expect(page.locator('#outcome')).toContainText('Beat tackle');
+  await expect(page.locator('body.cinematic')).toBeHidden({ timeout: 10000 });
+  await expect(page.locator('#outcome')).toContainText('Gambeta ganada');
   await expect.poll(energy).toBeGreaterThan(before - 6);
   await expect(menu).toBeHidden();
   await expect(page.locator('#controlled')).toHaveAttribute('cx', String(x));
   await page.keyboard.down('d');
-  await expect(menu).toHaveAccessibleName(/^BOC #\d+( \+ #\d+)* closes? in!$/);
+  await expect(menu).toHaveAccessibleName(/^¡Se acercan? BOC #\d+( \+ #\d+)*!$/);
   await page.keyboard.up('d');
   await page.keyboard.press('Escape');
   await expect(menu).toBeHidden();
@@ -264,10 +264,10 @@ test('manual commands can be cancelled by keyboard and touch without losing ener
   await page.goto('/?scene=player&kit=river');
   await startMatch(page);
   await expect(page.getByRole('status')).toContainText('Canvas ready');
-  const trigger = page.getByRole('button', { name: /Command/ });
+  const trigger = page.getByRole('button', { name: /Pasar o patear/ });
   const menu = page.getByRole('dialog');
   await page.keyboard.press('c');
-  await expect(menu).toHaveAccessibleName('Choose your play');
+  await expect(menu).toHaveAccessibleName('Tu jugada');
   await expect(menu).toContainText('RIV · Gallardo #10');
   const before = Number(await page.locator('#energy').textContent());
   await page.keyboard.press('a');
@@ -277,7 +277,7 @@ test('manual commands can be cancelled by keyboard and touch without losing ener
   await trigger.click();
   await menu.getByRole('button', { name: /Cancel/ }).click();
   expect(Number(await page.locator('#energy').textContent())).toBeGreaterThanOrEqual(before);
-  await page.getByRole('button', { name: 'Debug' }).click();
+  await page.keyboard.press('b');
   await page.locator('#recipient').selectOption('16');
   await expect(trigger).toBeHidden();
   await expect(page.locator('#switch-player')).toBeVisible();
@@ -297,14 +297,14 @@ test('a completed pass hands movement and commands to the receiver until a new a
   await page.keyboard.press('c');
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('Enter');
-  const map = page.getByRole('dialog', { name: 'Choose receiver' });
+  const map = page.getByRole('dialog', { name: 'Pasar a' });
   await expect(map).toBeVisible();
-  await expect(map.getByRole('button', { name: /Pass to #7/ })).toBeFocused();
+  await expect(map.getByRole('button', { name: /Pasar al #7/ })).toBeFocused();
   await page.keyboard.press('ArrowDown');
-  await expect(map.getByRole('button', { name: /Pass to #8/ })).toBeFocused();
+  await expect(map.getByRole('button', { name: /Pasar al #8/ })).toBeFocused();
   await expect(page.locator('.owner text')).toHaveText('10');
   await page.keyboard.press('Enter');
-  await expect(page.locator('#outcome')).toHaveText('Pass complete · RIV #8');
+  await expect(page.locator('#outcome')).toHaveText('Pase completo · RIV #8');
   await expect(page.locator('.owner text')).toHaveText('8');
   await expect(page.locator('.owner #controlled')).toHaveCount(1);
   await expect(page.locator('#number')).toHaveText('8');
@@ -321,13 +321,13 @@ test('a completed pass hands movement and commands to the receiver until a new a
   await expect(page.locator('#attack')).toContainText('Midfielder #8');
   await expect(page.getByRole('button', { name: /Comet Drive|Twin Arc/ })).toHaveCount(0);
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'New attack' }).click();
+  await restartAttack(page);
   await expect(page.locator('.owner text')).toHaveText('10');
   await expect(page.locator('#number')).toHaveText('10');
   await expect(page.locator('#name')).toHaveText('Gallardo');
   await expect(page.locator('.owner #controlled')).toHaveCount(1);
   await expect(page.locator('#command')).toBeEnabled();
-  await expect(page.locator('#result')).toBeHidden();
+  await expect(page.locator('#outcome')).toHaveText('');
 });
 
 test('repeated seeded shots update the scoreboard once and preserve it on reset', async ({
@@ -336,21 +336,21 @@ test('repeated seeded shots update the scoreboard once and preserve it on reset'
   await page.goto('/?scene=player');
   await startMatch(page);
   await expect(page.getByRole('status')).toContainText('Canvas ready');
-  for (const outcome of ['Saved', 'Saved', 'Saved', 'Loose ball', 'Goal']) {
+  for (const outcome of ['Atajada', 'Atajada', 'Atajada', 'Pelota suelta', 'Gol']) {
     await page.keyboard.press('c');
-    await page.getByRole('button', { name: /Shoot/ }).click();
-    await expect(page.locator('#playback')).toBeVisible();
-    if (outcome === 'Goal') await page.keyboard.press('f');
-    else await page.getByRole('button', { name: /Skip/ }).click();
-    await expect(page.locator('#playback')).toBeHidden();
+    await page.getByRole('button', { name: /Tiro/ }).click();
+    await expect(page.locator('body.cinematic')).toBeVisible();
+    if (outcome === 'Gol') await page.keyboard.press('f');
+    else await page.keyboard.press('Space');
+    await expect(page.locator('body.cinematic')).toBeHidden();
     await expect(page.locator('#outcome')).toContainText(outcome);
-    if (outcome === 'Goal') {
+    if (outcome === 'Gol') {
       await expect(page.locator('#name')).toHaveText('Riquelme');
       await expect(page.locator('.owner circle')).toHaveAttribute('cx', '52.5');
       await expect(page.locator('.owner circle')).toHaveAttribute('cy', '34');
       await expect(page.locator('#command')).toBeDisabled();
     }
-    await page.getByRole('button', { name: 'New attack' }).click();
+    await restartAttack(page);
   }
   await expect(page.locator('#score')).toHaveText('1 – 0');
 });
@@ -365,14 +365,12 @@ test('cinematic playback changes frames while the match stays frozen and skips e
   await expect(page.getByRole('status')).toContainText('Canvas ready');
   await page.keyboard.press('c');
   const clock = await page.locator('#clock').textContent();
-  await page.getByRole('button', { name: /Shoot/ }).click();
-  const controls = page.locator('#playback');
+  await page.getByRole('button', { name: /Tiro/ }).click();
+  const controls = page.locator('body.cinematic');
   await expect(controls).toBeVisible();
-  const speed = page.getByRole('button', { name: 'Playback speed' });
+  // F cycles the pace: double, then half.
   await page.keyboard.press('f');
-  await expect(speed).toHaveText('2×');
-  await speed.click();
-  await expect(speed).toHaveText('0.5×');
+  await page.keyboard.press('f');
   const frame = () => page.locator('#game canvas').screenshot();
   const start = await frame();
   await page.keyboard.down('a');
@@ -381,10 +379,9 @@ test('cinematic playback changes frames while the match stays frozen and skips e
   expect((await frame()).equals(start)).toBe(false);
   await expect(page.getByRole('dialog')).toBeHidden();
   await expect(page.locator('#clock')).toHaveText(String(clock));
-  await expect(page.locator('#result')).toBeHidden();
   await page.keyboard.press('Space');
   await expect(controls).toBeHidden();
-  await expect(page.locator('#outcome')).toContainText('Saved');
+  await expect(page.locator('#outcome')).toContainText('Atajada');
   // The rival keeper keeps the ball, so the CPU takes over and the header follows him.
   await expect(page.locator('#number')).toHaveText('1');
   await expect(page.locator('#name')).toHaveText('Córdoba');
@@ -406,32 +403,32 @@ test('aiming a special pass stays paused and Escape returns to the same command'
   const clock = await page.locator('#clock').innerText();
   await laser.click();
   await page.keyboard.press('w');
-  await expect(page.locator('#pass-confirm')).toHaveText('Pass to #6');
+  await expect(page.locator('#pass-confirm')).toHaveText('Pasar al #6');
   await page.keyboard.press('Escape');
   await expect(laser).toBeFocused();
-  await expect(page.locator('#playback')).toBeHidden();
+  await expect(page.locator('body.cinematic')).toBeHidden();
   await expect(page.locator('#energy')).toHaveText(String(energy));
   await page.keyboard.press('Enter');
-  await expect(page.locator('#pass-confirm')).toHaveText('Pass to #7');
+  await expect(page.locator('#pass-confirm')).toHaveText('Pasar al #7');
   await expect(page.locator('#pass-spots circle')).toHaveCount(9);
   await page.locator('#pass-spots circle[cy="52"]').click();
-  await expect(page.locator('#pass-confirm')).toHaveText('Pass to #8');
+  await expect(page.locator('#pass-confirm')).toHaveText('Pasar al #8');
   await expect(page.locator('#clock')).toHaveText(clock);
   await page.keyboard.press('Enter');
   await expect(page.locator('#energy')).toHaveText(String(energy - 12));
   await page.keyboard.press('Space');
-  await expect(page.locator('#outcome')).toHaveText('Laser Thread · Pass complete · RIV #8');
+  await expect(page.locator('#outcome')).toHaveText('Laser Thread · Pase completo · RIV #8');
   await expect(page.locator('#number')).toHaveText('8');
   await page.keyboard.press('c');
   await page.getByLabel('Pass to').selectOption('9');
-  await page.getByRole('button', { name: /Pass / }).click();
+  await page.getByRole('button', { name: /Pase / }).click();
   const x = await page.locator('#controlled').getAttribute('cx');
   await expect(page.locator('#pass-line')).toHaveAttribute('x1', String(x));
-  await expect(page.locator('#pass-confirm')).toHaveText('Pass to #10');
+  await expect(page.locator('#pass-confirm')).toHaveText('Pasar al #10');
   await page.keyboard.press('Enter');
   await expect(page.locator('#number')).toHaveText('8');
   await page.keyboard.press('Space');
-  await expect(page.locator('#outcome')).toHaveText('Pass complete · RIV #10');
+  await expect(page.locator('#outcome')).toHaveText('Pase completo · RIV #10');
   await expect(page.locator('#name')).toHaveText('Gallardo');
   await expect(page.locator('#energy')).toHaveText(String(energy - 12));
   await expect(page.locator('.owner #controlled')).toHaveCount(1);
@@ -444,9 +441,9 @@ test('holding a direction during a pass steers the receiver without a second key
   await startMatch(page);
   await expect(page.getByRole('status')).toContainText('Canvas ready');
   await page.keyboard.press('c');
-  await page.getByRole('button', { name: /Pass / }).click();
+  await page.getByRole('button', { name: /Pase / }).click();
   await page.keyboard.press('Enter');
-  await expect(page.locator('#playback')).toBeVisible();
+  await expect(page.locator('body.cinematic')).toBeVisible();
   await page.keyboard.down('ArrowUp');
   await page.keyboard.press('Space');
   await expect(page.locator('#number')).toHaveText('7');
@@ -462,12 +459,12 @@ test('when Boca has the ball, the scene and header follow the CPU carrier', asyn
   await page.goto('/?scene=player&kit=river');
   await startMatch(page);
   await expect(page.getByRole('status')).toContainText('Canvas ready');
-  await page.getByRole('button', { name: 'Debug' }).click();
+  await page.keyboard.press('b');
   await page.getByRole('combobox', { name: 'Give ball to' }).selectOption({ label: 'BOC #10' });
   await page.locator('#recipient').blur();
   await expect(page.locator('#number')).toHaveText('10');
   await expect(page.locator('#name')).toHaveText('Riquelme');
-  await expect(page.getByRole('img', { name: 'Riquelme #10 on the stadium pitch' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Riquelme #10 en la cancha' })).toBeVisible();
   await expect(page.locator('#command')).toBeDisabled();
   // He runs at the RIV goal on his own, so the scrolling scene changes without input.
   const frame = () => page.locator('#game canvas').screenshot();
@@ -485,7 +482,7 @@ test('X and the switch button move defensive control while the rival keeps the b
   await expect(page.getByRole('status')).toContainText('Canvas ready');
   const button = page.locator('#switch-player');
   await expect(button).toBeHidden();
-  await page.getByRole('button', { name: 'Debug' }).click();
+  await page.keyboard.press('b');
   await page.locator('#recipient').selectOption('20');
   await page.locator('#recipient').blur();
   await expect(button).toContainText('#10');
@@ -514,12 +511,12 @@ test('a direction held through a dribble keeps the carrier running afterwards', 
   // Run at Riquelme and keep the key down through the whole challenge.
   await page.keyboard.down('ArrowRight');
   const menu = page.getByRole('dialog');
-  await expect(menu).toHaveAccessibleName('BOC #10 closes in!', { timeout: 10000 });
+  await expect(menu).toHaveAccessibleName('¡Se acerca BOC #10!', { timeout: 10000 });
   await page.keyboard.press('Enter');
-  await expect(page.locator('#playback')).toBeVisible();
+  await expect(page.locator('body.cinematic')).toBeVisible();
   await page.keyboard.press('Space');
-  await expect(page.locator('#playback')).toBeHidden();
-  await expect(page.locator('#outcome')).toContainText('Beat tackle');
+  await expect(page.locator('body.cinematic')).toBeHidden();
+  await expect(page.locator('#outcome')).toContainText('Gambeta ganada');
   const after = await x();
   await expect.poll(x).toBeGreaterThan(after + 1);
   await page.keyboard.up('ArrowRight');
@@ -529,9 +526,9 @@ test('the pause button freezes the match until it is pressed again', async ({ pa
   await page.goto('/?scene=player&kit=river');
   await expect(page.getByRole('status')).toContainText('Canvas ready');
   await skipReferee(page);
-  await expect(page.locator('#playback')).toBeVisible();
+  await expect(page.locator('body.cinematic')).toBeVisible();
   await page.keyboard.press('Space');
-  await expect(page.locator('#playback')).toBeHidden();
+  await expect(page.locator('body.cinematic')).toBeHidden();
   await page.getByRole('button', { name: 'Pause · P' }).click();
   // No overlay appears: the button turns into Resume and the game freezes in place.
   const resume = page.getByRole('button', { name: 'Resume · P' });
@@ -567,12 +564,12 @@ test('directions pressed during a cinematic move the carrier diagonally afterwar
   const runAfter = async (released) => {
     // Any scene but a completed pass, which already tracked the keys.
     await page.locator('#debug-header').dispatchEvent('click');
-    await expect(page.locator('#playback')).toBeVisible();
+    await expect(page.locator('body.cinematic')).toBeVisible();
     await page.keyboard.down('ArrowRight');
     await page.keyboard.down('ArrowUp');
     for (const key of released) await page.keyboard.up(key);
     await page.keyboard.press('Space');
-    await expect(page.locator('#playback')).toBeHidden();
+    await expect(page.locator('body.cinematic')).toBeHidden();
     const from = await spot();
     await expect.poll(async () => (await spot()).x).toBeGreaterThan(from.x + 0.5);
     const to = await spot();
@@ -587,17 +584,17 @@ test('directions pressed during a cinematic move the carrier diagonally afterwar
 
 test('the start menu holds the match until Start is pressed', async ({ page }) => {
   await page.goto('/?scene=player&kit=river');
-  const menu = page.getByRole('dialog', { name: 'Football RPG' });
+  const menu = page.getByRole('dialog', { name: 'Futbol RPG' });
   await expect(menu).toBeVisible();
   await expect(page.locator('#loading')).toBeHidden();
-  const start = page.getByRole('button', { name: 'Start', exact: true });
+  const start = page.getByRole('button', { name: 'Empezar', exact: true });
   await expect(start).toBeFocused();
   const clock = await page.locator('#clock').textContent();
   for (const key of ['c', 'x', 'p', 'Escape']) await page.keyboard.press(key);
   await page.waitForTimeout(1000);
   await expect(menu).toBeVisible();
   await expect(page.locator('#encounter')).toBeHidden();
-  await expect(page.locator('#playback')).toBeHidden();
+  await expect(page.locator('body.cinematic')).toBeHidden();
   await expect(page.locator('#clock')).toHaveText(clock ?? '');
   await expect(page.locator('body')).not.toHaveClass(/paused/);
   await page.keyboard.press('Enter');
@@ -617,7 +614,7 @@ test('the music starts with the match and stops while it is paused', async ({ pa
   });
   const state = () => page.evaluate(() => Reflect.get(globalThis, 'music')?.context.state);
   await page.goto('/?scene=player&kit=river');
-  await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Empezar', exact: true })).toBeVisible();
   await expect.poll(state).toBe('suspended');
   await startMatch(page);
   await expect.poll(state).toBe('running');
@@ -633,4 +630,60 @@ test('the music starts with the match and stops while it is paused', async ({ pa
   expect(loop.loopStart).toBeGreaterThan(0);
   expect(loop.loopEnd).toBeGreaterThan(loop.loopStart);
   expect(loop.loopEnd).toBeLessThan(loop.duration);
+});
+
+test('the scoreboard gives each team its own row and pads single digits', async ({ page }) => {
+  await page.goto('/?scene=player&kit=river');
+  await startMatch(page);
+  const score = page.locator('#score');
+  await expect(score).toHaveText('0 – 0');
+  await page.evaluate(async () => {
+    const path = '/src/hud.js';
+    const { showScore } = await import(path);
+    showScore({ score: 2 }, { score: 11 });
+  });
+  await expect(score).toHaveText('2 – 11');
+  await expect(page.locator('#home-goals')).toHaveClass('single');
+  await expect(page.locator('#away-goals')).not.toHaveClass('single');
+  const top = async (/** @type {string} */ id) =>
+    Math.round((await page.locator(id).boundingBox())?.y ?? NaN);
+  expect(await top('#home-goals')).toBe(await top('#home'));
+  expect(await top('#away-goals')).toBe(await top('#away'));
+  expect(await top('#away')).toBeGreaterThan(await top('#home'));
+});
+
+test('B shows the debug tools and no button covers the match', async ({ page }) => {
+  await page.goto('/?scene=player&kit=river');
+  const debug = page.locator('#debug');
+  await expect(page.getByRole('button', { name: 'Empezar', exact: true })).toBeFocused();
+  await page.keyboard.press('b');
+  await expect(debug).toBeHidden();
+  await skipReferee(page);
+  await expect(page.getByRole('button', { name: /Debug|Saltar|×|ataque/ })).toHaveCount(0);
+  await page.keyboard.press('Enter');
+  await expect(page.locator('body.cinematic')).toHaveCount(0);
+  await page.keyboard.press('b');
+  await expect(debug).toBeVisible();
+  await page.keyboard.press('b');
+  await expect(debug).toBeHidden();
+});
+
+test('the screen shows C with the ball and X while the rivals have it', async ({ page }) => {
+  await page.goto('/?scene=player&kit=river');
+  const play = page.getByRole('button', { name: 'C Pasar o patear' });
+  const change = page.getByRole('button', { name: /X Cambiar #\d+/ });
+  await skipReferee(page);
+  await expect(play).toBeHidden();
+  await page.keyboard.press('Space');
+  await expect(play).toBeVisible();
+  await expect(change).toBeHidden();
+  await play.click();
+  await expect(page.locator('#encounter')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await giveBall(page, 'BOC #10');
+  await expect(change).toBeVisible();
+  await expect(play).toBeHidden();
+  const before = await change.innerText();
+  await change.click();
+  await expect(change).not.toHaveText(before);
 });

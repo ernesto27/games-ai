@@ -2,6 +2,7 @@ import { distance, passDelivery, passTargets } from './actions.js';
 import { element, menuLabel } from './hud.js';
 import { roster } from './roster.js';
 import { bindings, nextReceiver } from './mapControls.js';
+import { playNames, roleNames } from './spanish.js';
 
 /** @typedef {import('./encounters.js').Command} Command */
 /** Keep tentative aim out of the match until the player confirms.
@@ -32,10 +33,10 @@ export function passMap(match, dialog, signal, confirm) {
     const menu = roster[match.home.name]?.[target.number]?.menu;
     menuLabel(
       'pass-info',
-      `#${target.number} · ${menu ? target.name : target.role} · ${metres} m`,
+      `#${target.number} · ${menu ? target.name : roleNames[target.role]} · ${metres} m`,
       menu?.avatar,
     );
-    send.textContent = `${passDelivery(carrier)} to #${target.number}`;
+    send.textContent = `${passDelivery(carrier) === 'Kick' ? 'Sacar' : 'Pasar'} al #${target.number}`;
     send.focus({ preventScroll: true });
   }
 
@@ -103,15 +104,15 @@ export function passMap(match, dialog, signal, confirm) {
       options.hidden = true;
       picker.hidden = false;
       const corner = match.corner === 'kick';
-      element('pass-heading').textContent = corner ? 'Corner · Choose receiver' : 'Choose receiver';
+      element('pass-heading').textContent = corner ? 'Córner · Pasar a' : 'Pasar a';
       element('pass-back').hidden = corner;
       dialog.setAttribute('aria-labelledby', 'pass-heading');
       dialog.setAttribute('aria-describedby', 'pass-tip');
-      const name = 'title' in choice ? choice.title : choice.name;
+      const name = 'title' in choice ? choice.title : playNames[choice.name];
       element('pass-cost').textContent =
         name +
         ' · ' +
-        (carrier.energy < choice.cost ? 'tired, less accurate' : choice.cost + ' energy');
+        (carrier.energy < choice.cost ? 'cansado, menos preciso' : choice.cost + ' de energía');
       line.setAttribute('x1', String(carrier.x));
       line.setAttribute('y1', String(carrier.y));
       spots.replaceChildren(

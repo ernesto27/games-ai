@@ -16,13 +16,13 @@ test('only regular Shoot is offered alongside the pass and dribble techniques', 
   expect(await menu.evaluate((el) => el.scrollHeight <= el.clientHeight)).toBe(true);
   const energy = Number(await page.locator('#energy').textContent());
   const time = await page.locator('#clock').innerText();
-  await menu.getByRole('button', { name: /Shoot/ }).click();
-  await expect(page.locator('#playback')).toBeVisible();
+  await menu.getByRole('button', { name: /Tiro/ }).click();
+  await expect(page.locator('body.cinematic')).toBeVisible();
   await expect(page.locator('#energy')).toHaveText(String(energy - 12));
   await page.keyboard.press('f');
   await expect(page.locator('#clock')).toHaveText(time);
   await page.keyboard.press('Space');
-  await expect(page.locator('#outcome')).toHaveText('Saved · BOC #1');
+  await expect(page.locator('#outcome')).toHaveText('Atajada · BOC #1');
 });
 
 test('AI specials appear in the match log and survive a restart', async ({ page }) => {

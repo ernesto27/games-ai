@@ -20,8 +20,7 @@ main {
 /* Four offset shadows draw a square white border with notched pixel corners. */
 #stage,
 .board,
-.pitch,
-#result:not([hidden]) {
+.pitch {
   box-shadow:
     0 calc(-1 * var(--px)) #fcfcfc,
     0 var(--px) #fcfcfc,
@@ -145,6 +144,7 @@ section {
   font: 12px monospace;
 }
 #ball-tools:not([hidden]),
+#new-attack:not([hidden]),
 #debug-intercept:not([hidden]),
 #debug-celebrate:not([hidden]),
 #debug-header:not([hidden]),
@@ -239,7 +239,12 @@ button[aria-pressed='true'] {
 }
 .penalty #choices {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, auto);
+  justify-content: space-between;
+}
+/* The three words need the room; the chosen one still turns gold. */
+.penalty .cursor {
+  display: none;
 }
 .penalty .message,
 .penalty #choices {
@@ -417,48 +422,45 @@ button:disabled {
   opacity: 0.5;
 }
 
-#result:not([hidden]) {
+/* Each play's result is read out by screen readers, without covering the match. */
+#outcome {
   position: absolute;
-  top: 10%;
-  right: 1.5%;
-  display: grid;
-  gap: 8px;
-  padding: 10px 12px;
-  color: #f8b800;
-  background: #000;
-  font-size: clamp(9px, calc(1.5 * var(--cq)), 16px);
-  line-height: 1.4;
-  max-width: 40%;
-}
-/* Leave the runner's head and leading arm visible beside the result. */
-@container (max-width: 600px) {
-  #result:not([hidden]) {
-    box-sizing: border-box;
-    max-width: 31%;
-    padding: 6px;
-    overflow-wrap: anywhere;
-  }
-}
-#new-attack {
-  font-size: 0.7em;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
-#playback:not([hidden]) {
-  position: absolute;
-  bottom: 39.5%;
-  left: 1%;
-  display: flex;
-  gap: 8px;
-  font-size: clamp(9px, calc(1.2 * var(--cq)), 14px);
-}
-#playback button {
-  min-width: 44px;
-  min-height: 32px;
-  color: #f8b800;
-}
-#playback:not([hidden]) ~ #result,
-#playback:not([hidden]) ~ #debug {
+/* Nothing covers a scene while it plays. */
+.cinematic #debug,
+.player-scene.cinematic #actions,
+.player-scene.penalty #actions {
   display: none;
+}
+/* The key that works right now: C with the ball, X while the rivals have it. */
+#actions {
+  display: none;
+}
+.player-scene #actions {
+  position: absolute;
+  right: 2%;
+  bottom: 3%;
+  display: flex;
+  font-size: max(7px, calc(1.2 * var(--cq)));
+}
+#actions button {
+  padding: calc(0.8 * var(--cq)) calc(1.1 * var(--cq));
+  background: #0b2a66d9;
+  border-radius: calc(0.8 * var(--cq));
+}
+#actions kbd {
+  display: inline-block;
+  margin-right: 0.5em;
+  padding: 0.4em 0.45em;
+  color: #000;
+  background: #f8b800;
+  font: inherit;
 }
 
 #ai-link,
@@ -783,8 +785,8 @@ button:disabled {
 
 /* Player scene: the game fills the stage and the HUD floats over it, as in the anime
    games. Our player's tag and the nearest rival's sit at the top, the clock and score at
-   bottom left and a light green tactical map at bottom centre. There is no tool bar or
-   footer; C, X and P still work from the keyboard. */
+   bottom left, a light green tactical map at bottom centre and the C or X button at bottom
+   right. There is no tool bar or footer; P and B work from the keyboard. */
 body:not(.spectator) main {
   width: min(96vw, 1280px, calc((100dvh - 24px) * 1280 / 592));
 }
@@ -849,68 +851,119 @@ body:not(.spectator) section {
   background: none;
   pointer-events: none;
 }
-/* Light green and semi-opaque, so the markers read over the scene behind. */
+/* See-through grass inside thick white lines, so the player's legs show behind the map. */
 body:not(.spectator) .pitch {
   position: absolute;
   left: 50%;
-  bottom: 3%;
-  width: 34%;
+  bottom: 1%;
+  width: 36%;
   transform: translateX(-50%);
-  background: #5cc24bb8;
+  background: none;
+  box-shadow: none;
+  overflow: visible;
 }
 body:not(.spectator) #pitch-lines {
   stroke: #fff;
+  stroke-width: 0.9;
 }
+body:not(.spectator) #pitch-lines rect {
+  fill: #35a81fb3;
+}
+/* The scoreboard: a glass panel with the clock, the half and one row per team. */
 body:not(.spectator) .board {
   position: absolute;
   left: 2%;
   bottom: 3%;
-  /* As wide as the clock or the team names need, so neither spills past the border. */
+  display: grid;
+  gap: calc(0.5 * var(--cq));
   width: max-content;
   height: auto;
   grid-template-rows: auto auto;
-  background: #000a;
+  padding: calc(0.7 * var(--cq));
+  color: #f6f59a;
+  background: linear-gradient(#6fa3cfb3, #1d4a78cc);
+  border: max(1px, calc(0.2 * var(--cq))) solid #fff;
+  border-radius: calc(1 * var(--cq));
+  box-shadow: none;
 }
 body:not(.spectator) .time {
-  font-size: max(10px, calc(3 * var(--cq)));
-  padding: calc(0.9 * var(--cq)) calc(1.2 * var(--cq));
-  gap: calc(1.4 * var(--cq));
-  color: #b8ffb0;
-  background: #0000bcb3;
-  text-shadow: 0 0 calc(0.6 * var(--cq)) #6dff5e;
+  flex-direction: column-reverse;
+  gap: calc(0.6 * var(--cq));
+  padding: calc(0.8 * var(--cq));
+  font-size: max(10px, calc(2.5 * var(--cq)));
+  background: #0d2c4c80;
+  border: 0;
+  border-radius: calc(0.5 * var(--cq));
 }
 body:not(.spectator) #half {
-  font-size: max(6px, calc(1.2 * var(--cq)));
-  text-shadow: none;
+  padding: 0;
+  font-size: max(6px, calc(1.25 * var(--cq)));
+  color: inherit;
+  background: none;
 }
 body:not(.spectator) .teams {
-  font-size: max(6px, calc(1.2 * var(--cq)));
-  gap: calc(1 * var(--cq));
-  padding: calc(0.8 * var(--cq)) calc(0.6 * var(--cq));
+  --row: linear-gradient(#0d2c4c80 0 0) no-repeat;
+  --row-size: 100% calc(50% - 0.25 * var(--cq));
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: calc(0.5 * var(--cq)) calc(1.4 * var(--cq));
+  padding: 0 calc(0.8 * var(--cq));
+  font-size: max(8px, calc(1.8 * var(--cq)));
+  background:
+    var(--row) top / var(--row-size),
+    var(--row) bottom / var(--row-size);
+}
+/* The score's two numbers join the grid, each beside its team. */
+body:not(.spectator) #score {
+  display: contents;
+}
+body:not(.spectator) .teams svg,
+body:not(.spectator) .dash {
+  display: none;
+}
+body:not(.spectator) .teams div,
+body:not(.spectator) #home-goals,
+body:not(.spectator) #away-goals {
+  display: block;
+  margin: calc(0.7 * var(--cq)) 0;
+  font-size: max(8px, calc(1.8 * var(--cq)));
+  color: #f6f59a;
+  text-shadow: none;
+}
+body:not(.spectator) .teams div:first-child,
+body:not(.spectator) #home-goals {
+  grid-row: 1;
+}
+body:not(.spectator) .teams div:last-child,
+body:not(.spectator) #away-goals {
+  grid-row: 2;
 }
 body:not(.spectator) .teams div {
-  grid-auto-flow: column;
-  align-items: center;
-  gap: calc(0.8 * var(--cq));
+  grid-column: 1;
 }
-body:not(.spectator) .teams svg {
-  width: calc(2.4 * var(--cq));
+body:not(.spectator) #home-goals,
+body:not(.spectator) #away-goals {
+  grid-column: 2;
 }
-body:not(.spectator) #score {
-  font-size: max(8px, calc(2.4 * var(--cq)));
+body:not(.spectator) .single::before {
+  content: '0';
 }
-body:not(.spectator) #result:not([hidden]) {
-  top: 14%;
-  right: 2%;
-  max-width: 30%;
+/* Each letter of the pixel font is 8 dots across, so a mask of 1/8 em dots lights it up like
+   a stadium board. */
+body:not(.spectator) #clock,
+body:not(.spectator) #home,
+body:not(.spectator) #away,
+body:not(.spectator) #home-goals,
+body:not(.spectator) #away-goals {
+  line-height: 1;
+  mask: radial-gradient(circle, #000 60%, #0006 72%) 0 0 / 0.125em 0.125em;
+}
+body:not(.spectator) #home,
+body:not(.spectator) #away {
+  display: block;
 }
 body:not(.spectator) #debug {
   top: 14%;
-}
-body:not(.spectator) #playback:not([hidden]) {
-  left: auto;
-  right: 2%;
-  bottom: 3%;
 }
 /* The map would cover the ball as it reaches or passes an interceptor. */
 body.penalty .pitch,
@@ -930,27 +983,6 @@ body:not(.spectator) footer {
 /* A failed load still shows its message and Retry. */
 body:not(.spectator) footer:has(#retry:not([hidden])) {
   display: flex;
-}
-/* Otherwise only the Debug toggle stays, small, on the right edge above the playback
-   controls, so the debug tools stay in reach during play. */
-body:not(.spectator) footer:not(:has(#retry:not([hidden]))) {
-  display: block;
-  position: fixed;
-  right: 8px;
-  bottom: 14%;
-  z-index: 3;
-  margin: 0;
-  padding: 0;
-  background: none;
-  border: 0;
-}
-body:not(.spectator) footer:not(:has(#retry:not([hidden]))) > :not(#toggle) {
-  display: none;
-}
-body:not(.spectator) #toggle {
-  padding: 2px 8px;
-  font-size: 11px;
-  opacity: 0.75;
 }
 @media (orientation: landscape) {
   body.player-scene main {
@@ -990,18 +1022,16 @@ body:not(.spectator) #toggle {
   body:not(.spectator) .time {
     font-size: 8px;
   }
-  body:not(.spectator) .teams,
+  body:not(.spectator) .teams div,
+  body:not(.spectator) #home-goals,
+  body:not(.spectator) #away-goals {
+    font-size: 6px;
+  }
   body:not(.spectator) #half {
     font-size: 5px;
   }
-  body:not(.spectator) #score {
-    font-size: 6px;
-  }
-  body:not(.spectator) #result:not([hidden]) {
-    top: 18%;
-    gap: 3px;
-    padding: 3px 4px;
-    font-size: 6px;
+  .player-scene #actions {
+    font-size: 5px;
   }
 }
 

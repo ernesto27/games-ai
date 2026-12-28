@@ -498,8 +498,8 @@ const JUGADORES = {
   },
 };
 
-// Gallardo comparte el formato y los tiempos de las secuencias de Francescoli.
-const archivosGallardo = {
+// Estas hojas comparten el formato y los tiempos de las secuencias de Francescoli.
+const archivosRiver = {
   esquina: 'esquina',
   cabezazo: 'cabezazo',
   festejo: 'festejo',
@@ -517,12 +517,20 @@ const archivosGallardo = {
   recepcion: 'recepcion',
   penal: 'penal',
 };
+function animacionesRiver(carpeta) {
+  return Object.fromEntries(Object.entries(archivosRiver).map(([tipo, archivo]) => [
+    tipo,
+    { ...JUGADORES.francescoli.animaciones[tipo], archivo: `assets/${carpeta}/${archivo}.webp` },
+  ]));
+}
+
 JUGADORES.gallardo = {
   nombre: 'Gallardo (10)',
-  animaciones: Object.fromEntries(Object.entries(archivosGallardo).map(([tipo, archivo]) => [
-    tipo,
-    { ...JUGADORES.francescoli.animaciones[tipo], archivo: `assets/gallardo/${archivo}.webp` },
-  ])),
+  animaciones: animacionesRiver('gallardo'),
+};
+JUGADORES.astrada = {
+  nombre: 'Astrada (5)',
+  animaciones: animacionesRiver('astrada'),
 };
 
 // Vite enumera los archivos sin descargarlos. La precarga y los selectores

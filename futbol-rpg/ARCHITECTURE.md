@@ -12,7 +12,7 @@ Open `/?scene=environment` for the [Phase 2](PLAN.md#phase-2--stadium-and-enviro
 stadium or `/?scene=player` for the [Phase 3](PLAN.md#phase-3--player-artwork-and-animation)
 player. Run and Stop apply only to the environment preview. Both player previews
 start at rest and run toward the camera when the controlled marker moves. Arrow keys and WASD move the highlighted
-marker on the map. During rival possession, X or the Switch button selects another
+marker on the map. During rival possession, X or its on-screen button selects another
 home outfielder. The ball follows its owner. The match clock and energy meter update live.
 Without input the carrier stands still while teammates push up. In practice,
 the nearest eligible rival closes down a stationary carrier from any distance.
@@ -51,7 +51,7 @@ The scoreboard reveals goals when playback ends.
 | [src/corners.js](src/corners.js)                                      | Practice corners: where both teams stand and who can cut out the cross                                                                        |
 | [src/freeKicks.js](src/freeKicks.js)                                  | Practice fouls: which plays can be one, and setting up the free kick                                                                          |
 | [src/director.js](src/director.js)                                    | Converts a resolved play to timed clips and advances the playback clock                                                                       |
-| [src/cinema.js](src/cinema.js)                                        | Phaser overlay texture, speed and skip controls, and shutdown cleanup                                                                         |
+| [src/cinema.js](src/cinema.js)                                        | Phaser overlay texture, speed (F) and skip (Space, Enter, Escape) keys, and shutdown cleanup                                                                         |
 | [src/cinematicArt.js](src/cinematicArt.js)                            | Draws each camera view, player poses, ball flight and effects                                                                                 |
 | [src/passArt.js](src/passArt.js)                                      | Draws the strike, flight and first touch for completed ordinary passes                                                                        |
 | [src/passMap.js](src/passMap.js)                                      | Temporary pass target, map highlight, confirmation and return to the command menu                                                             |
@@ -79,6 +79,7 @@ The scoreboard reveals goals when playback ends.
 | [src/loadingScreen.js](src/loadingScreen.js)                          | Block bar and percentage that cover the page until the match can start                                                                        |
 | [src/startMenu.js](src/startMenu.js)                                  | Title, instructions and Start button that hold the match, and its keys, until pressed                                                         |
 | [src/music.js](src/music.js)                                          | Looping background track: starts with the match, stops on pause and while the tab is hidden                                                   |
+| [src/spanish.js](src/spanish.js)                                      | Spanish names of plays, outcomes, roles and halves shown in the River–Boca match; the rules keep the English words                            |
 | [src/metrics.js](src/metrics.js)                                      | Pure formatting of loading progress and frame diagnostics                                                                                     |
 
 On startup, `main.js` creates a match from the preview and selected kit.
@@ -240,7 +241,7 @@ When a River outfielder cuts out a rival's pass, the receive clip plays test-ani
 diagonal streaks, then the low-angle stretch in front of the Monumental, its boot
 deflecting the aerial ball. The Monumental sits 190 px further left than in
 test-animations, so it also fills the game's wider frame.
-The Debug panel's "Play River interception" button plays it on demand: `main.js` builds a
+B opens the Debug panel. Its "Play River interception" button plays it on demand: `main.js` builds a
 Boca #10 pass intercepted by the controlled River outfielder and `cinema.js` plays it with
 `rehearse`, which leaves the match untouched. "Play River goal celebration" does the same
 with a made-up goal by that player and keeps only its `celebrate` scene.
@@ -374,11 +375,11 @@ The remaining players follow AI positioning. The goalkeeper stays automatic.
 
 ```text
 BOC #10 takes possession → nearest RIV outfielder turns gold
-  → X or Switch selects RIV #7 → arrows move #7 while the camera follows BOC #10
+  → X or its button selects RIV #7 → arrows move #7 while the camera follows BOC #10
   → home recovery clears the selection and restores attack controls
 ```
 
-In [commandMenu.js](src/commandMenu.js), X and the Switch button both call
+In [commandMenu.js](src/commandMenu.js), X and its button both call
 `switchDefender` in [simulation.js](src/simulation.js). Rotating the list lets the
 user reach every outfielder while players move. [hud.js](src/hud.js) draws the
 gold selection independently of the white ring around the ball carrier.
@@ -727,7 +728,7 @@ The simulation stores the start tick so a replay uses the same braking curve.
 The touch costs no extra energy. Steering replaces it immediately, and opening
 a command, losing the ball or starting a new attack cancels the remaining touch.
 
-New attack restores the opening formation and gives the original
+New attack, in the Debug panel, restores the opening formation and gives the original
 player control and possession, preserving score, seed, clock and energy.
 See the [action tests](tests/actions.test.js) for handoffs and interceptions.
 

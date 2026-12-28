@@ -54,20 +54,23 @@ if (match.ai) match.ai.techniques = new URLSearchParams(location.search).get('sp
 const openingPlayer = match.players[match.controlledId];
 if (mode === 'player') {
   document.body.classList.add('player-scene');
-  element('game').setAttribute('aria-label', openingPlayer.name + ' on the stadium pitch');
+  element('game').setAttribute('aria-label', openingPlayer.name + ' en la cancha');
 }
 renderHud({ ...initial, player: openingPlayer });
 const renderMap = drawFormation(match);
 
 const status = element('status');
 const debug = element('debug');
-const toggle = element('toggle');
 const retry = element('retry');
 
-toggle.onclick = () => {
+// B shows and hides the debug tools. There is no button, so nothing covers the match.
+window.addEventListener('keydown', (event) => {
+  if (event.code !== 'KeyB' || event.repeat) return;
+  if (event.altKey || event.ctrlKey || event.metaKey) return;
+  if (match.ai || document.querySelector('dialog[open]')) return;
+  event.preventDefault();
   debug.hidden = !debug.hidden;
-  toggle.setAttribute('aria-pressed', String(!debug.hidden));
-};
+});
 retry.onclick = () => location.reload();
 const loading = loadingScreen();
 
@@ -92,7 +95,7 @@ class Pitch extends Phaser.Scene {
       loading.stadium(progress);
     });
     this.load.once('loaderror', () =>
-      fail(environment ? 'Could not load stadium artwork.' : 'Could not load Rivera artwork.'),
+      fail(environment ? 'No se pudo cargar el estadio.' : 'No se pudo cargar a Rivera.'),
     );
     this.load.image('background', environment ? sky : artwork);
     if (environment) this.load.image('cloud', cloud);
@@ -350,7 +353,7 @@ async function start() {
         loading.players,
       );
     } catch (error) {
-      fail(error instanceof Error ? error.message : 'Could not load player artwork.');
+      fail(error instanceof Error ? error.message : 'No se pudieron cargar los jugadores.');
       return;
     }
   }
@@ -366,6 +369,6 @@ async function start() {
     });
   } catch (error) {
     console.error(error);
-    fail('Phaser could not start.');
+    fail('No se pudo iniciar el juego.');
   }
 }

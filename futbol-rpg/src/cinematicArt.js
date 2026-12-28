@@ -584,9 +584,9 @@ function drawAction(ctx, kits, frame, backdrop) {
       ctx.font = 'italic 800 187px "Barlow Condensed", sans-serif';
       ctx.lineWidth = 15;
       ctx.strokeStyle = ink;
-      ctx.strokeText('GOAL!', 130, 350);
+      ctx.strokeText('¡GOL!', 130, 350);
       ctx.fillStyle = gold;
-      ctx.fillText('GOAL!', 130, 350);
+      ctx.fillText('¡GOL!', 130, 350);
       // Confetti falls at the same speed as before, however long the clip lasts.
       const s = t * pace;
       for (let i = 0; i < 85; i++) {

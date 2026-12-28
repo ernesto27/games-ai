@@ -37,9 +37,6 @@ export function createCinema(scene, kits) {
     : undefined;
   if (referee && !(referee instanceof HTMLImageElement)) throw new Error('Missing referee artwork');
   const backdrop = { sky, cloud, stands, referee };
-  const controls = element('playback');
-  const speed = element('speed');
-  const skip = element('skip');
   const tools = element('player-tools');
   const listeners = new AbortController();
   const { signal } = listeners;
@@ -47,19 +44,12 @@ export function createCinema(scene, kits) {
   let movie = null;
   /** The movie whose shot already started, so the shot plays once. */
   let shotMovie = movie;
-  function changeSpeed() {
-    if (!movie) return;
-    movie.changeSpeed();
-    speed.textContent = `${movie.rate}×`;
-  }
   /** @param {ReturnType<typeof playback>} next */
   function start(next) {
     movie = next;
-    controls.hidden = false;
+    document.body.classList.add('cinematic');
     tools.inert = true;
-    speed.textContent = '1×';
     screen.setVisible(true);
-    skip.focus({ preventScroll: true });
   }
   function hideShooter() {
     shooter.anims.stop();
@@ -75,7 +65,7 @@ export function createCinema(scene, kits) {
       shotMovie = movie;
       shooter.play(strips.src.src);
     }
-    // Fit test-animations' pace to the clip and follow the playback speed button.
+    // Fit test-animations' pace to the clip and follow the playback speed key.
     const shotMs =
       (strips.frames * 1000) / strips.fps + strips.holdMs.reduce((sum, ms) => sum + ms, 0);
     shooter.anims.timeScale = (movie.rate * shotMs) / clipMs;
@@ -89,13 +79,10 @@ export function createCinema(scene, kits) {
   function finish(held = false) {
     hideShooter();
     movie = null;
-    controls.hidden = true;
     tools.inert = false;
     screen.setVisible(held);
-    document.body.classList.remove('referee', 'interception');
+    document.body.classList.remove('cinematic', 'referee', 'interception');
   }
-  speed.addEventListener('click', changeSpeed, { signal });
-  skip.addEventListener('click', () => movie?.skip(), { signal });
   window.addEventListener(
     'keydown',
     (event) => {
@@ -104,11 +91,10 @@ export function createCinema(scene, kits) {
       // down, diagonals included. The simulation stays frozen until then.
       if (bindings.has(event.code)) return;
       event.stopPropagation();
-      if (event.code === 'Enter' && !event.repeat) return;
       event.preventDefault();
       if (event.repeat) return;
-      if (event.code === 'Escape' || event.code === 'Space') movie.skip();
-      if (event.code === 'KeyF') changeSpeed();
+      if (['Escape', 'Space', 'Enter'].includes(event.code)) movie.skip();
+      if (event.code === 'KeyF') movie.changeSpeed();
     },
     { signal, capture: true },
   );

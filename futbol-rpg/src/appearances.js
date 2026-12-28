@@ -125,7 +125,7 @@ export async function loadAppearances(designs, onProgress) {
     const img = new Image();
     const loaded = new Promise((resolve, reject) => {
       img.onload = resolve;
-      img.onerror = () => reject(new Error('Could not load ' + src));
+      img.onerror = () => reject(new Error('No se pudo cargar ' + src));
     });
     // Artwork paths start at the site's root; the dot keeps them inside the published folder.
     img.src = '.' + src;

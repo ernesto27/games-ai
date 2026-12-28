@@ -66,7 +66,7 @@ test('stadium draws shared outfield strips', async ({ page }) => {
   };
   await open();
   await page.keyboard.press('c');
-  await page.getByRole('button', { name: /Pass / }).click();
+  await page.getByRole('button', { name: /Pase / }).click();
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   for (const file of ['face.svg', 'kick.svg', 'contact.svg', 'rest.svg'])
@@ -77,7 +77,7 @@ test('stadium draws shared outfield strips', async ({ page }) => {
   await page.keyboard.down('ArrowRight');
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.keyboard.up('ArrowRight');
-  await page.getByRole('button', { name: /Dribble/ }).click();
+  await page.getByRole('button', { name: /Gambeta/ }).click();
   await expect(page.locator('html')).toHaveAttribute('data-drawn', /slide.svg/);
 });
 
@@ -109,7 +109,7 @@ test('River #9 has a static portrait for targeting', async ({ page }) => {
   await expect(page.getByRole('status')).toContainText('Canvas ready');
   await page.keyboard.press('c');
   await page.locator('#pass-target').selectOption('8');
-  await page.getByRole('button', { name: /Pass / }).click();
+  await page.getByRole('button', { name: /Pase / }).click();
   const avatar = page.locator('#pass-info img');
   await expect(avatar).toHaveAttribute('src', /avatar\.png$/);
   await expect(avatar).toHaveJSProperty('naturalWidth', 1254);
@@ -127,13 +127,13 @@ test('Gallardo uses his own avatar and first touch', async ({ page }) => {
   await observeDraws(page, '/gallardo/');
   await page.goto('/?scene=player&kit=river');
   await skipReferee(page);
-  await expect(page.locator('#playback')).toBeVisible();
+  await expect(page.locator('body.cinematic')).toBeVisible();
   await page.keyboard.press('Space');
-  await expect(page.locator('#playback')).toBeHidden();
+  await expect(page.locator('body.cinematic')).toBeHidden();
   await passTo(page, 10);
   await expect(page.locator('#pass-info img')).toHaveAttribute('src', /gallardo\/avatar\.png$/);
   await page.keyboard.press('Enter');
-  await expect(page.locator('#playback')).toBeHidden({ timeout: 10000 });
+  await expect(page.locator('body.cinematic')).toBeHidden({ timeout: 10000 });
   // A completed pass meets the ball on the front running sheet, not the side-on receive strip.
   const drawn = await page.locator('html').getAttribute('data-drawn');
   expect(drawn).toMatch(/run-front-v3\.webp/);
@@ -148,8 +148,8 @@ test('Francescoli receives and shoots with the shared River sprites', async ({ p
   await skipKickoff(page, 'RIV');
   await passTo(page, 9);
   await page.keyboard.press('Enter');
-  await expect(page.locator('#playback')).toBeVisible();
-  await expect(page.locator('#playback')).toBeHidden({ timeout: 10000 });
+  await expect(page.locator('body.cinematic')).toBeVisible();
+  await expect(page.locator('body.cinematic')).toBeHidden({ timeout: 10000 });
   await expect(page.locator('#name')).toHaveText('Francescoli');
   for (const view of ['front', 'side'])
     await expect(page.locator('html')).toHaveAttribute(
@@ -157,7 +157,7 @@ test('Francescoli receives and shoots with the shared River sprites', async ({ p
       new RegExp(`run-${view}-v3\\.webp`),
     );
   await page.keyboard.press('c');
-  await page.getByRole('button', { name: /Shoot/ }).click();
+  await page.getByRole('button', { name: /Tiro/ }).click();
   await expect(page.locator('html')).toHaveAttribute('data-drawn', /shoot-v2\.webp/);
 });
 
@@ -225,9 +225,9 @@ test('Salas artwork follows River #7 across the sheet and both menus', async ({ 
   await page.goto('/?scene=player&kit=river');
   await skipKickoff(page, 'RIV');
   // Astrada receives the kickoff. Give the ball to Gallardo, who passes to Salas.
-  await page.getByRole('button', { name: 'Debug' }).click();
+  await page.keyboard.press('b');
   await page.locator('#recipient').selectOption('9');
-  await page.getByRole('button', { name: 'Debug' }).click();
+  await page.keyboard.press('b');
   await passTo(page, 7);
   await expect(page.locator('#pass-info')).toContainText('Salas');
   await expect(page.locator('#pass-info img')).toHaveAttribute(
@@ -292,7 +292,7 @@ test('Riquelme uses the shared Boca sprites in the motion sheet and stadium', as
 
   await page.goto('/?scene=player&kit=river');
   await skipKickoff(page, 'RIV');
-  await page.getByRole('button', { name: 'Debug' }).click();
+  await page.keyboard.press('b');
   await page.getByRole('combobox', { name: 'Give ball to' }).selectOption({ label: 'BOC #10' });
   await expect(page.locator('#name')).toHaveText('Riquelme');
   await expect(page.locator('html')).toHaveAttribute('data-drawn', /run-front\.webp/);
@@ -309,22 +309,22 @@ test('River #1 cannot receive a pass and kicks the ball out after collection', a
   await page.keyboard.press('c');
   await expect(page.locator('#pass-target option[value="0"]')).toHaveCount(0);
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'Debug' }).click();
+  await page.keyboard.press('b');
   await page.locator('#recipient').selectOption('0');
   await expect(page.locator('#name')).toHaveText('Burgos');
   await expect(page.locator('#pass-spots circle')).toHaveCount(10);
   const send = page.locator('#pass-confirm');
-  await expect(send).toHaveText(/Kick to #/);
+  await expect(send).toHaveText(/Sacar al #/);
   await page.keyboard.press('q');
-  await expect(send).toHaveText(/Kick to #/);
+  await expect(send).toHaveText(/Sacar al #/);
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: /Pass / }).click();
-  await expect(send).toHaveText(/Kick to #/);
+  await page.getByRole('button', { name: /Pase / }).click();
+  await expect(send).toHaveText(/Sacar al #/);
   const number = (await send.innerText()).split('#')[1];
   await send.click();
-  await expect(page.locator('#playback')).toBeVisible();
+  await expect(page.locator('body.cinematic')).toBeVisible();
   await expect(page.locator('#number')).toHaveText(number);
-  await expect(page.locator('#outcome')).toContainText('Pass complete');
+  await expect(page.locator('#outcome')).toContainText('Pase completo');
 });
 
 test('River #11 shows Berti on his sheet and pass selector', async ({ page }) => {
@@ -338,11 +338,11 @@ test('River #11 shows Berti on his sheet and pass selector', async ({ page }) =>
   await page.goto('/?scene=player&kit=river');
   await expect(page.getByRole('status')).toContainText('Canvas ready');
   await skipReferee(page);
-  await expect(page.locator('#playback')).toBeVisible();
+  await expect(page.locator('body.cinematic')).toBeVisible();
   await page.keyboard.press('Space');
-  await expect(page.locator('#playback')).toBeHidden();
+  await expect(page.locator('body.cinematic')).toBeHidden();
   await page.keyboard.press('c');
-  await page.locator('#choices button').filter({ hasText: 'Pass' }).click();
+  await page.locator('#choices button').filter({ hasText: 'Pase' }).click();
   await page.locator('#pass-spots circle[cy="60"]').click();
   await expect(page.locator('#pass-info')).toContainText('#11 · Berti');
   await expect(page.locator('#pass-info img')).toHaveAttribute(
@@ -361,8 +361,8 @@ test('the opening pass is brought down and cuts to live play', async ({ page }) 
   await observeDraws(page, '/francescoli/');
   await page.goto('/?scene=player&kit=river');
   await skipReferee(page);
-  await expect(page.locator('#playback')).toBeVisible();
-  await expect(page.locator('#playback')).toBeHidden({ timeout: 10000 });
+  await expect(page.locator('body.cinematic')).toBeVisible();
+  await expect(page.locator('body.cinematic')).toBeHidden({ timeout: 10000 });
   await expect(page.locator('#number')).toHaveText('5');
   const drawn = await page.locator('html').getAttribute('data-drawn');
   expect(drawn).toMatch(/trap-stadium\.webp/);
@@ -375,9 +375,9 @@ test('Salas uses the shared River pass strip', async ({ page }) => {
   await skipKickoff(page, 'RIV');
   await passTo(page, 9);
   await page.keyboard.press('Enter');
-  await expect(page.locator('#playback')).toBeVisible();
+  await expect(page.locator('body.cinematic')).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-drawn', /pass-v2\.webp/);
-  await expect(page.locator('#playback')).toBeHidden();
+  await expect(page.locator('body.cinematic')).toBeHidden();
   await expect(page.locator('#name')).toHaveText('Francescoli');
 });
 
@@ -396,11 +396,11 @@ test("the debug tools play River's drawn interception without changing the match
   await page.goto('/?scene=player&kit=river');
   await skipKickoff(page, 'RIV');
   const outcome = await page.locator('#outcome').textContent();
-  await page.getByRole('button', { name: 'Debug' }).click();
+  await page.keyboard.press('b');
   await page.getByRole('button', { name: 'Play River interception' }).click();
-  await expect(page.locator('#playback')).toBeVisible();
+  await expect(page.locator('body.cinematic')).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-drawn', /intercept-stadium\.webp/);
-  await expect(page.locator('#playback')).toBeHidden();
+  await expect(page.locator('body.cinematic')).toBeHidden();
   await expect(page.locator('#outcome')).toHaveText(outcome ?? '');
   await expect(page.locator('#number')).toHaveText('5');
 });
@@ -411,39 +411,39 @@ test("the debug tools play River's goal celebration without changing the score",
   await observeDraws(page, '/francescoli/');
   await page.goto('/?scene=player&kit=river');
   await skipKickoff(page, 'RIV');
-  await page.getByRole('button', { name: 'Debug' }).click();
+  await page.keyboard.press('b');
   await page.getByRole('button', { name: 'Play River goal celebration' }).click();
-  await expect(page.locator('#playback')).toBeVisible();
+  await expect(page.locator('body.cinematic')).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-drawn', /celebrate-stadium\.webp/);
-  await expect(page.locator('#playback')).toBeHidden({ timeout: 10000 });
+  await expect(page.locator('body.cinematic')).toBeHidden({ timeout: 10000 });
   await expect(page.locator('#number')).toHaveText('5');
-  await expect(page.locator('#outcome')).toHaveText('Pass complete · RIV #5');
+  await expect(page.locator('#outcome')).toHaveText('Pase completo · RIV #5');
 });
 
 test("the debug tools play River's header without changing the match", async ({ page }) => {
   await observeDraws(page, '/francescoli/');
   await page.goto('/?scene=player&kit=river');
   await skipKickoff(page, 'RIV');
-  await page.getByRole('button', { name: 'Debug' }).click();
+  await page.keyboard.press('b');
   await page.getByRole('button', { name: 'Play River header' }).click();
-  await expect(page.locator('#playback')).toBeVisible();
+  await expect(page.locator('body.cinematic')).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-drawn', /header-stadium\.webp/);
-  await expect(page.locator('#playback')).toBeHidden({ timeout: 10000 });
+  await expect(page.locator('body.cinematic')).toBeHidden({ timeout: 10000 });
   await expect(page.locator('#number')).toHaveText('5');
-  await expect(page.locator('#outcome')).toHaveText('Pass complete · RIV #5');
+  await expect(page.locator('#outcome')).toHaveText('Pase completo · RIV #5');
 });
 
 test('the debug tools force a River corner that must be taken', async ({ page }) => {
   await page.goto('/?scene=player&kit=river');
   await skipKickoff(page, 'RIV');
-  await page.getByRole('button', { name: 'Debug' }).click();
+  await page.keyboard.press('b');
   await page.getByRole('button', { name: 'Force River corner' }).click();
-  await expect(page.locator('#pass-heading')).toHaveText('Corner · Choose receiver');
+  await expect(page.locator('#pass-heading')).toHaveText('Córner · Pasar a');
   await expect(page.locator('#pass-back')).toBeHidden();
   await page.keyboard.press('Escape');
   await expect(page.locator('#pass-picker')).toBeVisible();
   await page.keyboard.press('Enter');
-  await expect(page.locator('#playback')).toBeVisible();
+  await expect(page.locator('body.cinematic')).toBeVisible();
 });
 
 test('the menu opens over the area scene, and Escape returns to live play', async ({ page }) => {
@@ -463,14 +463,14 @@ test('the menu opens over the area scene, and Escape returns to live play', asyn
     await expect(page.locator('#pass-picker')).toBeVisible();
     await page.keyboard.press('e');
     await page.keyboard.press('Enter');
-    await expect(page.locator('#playback')).toBeVisible();
+    await expect(page.locator('body.cinematic')).toBeVisible();
     // Skipping from the kick must still leave the area scene behind the menu.
     await page.keyboard.press('Space');
-    await expect(page.locator('#playback')).toBeHidden();
+    await expect(page.locator('body.cinematic')).toBeHidden();
     const outcome = (await page.locator('#outcome').textContent()) ?? '';
-    if (outcome.startsWith('Pass complete')) break;
+    if (outcome.startsWith('Pase completo')) break;
   }
-  await expect(menu).toHaveAccessibleName('Corner! Header or control?');
+  await expect(menu).toHaveAccessibleName('¡Córner! ¿Cabezazo o control?');
   const held = await turf();
   const [red, green, blue] = held.split(',').map(Number);
   expect(green).toBeGreaterThan(red);
@@ -488,12 +488,12 @@ test('Salas uses his own stadium shot', async ({ page }) => {
   await skipKickoff(page, 'RIV');
   await giveBall(page, 'RIV #7');
   await page.keyboard.press('c');
-  await page.getByRole('button', { name: /Shoot/ }).click();
-  await expect(page.locator('#playback')).toBeVisible();
+  await page.getByRole('button', { name: /Tiro/ }).click();
+  await expect(page.locator('body.cinematic')).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-drawn', /shot-stadium\.webp/);
   // A goal and its celebration take almost 11 s.
-  await expect(page.locator('#playback')).toBeHidden({ timeout: 15000 });
-  await expect(page.locator('#outcome')).toContainText(/Blocked|Saved|Punched|Wide|Goal/);
+  await expect(page.locator('body.cinematic')).toBeHidden({ timeout: 15000 });
+  await expect(page.locator('#outcome')).toContainText(/Tiro bloqueado|Atajada|Despeje|Afuera|Gol/);
 });
 
 test('Salas keeps his full sprites after beating a tackle', async ({ page }) => {
@@ -503,12 +503,12 @@ test('Salas keeps his full sprites after beating a tackle', async ({ page }) => 
   await giveBall(page, 'RIV #7');
   await page.keyboard.down('ArrowRight');
   const menu = page.getByRole('dialog');
-  await expect(menu).toHaveAccessibleName('BOC #10 closes in!', { timeout: 10000 });
+  await expect(menu).toHaveAccessibleName('¡Se acerca BOC #10!', { timeout: 10000 });
   await page.keyboard.up('ArrowRight');
-  await menu.getByRole('button', { name: /Dribble/ }).click();
-  await expect(page.locator('#playback')).toBeVisible();
-  await expect(page.locator('#playback')).toBeHidden({ timeout: 10000 });
-  await expect(page.locator('#outcome')).toContainText('Beat tackle');
+  await menu.getByRole('button', { name: /Gambeta/ }).click();
+  await expect(page.locator('body.cinematic')).toBeVisible();
+  await expect(page.locator('body.cinematic')).toBeHidden({ timeout: 10000 });
+  await expect(page.locator('#outcome')).toContainText('Gambeta ganada');
   await expect(page.locator('#name')).toHaveText('Salas');
   await expect(page.locator('html')).toHaveAttribute('data-drawn', /run-front-v3\.webp/);
   await expect(page.locator('html')).not.toHaveAttribute('data-drawn', /turn\.png/);
@@ -575,7 +575,7 @@ function observeDraws(page, folder) {
 /** @param {import('@playwright/test').Page} page @param {number} number */
 async function passTo(page, number) {
   await page.keyboard.press('c');
-  await page.locator('#choices button').filter({ hasText: 'Pass' }).click();
+  await page.locator('#choices button').filter({ hasText: 'Pase' }).click();
   const target = page.locator('#pass-info');
   const count = await page.locator('#pass-spots circle').count();
   for (let i = 0; i < count && !(await target.innerText()).includes('#' + number + ' ·'); i++)
@@ -600,7 +600,7 @@ test('the loading screen counts up to the match, or gives way to Retry', async (
   await expect.poll(percent, { timeout: 20000 }).toBeGreaterThan(early);
   await expect(screen).toBeHidden({ timeout: 20000 });
   await startMatch(page);
-  await expect(page.locator('#playback')).toBeVisible();
+  await expect(page.locator('body.cinematic')).toBeVisible();
 
   broken = true;
   await page.reload();
@@ -612,16 +612,16 @@ test('a foul brings the referee, then a free kick that must be taken', async ({ 
   await page.goto('/?scene=player&kit=river');
   await skipKickoff(page, 'RIV');
   await page.locator('#debug-foul').dispatchEvent('click');
-  await expect(page.locator('#playback')).toBeVisible();
+  await expect(page.locator('body.cinematic')).toBeVisible();
   await expect(page.locator('body.referee')).toHaveCount(1, { timeout: 10000 });
   await page.keyboard.press('Space');
   const menu = page.getByRole('dialog');
-  await expect(menu).toHaveAccessibleName('Free kick! Pass or shoot?');
-  await expect(page.locator('#outcome')).toContainText('Foul');
+  await expect(menu).toHaveAccessibleName('¡Tiro libre! ¿Pase o tiro?');
+  await expect(page.locator('#outcome')).toContainText('Falta');
   await expect(page.locator('body.referee')).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(menu).toBeVisible();
-  await menu.getByRole('button', { name: /Shoot/ }).click();
+  await menu.getByRole('button', { name: /Tiro/ }).click();
   await expect(menu).toBeHidden();
-  await expect(page.locator('#playback')).toBeVisible();
+  await expect(page.locator('body.cinematic')).toBeVisible();
 });

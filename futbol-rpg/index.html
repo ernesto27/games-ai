@@ -1,49 +1,49 @@
 <!doctype html>
-<html lang="en">
+<html lang="es">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Cinematic Football RPG</title>
+    <title>Futbol RPG</title>
     <script type="module" src="/src/main.js"></script>
   </head>
   <body>
     <div id="start-menu" role="dialog" aria-labelledby="start-title" hidden>
-      <h1 id="start-title">Football RPG</h1>
+      <h1 id="start-title">Futbol RPG</h1>
       <dl>
-        <dt>Arrows / WASD</dt>
-        <dd>Move your player</dd>
+        <dt>Flechas / WASD</dt>
+        <dd>Mover al jugador</dd>
         <dt>C</dt>
-        <dd>Pass or shoot</dd>
+        <dd>Pasar o patear</dd>
         <dt>X</dt>
-        <dd>Switch defender</dd>
+        <dd>Cambiar defensor</dd>
         <dt>P</dt>
-        <dd>Pause</dd>
+        <dd>Pausa</dd>
       </dl>
-      <button id="start">Start</button>
+      <button id="start">Empezar</button>
     </div>
     <div id="loading">
       <div
         id="loading-bar"
         role="progressbar"
-        aria-label="Loading"
+        aria-label="Cargando"
         aria-valuemin="0"
         aria-valuemax="100"
       ></div>
-      <div><span>LOADING</span><span id="loading-percent">0%</span></div>
+      <div><span>CARGANDO</span><span id="loading-percent">0%</span></div>
     </div>
     <main>
       <div id="stage">
         <header>
           <span id="number"></span><span id="name"></span>
-          <span class="label">Energy</span>
-          <span id="meter" role="meter" aria-label="Energy" aria-valuemin="0"></span>
+          <span class="label">Energía</span>
+          <span id="meter" role="meter" aria-label="Energía" aria-valuemin="0"></span>
           <span id="energy"></span><span class="max">/<span id="capacity"></span></span>
         </header>
         <div id="rival-tag" hidden>
           <span id="rival-number"></span><span id="rival-name-tag"></span>
         </div>
-        <div id="game" role="img" aria-label="Rivera dribbling on a sunny football pitch"></div>
-        <section aria-label="Match overview">
+        <div id="game" role="img" aria-label="Rivera gambetea en una cancha soleada"></div>
+        <section aria-label="Resumen del partido">
           <div class="board">
             <div class="time"><span id="half"></span><span id="clock"></span></div>
             <div class="teams">
@@ -57,7 +57,10 @@
                   /></svg
                 ><span id="home"></span>
               </div>
-              <span id="score"></span>
+              <span id="score"
+                ><span id="home-goals"></span><span class="dash"> – </span
+                ><span id="away-goals"></span
+              ></span>
               <div>
                 <svg viewBox="0 0 46 50" aria-hidden="true">
                   <path fill="#f7c21b" d="M2 3H44V25Q44 40 23 49Q2 40 2 25Z" />
@@ -71,7 +74,7 @@
             class="pitch"
             viewBox="-4 -4 113 76"
             role="img"
-            aria-label="Tactical pitch with both teams"
+            aria-label="Mapa táctico con los dos equipos"
           >
             <defs>
               <pattern id="grass" width="21" height="68" patternUnits="userSpaceOnUse">
@@ -106,27 +109,22 @@
             </table>
           </div>
         </section>
-        <div id="playback" hidden>
-          <button
-            id="speed"
-            aria-label="Playback speed"
-            aria-keyshortcuts="F"
-            title="Playback speed (F)"
-          >
-            1×
+        <div id="actions">
+          <button id="command" aria-haspopup="dialog" aria-keyshortcuts="C">
+            <kbd>C</kbd> Pasar o patear
           </button>
-          <button id="skip" aria-keyshortcuts="Escape Space">Skip ››</button>
+          <button id="switch-player" aria-keyshortcuts="X" hidden>
+            <kbd>X</kbd> <span id="switch-label"></span>
+          </button>
         </div>
-        <div id="result" hidden>
-          <span id="outcome" aria-live="polite"></span>
-          <button id="new-attack">New attack</button>
-        </div>
+        <span id="outcome" aria-live="polite"></span>
         <div id="debug" hidden>
           <div id="timing"></div>
           <label id="ball-tools" hidden
             >Give ball to
             <select id="recipient"></select
           ></label>
+          <button id="new-attack" hidden>New attack</button>
           <button id="debug-intercept" hidden>Play River interception</button>
           <button id="debug-celebrate" hidden>Play River goal celebration</button>
           <button id="debug-header" hidden>Play River header</button>
@@ -140,8 +138,6 @@
       </div>
       <div id="player-tools" hidden>
         <span>Move · WASD / Arrows</span>
-        <button id="switch-player" aria-keyshortcuts="X" hidden>Switch · X</button>
-        <button id="command" aria-haspopup="dialog" aria-keyshortcuts="C">Command · C</button>
         <button data-pause aria-keyshortcuts="P" aria-pressed="false">Pause · P</button>
         <a id="swap" href="./?scene=player&amp;kit=river">River ’97</a
         ><a id="sheet-link" href="./sheet.html">Character sheet</a>
@@ -188,8 +184,7 @@
       <footer>
         <a id="ai-link" href="./?scene=ai">AI match</a>
         <span id="status" role="status">Loading Phaser…</span
-        ><button id="retry" hidden>Retry</button><button id="run" hidden>Run</button
-        ><button id="toggle" aria-controls="debug" aria-pressed="false">Debug</button>
+        ><button id="retry" hidden>Reintentar</button><button id="run" hidden>Run</button>
       </footer>
     </main>
     <dialog id="encounter" aria-labelledby="challenge" aria-describedby="command-tip">
@@ -201,7 +196,7 @@
               id="available"
               class="blocks"
               role="meter"
-              aria-label="Energy"
+              aria-label="Energía"
               aria-valuemin="0"
             ></div>
           </figure>
@@ -215,18 +210,18 @@
           <h2 id="challenge"></h2>
           <span class="caret" aria-hidden="true"></span>
         </div>
-        <div id="choices" role="group" aria-label="Plays"></div>
+        <div id="choices" role="group" aria-label="Jugadas"></div>
         <div id="command-tip"></div>
       </div>
       <div id="pass-picker" hidden>
         <div class="pass-heading">
-          <h2 id="pass-heading">Choose receiver</h2>
+          <h2 id="pass-heading">Pasar a</h2>
           <span id="pass-cost"></span>
         </div>
         <svg
           id="pass-map"
           viewBox="-6 -6 117 80"
-          aria-label="Pass direction and teammates"
+          aria-label="Dirección del pase y compañeros"
           role="img"
         >
           <use href="#pitch-lines" />
@@ -238,11 +233,11 @@
           <g id="pass-spots" fill="transparent"></g>
         </svg>
         <div class="pass-actions">
-          <button id="pass-back">Back · Esc</button>
+          <button id="pass-back">Volver · Esc</button>
           <span id="pass-info" aria-live="polite"></span>
           <button id="pass-confirm"></button>
         </div>
-        <div id="pass-tip">Arrows / WASD to aim · Q / E to cycle · Enter to pass</div>
+        <div id="pass-tip">Flechas / WASD: apuntar · Q / E: cambiar · Enter: pasar</div>
       </div>
     </dialog>
   </body>
