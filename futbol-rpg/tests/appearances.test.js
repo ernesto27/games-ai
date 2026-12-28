@@ -79,9 +79,11 @@ test('equal numbers on opposing teams have independent portraits and uniforms', 
   );
 });
 
-test('every River outfielder but Salas and the keeper shares the slide, beat, side run, interception, header and celebration', () => {
+test('every River outfielder but Salas, Gallardo and the keeper shares the slide, beat, side run, interception, header and celebration', () => {
   const match = createMatch(initial);
-  for (const player of match.players.filter((p) => p.team === 'home' && p.number !== 7)) {
+  for (const player of match.players.filter(
+    (p) => p.team === 'home' && p.number !== 7 && p.number !== 10,
+  )) {
     const { receiveAnimation, slideAnimation, beatAnimation, sideRun } = appearance(
       kit,
       match,
@@ -122,6 +124,7 @@ test('every River outfielder but Salas and the keeper shares the slide, beat, si
 
 test.each([
   { name: 'Salas', team: 'home', number: 7, folder: '/players/river/salas' },
+  { name: 'Gallardo', team: 'home', number: 10, folder: '/players/river/gallardo' },
   { name: 'Palermo', team: 'away', number: 9, folder: '/players/boca/palermo' },
 ])(
   '$name plays every stadium scene with his own drawings, and nobody else has them',
@@ -224,7 +227,7 @@ test('River and Boca share field sprites and Francescoli keeps his own shot', ()
   const riquelme = appearance(kit, river, river.players[20]);
   expect(gallardo.runner?.front).toBe('/players/river/francescoli/run-front-v2.webp');
   expect(gallardo.runAnimation).toBeUndefined();
-  expect(gallardo.stadiumShot?.src).toBe('/players/river/francescoli/shot-stadium.webp');
+  expect(gallardo.stadiumShot?.src).toBe('/players/river/gallardo/shot-stadium.webp');
   expect(gallardo.animations.shoot?.src).toBe('/players/river/gallardo/shoot-v2.webp');
   expect(francescoli.animations.shoot?.src).toBe('/players/river/francescoli/shoot-v2.webp');
   expect(riquelme.runner?.front).toBe('/players/boca/riquelme/run-front.webp');
@@ -247,9 +250,15 @@ test('River and Boca share field sprites and Francescoli keeps his own shot', ()
       expect(design.runAnimation).toEqual(
         design.team === 'RIV' ? teamSprites?.runAnimation : undefined,
       );
-      // Salas and Palermo shoot with their own drawings.
-      const own = design.team === 'RIV' ? 7 : 9;
-      if (player.number !== own) expect(design.stadiumShot).toEqual(teamSprites?.stadiumShot);
+      // Salas, Gallardo and Palermo shoot with their own drawings.
+      const own = design.team === 'RIV' ? [7, 10] : [9];
+      const sharedShot = { RIV: francescoli, BOC: riquelme };
+      if (!own.includes(player.number))
+        expect(design.stadiumShot).toEqual(
+          teamSprites && (design.team === 'RIV' || design.team === 'BOC')
+            ? sharedShot[design.team].stadiumShot
+            : undefined,
+        );
       const expectedAnimations = teamSprites?.animations ?? {};
       expect(design.animations).toEqual(
         design.team === 'RIV' && player.number === 9
@@ -274,7 +283,7 @@ test('the passer keeps the kick and the receiver gets the last clip and control'
   expect(match.controlledId).toBe(7);
 });
 
-test('each team shares its drawings of a received pass, Salas and Palermo included', () => {
+test('each team shares its drawings of a received pass, but Gallardo has his own', () => {
   const match = createMatch(initial);
   for (const player of match.players) {
     const { areaPassAnimation, trapAnimation } = appearance(kit, match, player);
@@ -284,7 +293,8 @@ test('each team shares its drawings of a received pass, Salas and Palermo includ
       continue;
     }
     const home = player.team === 'home';
-    const folder = home ? 'river/francescoli' : 'boca/riquelme';
+    const river = player.number === 10 ? 'river/gallardo' : 'river/francescoli';
+    const folder = home ? river : 'boca/riquelme';
     expect(areaPassAnimation?.src).toBe(`/players/${folder}/area-pass-stadium.webp`);
     expect(Boolean(areaPassAnimation?.facesLeft)).toBe(!home);
     expect(trapAnimation?.src).toBe(`/players/${folder}/trap-stadium.webp`);

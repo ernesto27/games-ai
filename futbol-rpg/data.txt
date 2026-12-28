@@ -11,6 +11,7 @@
 [] - si se patea en el area deberia haber mas chances de gol
 [] - cuando no se tiene la pelota, seleccionaar automaticamente jugador mas cerncano a rival con pelota
 [] - opcion idioma español ingles
+[] - antes del corner, que aparezca el arbirtro
 [] - cuando gano un duelo,  el jugador que perdio no puede nunca volve a tener un duelo, despues de 2 segundos deberia poder hacerlo
 [] - arquedo animacion atajar pelota o gol
 [] - opciones arquero , no fuciono teclado up down solo mouse
@@ -40,6 +41,12 @@
 [x] - cuanod el jugador no tiene energia para accion, se queda estancado, deberia al menos pode dar un pase
 [x] - la pelota nunca puede estar sin alguin teniendola ,  si el arqueda da rebota que la tome el que este mas cera
 [x] los jugadores se chocan en el mapa y no pueden moverse, evitar esto
+
+
+
+https://downloads.khinsider.com/game-soundtracks/album/captain-tsubasa-ii-super-striker-nes
+
+
 
 arquero
 

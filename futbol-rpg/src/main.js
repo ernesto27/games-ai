@@ -11,6 +11,7 @@ import { startPreview } from './preview.js';
 import artwork from '../generated_images/exec-ef5c2037-0e1e-45f9-b7cd-e644d2433b8d.png';
 import { loadingScreen } from './loadingScreen.js';
 import { startMenu } from './startMenu.js';
+import { createMusic } from './music.js';
 import { debugMessage, loadingMessage } from './metrics.js';
 
 import '@fontsource/barlow-condensed/latin-800-italic.css';
@@ -109,18 +110,24 @@ class Pitch extends Phaser.Scene {
       if (!(control instanceof HTMLButtonElement)) throw new Error('Missing Run button');
 
       if (mode === 'player') {
-        // First, so its key guard runs before every other key listener.
-        const menu = startMenu();
-        this.events.once('shutdown', menu.close);
+        const music = createMusic();
+        // Before every other key listener, so its key guard runs first.
+        const menu = startMenu(music.play);
+        this.events.once('shutdown', () => {
+          menu.close();
+          music.stop();
+        });
         // Pausing the scene freezes the match, the cinematic, the stadium and the runner.
         const pauseListeners = new AbortController();
         createPause((paused) => {
           if (paused) {
+            music.pause();
             this.scene.pause();
             // Without an overlay the buttons stay in reach, so lock the plays.
             for (const id of ['command', 'switch-player'])
               /** @type {HTMLButtonElement} */ (element(id)).disabled = true;
           } else {
+            music.play();
             this.scene.resume();
             // The command menu re-enables Command on the next frame.
             /** @type {HTMLButtonElement} */ (element('switch-player')).disabled = false;

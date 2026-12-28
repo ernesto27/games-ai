@@ -20,8 +20,10 @@ export function appearance(kit, match, player) {
   const sharedSprites =
     team === 'BOC' ? roster.BOC?.[10] : team === 'RIV' ? roster.RIV?.[10] : undefined;
   const motionProfile = keeper ? profile : (sharedSprites ?? profile);
-  // A player's own stadium scenes replace the ones his team shares.
-  const scenes = { ...motionProfile, ...profile };
+  // A player's own stadium scenes replace the ones his team shares: Francescoli's for River,
+  // Riquelme's for Boca.
+  const sharedScenes = team === 'RIV' && !keeper ? roster.RIV?.[9] : motionProfile;
+  const scenes = { ...sharedScenes, ...profile };
   // Keepers only exist as drawings. One without his own borrows Burgos's.
   const keeperArt = keeper ? (profile?.goalKickAnimation ? profile : roster.RIV?.[1]) : undefined;
   const uniform = home

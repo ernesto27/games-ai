@@ -1,8 +1,9 @@
 import { element } from './hud.js';
 
 /** The title, instructions and Start button shown before the match.
- * Until Start is pressed nothing behind it can be clicked, and no key reaches the game. */
-export function startMenu() {
+ * Until Start is pressed nothing behind it can be clicked, and no key reaches the game.
+ * @param {() => void} onStart */
+export function startMenu(onStart) {
   const screen = element('start-menu');
   const start = element('start');
   const page = element('stage').closest('main');
@@ -19,7 +20,14 @@ export function startMenu() {
     screen.hidden = true;
     page.inert = false;
   };
-  start.addEventListener('click', close, { signal });
+  start.addEventListener(
+    'click',
+    () => {
+      close();
+      onStart();
+    },
+    { signal },
+  );
   screen.hidden = false;
   page.inert = true;
   start.focus();

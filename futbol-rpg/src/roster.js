@@ -183,7 +183,7 @@ function outfielderArt(folder, { corner, facesLeft, confetti }) {
   };
 }
 
-/** How a teammate waits for a pass in the rival's area. The whole team shares one drawing.
+/** How a teammate waits for a pass in the rival's area. Players without their own share the team's.
  * @param {string} folder @param {boolean} [facesLeft] */
 function areaPassArt(folder, facesLeft) {
   return {
@@ -196,7 +196,7 @@ function areaPassArt(folder, facesLeft) {
   };
 }
 
-/** How a teammate brings down a pass outside the area. The whole team shares one sheet.
+/** How a teammate brings down a pass outside the area. Players without their own share the team's.
  * @param {string} folder @param {boolean} [facesLeft] */
 function trapArt(folder, facesLeft) {
   return {
@@ -306,6 +306,12 @@ export const roster = {
     },
     8: { portrait: 'rivera', strideMetres: 3.45 },
     9: {
+      // Francescoli's stadium scenes, for every River outfielder without his own.
+      ...outfielderArt('/players/river/francescoli', {
+        corner: { height: 457, bootX: [252, 255, 258, 258, 235, 239] },
+      }),
+      areaPassAnimation: areaPassArt('/players/river/francescoli'),
+      trapAnimation: trapArt('/players/river/francescoli'),
       animations: {
         // Only his own shot is used, on his character sheet; the rest comes from RIV[10].
         shoot: {
@@ -340,12 +346,12 @@ export const roster = {
           frameStarts: [0, 0.19, 0.29, 0.38, 0.44, 0.68],
         },
       },
-      // Francescoli's stadium scenes, for every River outfielder without his own.
-      ...outfielderArt('/players/river/francescoli', {
-        corner: { height: 457, bootX: [252, 255, 258, 258, 235, 239] },
+      // His own stadium scenes, instead of the ones the other River outfielders share.
+      ...outfielderArt('/players/river/gallardo', {
+        corner: { height: 442, bootX: [230, 235, 255, 224, 201, 224] },
       }),
-      areaPassAnimation: areaPassArt('/players/river/francescoli'),
-      trapAnimation: trapArt('/players/river/francescoli'),
+      areaPassAnimation: areaPassArt('/players/river/gallardo'),
+      trapAnimation: trapArt('/players/river/gallardo'),
       runner: {
         front: '/players/river/francescoli/run-front-v2.webp',
         frontIdleCell: 2,

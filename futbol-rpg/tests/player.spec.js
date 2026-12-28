@@ -604,3 +604,33 @@ test('the start menu holds the match until Start is pressed', async ({ page }) =
   await expect(menu).toBeHidden();
   await expect(page.locator('body')).toHaveClass(/referee/);
 });
+
+test('the music starts with the match and stops while it is paused', async ({ page }) => {
+  // Keep the looping track as it starts, so its state can be read.
+  await page.addInitScript(() => {
+    const source = globalThis.AudioBufferSourceNode.prototype;
+    const { start } = source;
+    source.start = function (...args) {
+      if (this.loop) Object.assign(globalThis, { music: this });
+      start.apply(this, args);
+    };
+  });
+  const state = () => page.evaluate(() => Reflect.get(globalThis, 'music')?.context.state);
+  await page.goto('/?scene=player&kit=river');
+  await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeVisible();
+  await expect.poll(state).toBe('suspended');
+  await startMatch(page);
+  await expect.poll(state).toBe('running');
+  await page.keyboard.press('p');
+  await expect.poll(state).toBe('suspended');
+  await page.keyboard.press('p');
+  await expect.poll(state).toBe('running');
+  // It repeats a stretch of the track, not the whole file.
+  const loop = await page.evaluate(() => {
+    const { loopStart, loopEnd, buffer } = Reflect.get(globalThis, 'music');
+    return { loopStart, loopEnd, duration: buffer.duration };
+  });
+  expect(loop.loopStart).toBeGreaterThan(0);
+  expect(loop.loopEnd).toBeGreaterThan(loop.loopStart);
+  expect(loop.loopEnd).toBeLessThan(loop.duration);
+});

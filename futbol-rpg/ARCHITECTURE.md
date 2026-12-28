@@ -78,6 +78,7 @@ The scoreboard reveals goals when playback ends.
 | [src/match.js](src/match.js)                                          | Pitch size, preview ratings, seeded randomness, elapsed time and energy limits                                                                |
 | [src/loadingScreen.js](src/loadingScreen.js)                          | Block bar and percentage that cover the page until the match can start                                                                        |
 | [src/startMenu.js](src/startMenu.js)                                  | Title, instructions and Start button that hold the match, and its keys, until pressed                                                         |
+| [src/music.js](src/music.js)                                          | Looping background track: starts with the match, stops on pause and while the tab is hidden                                                   |
 | [src/metrics.js](src/metrics.js)                                      | Pure formatting of loading progress and frame diagnostics                                                                                     |
 
 On startup, `main.js` creates a match from the preview and selected kit.
@@ -183,7 +184,7 @@ The drawings include each source player's face, kit and number. Portraits, label
 match attributes come from the selected player. Keepers play their
 own stadium scenes and are never drawn by `player.js`. Undrawn angles still use the joint-based renderer.
 
-While a River outfielder is controlled, the live view shows Francescoli's side-on
+While a River outfielder without his own is controlled, the live view shows Francescoli's side-on
 [run](public/players/river/francescoli/run-side-stadium.webp) from test-animations' "Conducción
 en estadio" instead. `preview.js` passes the metres run;
 `sideRun.js` turns them into drawings, streams the grass and pushes the
@@ -219,9 +220,11 @@ Each art entry carries `facesLeft` and its scene computes `heading = -1`, mirror
 (player, ball, shadows, streaks, the pan of the stand) through `screenX(x, heading)`. The drawing
 and the Monumental backdrop are never flipped. The keeper has none of this art.
 
-River #7 ([Salas](public/players/river/salas)) and Boca #9 ([Palermo](public/players/boca/palermo))
-play all nine stadium scenes with their own drawings. `outfielderArt` in `roster.js` lists the files
-a folder needs, and `appearance` prefers a player's own scenes to the ones his team shares. Both
+River #7 ([Salas](public/players/river/salas)), River #10 ([Gallardo](public/players/river/gallardo))
+and Boca #9 ([Palermo](public/players/boca/palermo)) play all nine stadium scenes with their own
+drawings. Gallardo also receives passes with his own; the other River outfielders share Francescoli's
+(RIV #9). `outfielderArt` in `roster.js` lists the files
+a folder needs, and `appearance` prefers a player's own scenes to the ones his team shares. These
 players' remaining strips are still the shared ones.
 
 When a River outfielder scores, the `celebrate` clip plays test-animations' "Festejo de gol"
