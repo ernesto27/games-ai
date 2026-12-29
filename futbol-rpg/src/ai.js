@@ -32,6 +32,9 @@ const lineGapMetres = 4;
 // rival carrier from the goal side, close enough to challenge.
 const markCarrierMetres = 35;
 const carrierGapMetres = 3;
+// A teammate the carrier has already passed counts as this much further away when the user's
+// team picks who closes him down: he is barely faster, so he would only trail behind.
+const passedMetres = 8;
 
 /** Where a presser stops: carrierGapMetres short of the carrier, on the side he comes
  * from. That is already inside contact range, so he can still challenge, but he no longer
@@ -49,6 +52,18 @@ function pressPoint(presser, carrier, ownGoal) {
   return {
     x: carrier.x + (dx / length) * carrierGapMetres,
     y: carrier.y + (dy / length) * carrierGapMetres,
+  };
+}
+
+/** Between the carrier and the centre of the goal he attacks, close enough to challenge.
+ * @param {Player} carrier @param {number} ownGoal */
+function goalSidePoint(carrier, ownGoal) {
+  const gx = ownGoal - carrier.x;
+  const gy = pitch.height / 2 - carrier.y;
+  const length = Math.hypot(gx, gy) || 1;
+  return {
+    x: carrier.x + (gx / length) * carrierGapMetres,
+    y: carrier.y + (gy / length) * carrierGapMetres,
   };
 }
 
@@ -206,7 +221,13 @@ export function positionTeams(match, ai) {
       (p) => p.role !== 'keeper' && p.id !== steered && !recoveringFromDribble(p, match.tick),
     );
     const fresh = field.filter((p) => p.energy >= 16);
-    const press = field.length ? nearest(fresh.length ? fresh : field, ball) : null;
+    const able = fresh.length ? fresh : field;
+    // The user's own team blocks the way to goal instead of chasing from behind.
+    const blocking = steered !== undefined && owner !== null && !attacking;
+    /** @param {Player} p */
+    const reach = (p) =>
+      distance(p, ball) + (blocking && (p.x - ball.x) * sign > 0 ? passedMetres : 0);
+    const press = able.length ? able.reduce((a, b) => (reach(b) < reach(a) ? b : a)) : null;
     const support =
       team === 'away' && ai.difficulty === 'hard' && fresh.length > 1
         ? nearest(
@@ -219,7 +240,8 @@ export function positionTeams(match, ai) {
     const threat =
       owner && !attacking && Math.abs(owner.x - ownGoal) < markCarrierMetres ? owner : null;
     const markers = field.filter((p) => p.role === 'defender' && p !== press);
-    const marker = threat && markers.length ? nearest(markers, threat) : null;
+    // Whoever blocks already stands goal-side; a second player there would only crowd him.
+    const marker = threat && !blocking && markers.length ? nearest(markers, threat) : null;
     for (const p of squad) {
       const keeper = p.role === 'keeper';
       const tired = p.energy < 16;
@@ -258,19 +280,17 @@ export function positionTeams(match, ai) {
       } else if (
         !attacking &&
         (p === press || p === support) &&
-        (!owner || (p === press && pressFromDistance) || distance(p, ball) < pressure)
+        (!owner ||
+          (p === press && (pressFromDistance || (blocking && threat))) ||
+          distance(p, ball) < pressure)
       ) {
         // A loose ball is collected by touching it; a carrier is challenged from close by.
-        ({ x, y } = owner ? pressPoint(p, owner, ownGoal) : ball);
+        if (!owner) ({ x, y } = ball);
+        else ({ x, y } = blocking ? goalSidePoint(owner, ownGoal) : pressPoint(p, owner, ownGoal));
         speed = ai.pressSpeed ?? 8;
         pressing = true;
       } else if (threat && p === marker) {
-        // Stand between the carrier and the centre of goal.
-        const gx = ownGoal - threat.x;
-        const gy = pitch.height / 2 - threat.y;
-        const length = Math.hypot(gx, gy) || 1;
-        x = threat.x + (gx / length) * carrierGapMetres;
-        y = threat.y + (gy / length) * carrierGapMetres;
+        ({ x, y } = goalSidePoint(threat, ownGoal));
         speed = ai.pressSpeed ?? 8;
         pressing = true;
       } else if (!attacking && p.role === 'defender') {

@@ -524,6 +524,9 @@ test('a drawn header replaces the strike of a shot the user headed', () => {
   expect(shot(false).header).toBe(false);
   expect(shot(true, {}).header).toBe(false);
   expect(shotWindup(9, players).header).toBe(false);
+  const windup = shotWindup(9, players, { header: () => true, stadiumShot: () => true }, true);
+  expect(windup).toMatchObject({ header: true, stadiumShot: false });
+  expect(windup.clips.map((c) => c.scene)).toEqual(['strike', 'flight', 'ready']);
 });
 
 test('the referee checks his watch, whistles and gives way to play', () => {

@@ -306,6 +306,11 @@ class Pitch extends Phaser.Scene {
             run(deltaMs, readInput);
             playLatest();
           }
+          // Wait for the scenes to end, so the music never gives away who wins the ball. While it
+          // is loose, the last team's track goes on.
+          if (!cinema.playing && match.ball.ownerId !== null)
+            music.possession(match.players[match.ball.ownerId].team === 'home' ? 'home' : 'away');
+          music.goal(cinema.goal);
           if (!cinema.playing) blowWhistle();
           if (cinema.playing) return;
           syncMenu();

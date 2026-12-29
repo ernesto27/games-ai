@@ -351,6 +351,16 @@ const JUGADORES = {
         ...DISPARO,
         archivo: 'assets/francescoli/francescoli_disparo_1h10m32.webp',
       },
+      driveShot: {
+        nombre: 'Drive Shot',
+        archivo: 'assets/francescoli/francescoli_drive_shot_37m05.webp',
+        frameWidth: 640,
+        frameHeight: 480,
+        primerPlano: true,
+        fps: 12,
+        loop: true,
+        duracionCuadro: [950, 850, 100, 650],
+      },
       paseEstadio: {
         ...PASE_ESTADIO,
         archivo: 'assets/francescoli/francescoli_pase_38m48.webp',
@@ -527,6 +537,14 @@ function animacionesRiver(carpeta) {
 JUGADORES.gallardo = {
   nombre: 'Gallardo (10)',
   animaciones: animacionesRiver('gallardo'),
+};
+JUGADORES.monserrat = {
+  nombre: 'Monserrat (8)',
+  animaciones: animacionesRiver('monserrat'),
+};
+JUGADORES.berti = {
+  nombre: 'Berti (11)',
+  animaciones: animacionesRiver('berti'),
 };
 JUGADORES.astrada = {
   nombre: 'Astrada (5)',

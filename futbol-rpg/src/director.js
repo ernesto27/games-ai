@@ -276,9 +276,10 @@ export function sequence(result, players, art = {}) {
  * in the air as long as a short pass and the keeper bracing for it. No roll
  * has been made, so the script carries no outcome the scenes could show.
  * @param {number} shooterId @param {Match['players']} players
- * @param {DrawnArt} [art] */
-export function shotWindup(shooterId, players, art = {}) {
-  const stadiumShot = Boolean(art.stadiumShot?.(shooterId));
+ * @param {DrawnArt} [art] @param {boolean} [headed] */
+export function shotWindup(shooterId, players, art = {}, headed = false) {
+  const header = headed && Boolean(art.header?.(shooterId));
+  const stadiumShot = !header && Boolean(art.stadiumShot?.(shooterId));
   const { team } = players[shooterId];
   const keeper = players.find((p) => p.team !== team && p.role === 'keeper');
   /** @param {SceneName} scene @param {number} durationMs @param {number} [id] */
@@ -288,7 +289,8 @@ export function shotWindup(shooterId, players, art = {}) {
     playerId: id,
     number: players[id].number,
   });
-  const clips = [clip('strike', stadiumShot ? stadiumShotMs : shotStrikeMs), clip('flight', 1100)];
+  const strikeMs = header ? stadiumHeaderMs : stadiumShot ? stadiumShotMs : shotStrikeMs;
+  const clips = [clip('strike', strikeMs), clip('flight', 1100)];
   if (keeper) clips.push(clip('ready', stadiumReadyMs, keeper.id));
   return {
     actorId: shooterId,
@@ -301,7 +303,7 @@ export function shotWindup(shooterId, players, art = {}) {
     stadium: false,
     stadiumShot,
     interception: false,
-    header: false,
+    header,
     delivery: undefined,
     technique: undefined,
     counter: undefined,

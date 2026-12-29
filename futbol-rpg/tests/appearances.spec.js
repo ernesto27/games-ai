@@ -447,6 +447,32 @@ test('the debug tools force a River corner that must be taken', async ({ page })
   await expect(page.locator('body.cinematic')).toBeVisible();
 });
 
+test("a rival corner lets the user's keeper answer the header", async ({ page }) => {
+  const menu = page.locator('#encounter');
+  // The marker cuts out some crosses, so give corners until one is met.
+  for (let i = 0; i < 6; i++) {
+    await page.goto('/?scene=player&kit=river');
+    await skipKickoff(page, 'RIV');
+    // Each wait draws a different cross.
+    await page.waitForTimeout(100 * i);
+    await page.locator('#debug-rival-corner').dispatchEvent('click');
+    await expect(page.locator('body.referee')).toHaveCount(1);
+    for (let step = 0; step < 24 && !(await menu.isVisible()); step++) {
+      await page.waitForTimeout(250);
+      if (await page.locator('body.cinematic').count()) await page.keyboard.press('Space');
+      if (/Pase cortado|Pelota suelta/.test(await page.locator('#outcome').innerText())) break;
+    }
+    if (await menu.isVisible()) break;
+  }
+  await expect(menu).toHaveAccessibleName(/^¡Cabecea BOC #\d+!$/);
+  await expect(menu.getByRole('button')).toHaveText(['Atajar', 'Despejar']);
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeVisible();
+  await menu.getByRole('button', { name: 'Atajar' }).click();
+  await expect(menu).toBeHidden();
+  await expect(page.locator('body.cinematic')).toHaveCount(1);
+});
+
 test('the menu opens over the area scene, and Escape returns to live play', async ({ page }) => {
   await page.goto('/?scene=player&kit=river');
   await skipKickoff(page, 'RIV');

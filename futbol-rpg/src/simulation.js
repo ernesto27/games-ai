@@ -2,7 +2,14 @@ import { distance, passTargets } from './actions.js';
 import { playerName, skillsFor } from './players.js';
 import { createAI, planPlay, clockScale, positionTeams } from './ai.js';
 import { advanceStop, afterPlay, placeKickoff } from './competition.js';
-import { checkEncounter, commands, contactMetres, finishEncounter } from './encounters.js';
+import {
+  checkEncounter,
+  commands,
+  contactMetres,
+  finishEncounter,
+  pendingShot,
+  affordable,
+} from './encounters.js';
 import {
   energyLevel,
   inPenaltyArea,
@@ -137,13 +144,13 @@ export function newAttack(match) {
 }
 
 /** The user's keeper meets the pending rival shot with Catch or Punch. It resolves as the
- * CPU's Shoot, then control returns as after any rival action: to the keeper, who then
- * distributes, or to the home player nearest a loose ball.
+ * CPU's Shoot, or his Header from a corner, then control returns as after any rival action: to
+ * the keeper, who then distributes, or to the home player nearest a loose ball.
  * @param {Match} match @param {import('./actions.js').Save} save
  * @returns {boolean} Whether a shot was pending and resolved. */
 export function answerShot(match, save) {
   const { cpu } = match;
-  const shoot = commands.find((command) => command.name === 'Shoot');
+  const shoot = commands.find((command) => command.name === pendingShot(match));
   if (!cpu || !shoot || !match.encounter?.shot) return false;
   if (!finishEncounter(match, shoot, undefined, save)) return false;
   // A goal has already placed the home kickoff.
@@ -493,7 +500,8 @@ function settlePossession(match, cpu) {
   if (owner?.team === 'home' && owner.role === 'keeper') checkEncounter(match, true);
 }
 
-/** The rival's corner: a cross to any teammate in the area, who always heads it if he can.
+/** The rival's corner: a cross to any teammate in the area, who always heads it if he can. The
+ * header then waits for the user's keeper, like any other rival shot.
  * @param {Match} match */
 function cpuCorner(match) {
   const pass = commands.find((command) => command.name === 'Pass');
@@ -503,7 +511,9 @@ function cpuCorner(match) {
   if (match.corner === 'kick') {
     const targets = passTargets(match).filter((p) => inPenaltyArea(p, 'away'));
     finishEncounter(match, pass, targets[Math.floor(random(match) * targets.length)].id);
-  } else if (!finishEncounter(match, header)) finishEncounter(match, null);
+  } else if (match.encounter && affordable(match.players[match.controlledId], header))
+    match.encounter = { ...match.encounter, manual: false, shot: true };
+  else finishEncounter(match, null);
 }
 
 /** @param {Match} match @param {Vector} input @param {MatchEvent[]} events */

@@ -312,7 +312,16 @@ export const roster = {
       concept: { name: 'Marcelo Salas', src: '/players/river/salas/portrait.png' },
       menu: { avatar: '/players/river/salas/avatar.png' },
     },
-    8: { portrait: 'rivera', strideMetres: 3.45 },
+    8: {
+      // His own stadium scenes, instead of the ones the other River outfielders share.
+      ...outfielderArt('/players/river/monserrat', {
+        corner: { height: 443, bootX: [254, 268, 256, 264, 237, 226] },
+      }),
+      areaPassAnimation: areaPassArt('/players/river/monserrat'),
+      trapAnimation: trapArt('/players/river/monserrat'),
+      portrait: 'rivera',
+      strideMetres: 3.45,
+    },
     9: {
       // Francescoli's stadium scenes, for every River outfielder without his own.
       ...outfielderArt('/players/river/francescoli', {
@@ -377,6 +386,12 @@ export const roster = {
       body: { shoulders: 0.9, torso: 0.94, muscle: 0.9 },
     },
     11: {
+      // His own stadium scenes, instead of the ones the other River outfielders share.
+      ...outfielderArt('/players/river/berti', {
+        corner: { height: 455, bootX: [250, 253, 262, 264, 239, 243] },
+      }),
+      areaPassAnimation: areaPassArt('/players/river/berti'),
+      trapAnimation: trapArt('/players/river/berti'),
       body: { shoulders: 1.01, torso: 1.03, muscle: 1.02 },
       river97: 'short',
       portrait: { src: '/players/river/berti/head.png', turn: '/players/river/berti/turn.png' },

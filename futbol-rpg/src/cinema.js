@@ -1,5 +1,6 @@
 import { playback, refereeCall, sequence, shotWindup } from './director.js';
 import { drawScene } from './cinematicArt.js';
+import { pendingShot } from './encounters.js';
 import { bindings } from './mapControls.js';
 import { element } from './hud.js';
 import { runnerHeight } from './runnerSprites.js';
@@ -125,6 +126,11 @@ export function createCinema(scene, kits) {
     get playing() {
       return movie !== null;
     },
+    /** Whether a goal is on screen: the ball going in, or the celebration. */
+    get goal() {
+      const scene = movie?.frame?.scene;
+      return scene === 'conceded' || scene === 'netHit' || scene === 'celebrate';
+    },
     /** @param {ReturnType<typeof import('./simulation.js').createMatch>} match */
     play(match) {
       if (!match.lastAction) return;
@@ -143,7 +149,8 @@ export function createCinema(scene, kits) {
     /** Show a pending rival shot flying in before the keeper picks a save.
      * @param {ReturnType<typeof import('./simulation.js').createMatch>} match */
     playShot(match) {
-      start(playback(shotWindup(match.controlledId, match.players, art)));
+      const headed = pendingShot(match) === 'Header';
+      start(playback(shotWindup(match.controlledId, match.players, art, headed)));
     },
     /** Show the referee's whistle, with his `call` if he gives one. Only River–Boca has his
      * drawings.

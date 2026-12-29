@@ -78,7 +78,7 @@ The scoreboard reveals goals when playback ends.
 | [src/match.js](src/match.js)                                          | Pitch size, preview ratings, seeded randomness, elapsed time and energy limits                                                                |
 | [src/loadingScreen.js](src/loadingScreen.js)                          | Block bar and percentage that cover the page until the match can start                                                                        |
 | [src/startMenu.js](src/startMenu.js)                                  | Title, instructions and Start button that hold the match, and its keys, until pressed                                                         |
-| [src/music.js](src/music.js)                                          | Looping background track: starts with the match, stops on pause and while the tab is hidden                                                   |
+| [src/music.js](src/music.js)                                          | Looping background track for each team on the ball, and the goal's own; they stop on pause and while the tab is hidden                        |
 | [src/spanish.js](src/spanish.js)                                      | Spanish names of plays, outcomes, roles and halves shown in the River–Boca match; the rules keep the English words                            |
 | [src/metrics.js](src/metrics.js)                                      | Pure formatting of loading progress and frame diagnostics                                                                                     |
 
@@ -221,9 +221,10 @@ Each art entry carries `facesLeft` and its scene computes `heading = -1`, mirror
 (player, ball, shadows, streaks, the pan of the stand) through `screenX(x, heading)`. The drawing
 and the Monumental backdrop are never flipped. The keeper has none of this art.
 
-River #5 ([Astrada](public/players/river/astrada)), River #7 ([Salas](public/players/river/salas)), River #10 ([Gallardo](public/players/river/gallardo))
-and Boca #9 ([Palermo](public/players/boca/palermo)) play all nine stadium scenes with their own
-drawings. Astrada and Gallardo also receive passes with their own; the other River outfielders share Francescoli's
+River #5 ([Astrada](public/players/river/astrada)), River #7 ([Salas](public/players/river/salas)),
+River #8 ([Monserrat](public/players/river/monserrat)), River #10 ([Gallardo](public/players/river/gallardo)),
+River #11 ([Berti](public/players/river/berti)) and Boca #9 ([Palermo](public/players/boca/palermo)) play all nine stadium scenes with their own
+drawings. Astrada, Monserrat, Gallardo and Berti also receive passes with their own; the other River outfielders share Francescoli's
 (RIV #9). `outfielderArt` in `roster.js` lists the files
 a folder needs, and `appearance` prefers a player's own scenes to the ones his team shares. These
 players' remaining strips are still the shared ones.
@@ -378,6 +379,10 @@ BOC #10 takes possession → nearest RIV outfielder turns gold
   → X or its button selects RIV #7 → arrows move #7 while the camera follows BOC #10
   → home recovery clears the selection and restores attack controls
 ```
+
+While Boca attack, the teammate who closes the carrier down stands three metres from him on River's
+goal side, and `positionTeams` in [ai.js](src/ai.js) counts anyone the carrier has passed as eight
+metres further away. He does it alone, even near goal, while the defenders hold their line. Boca keep approaching from whichever side they are on.
 
 In [commandMenu.js](src/commandMenu.js), X and its button both call
 `switchDefender` in [simulation.js](src/simulation.js). Rotating the list lets the
@@ -641,7 +646,8 @@ blocked or punched shot ─► corner: 'kick' ─► pass map: choose a receiver
 
 The cross flies over everyone but the receiver's marker. The rival's corner runs by itself in
 `cpuCorner` ([simulation.js](src/simulation.js)): he waits 1.5 s, crosses to a random finisher,
-and a completed cross is always headed. The user's keeper has no save menu for it.
+and a completed cross is always headed. The header waits for the user's keeper as any other rival
+shot does: `pendingShot` in [encounters.js](src/encounters.js) tells the two apart.
 
 The Debug panel's "Force River corner" and "Force Boca corner" buttons call `forceCorner` and start a
 real corner in the match, unlike the scenes the other buttons rehearse.

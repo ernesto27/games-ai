@@ -632,6 +632,60 @@ test('the music starts with the match and stops while it is paused', async ({ pa
   expect(loop.loopEnd).toBeLessThan(loop.duration);
 });
 
+test('a goal plays its own track once, then the match music starts over', async ({ page }) => {
+  // Count the tracks as they start and end. Only the match's own one loops.
+  await page.addInitScript(() => {
+    const tracks = { match: 0, goal: 0, goalEnded: 0 };
+    Object.assign(globalThis, { tracks });
+    const source = globalThis.AudioBufferSourceNode.prototype;
+    const { start } = source;
+    source.start = function (...args) {
+      if (this.loop) tracks.match++;
+      else {
+        tracks.goal++;
+        this.addEventListener('ended', () => tracks.goalEnded++);
+      }
+      start.apply(this, args);
+    };
+  });
+  const tracks = () => page.evaluate(() => Reflect.get(globalThis, 'tracks'));
+  const loaded = page.waitForResponse(/goal\.mp3/);
+  await page.goto('/?scene=player&kit=river');
+  await loaded;
+  await skipKickoff(page, 'RIV');
+  await expect.poll(tracks).toEqual({ match: 1, goal: 0, goalEnded: 0 });
+  await page.evaluate(() => globalThis.document.getElementById('debug-celebrate')?.click());
+  await expect.poll(tracks).toEqual({ match: 1, goal: 1, goalEnded: 0 });
+  // Skipping its scenes cuts it.
+  await page.keyboard.press('Space');
+  await expect.poll(tracks).toEqual({ match: 2, goal: 1, goalEnded: 1 });
+});
+
+test('the music changes when the rival takes the ball', async ({ page }) => {
+  // Note the end of the repeated stretch of each looping track, which tells them apart.
+  await page.addInitScript(() => {
+    /** @type {number[]} */
+    const loops = [];
+    Object.assign(globalThis, { loops });
+    const source = globalThis.AudioBufferSourceNode.prototype;
+    const { start } = source;
+    source.start = function (...args) {
+      if (this.loop) loops.push(this.loopEnd);
+      start.apply(this, args);
+    };
+  });
+  const loops = () => page.evaluate(() => Reflect.get(globalThis, 'loops'));
+  const loaded = page.waitForResponse(/rival\.mp3/);
+  await page.goto('/?scene=player&kit=river');
+  await loaded;
+  await skipKickoff(page, 'RIV');
+  await expect.poll(loops).toHaveLength(1);
+  await giveBall(page, 'BOC #9');
+  await expect.poll(async () => (await loops()).length).toBeGreaterThan(1);
+  const [river, boca] = await loops();
+  expect(boca).not.toBe(river);
+});
+
 test('the scoreboard gives each team its own row and pads single digits', async ({ page }) => {
   await page.goto('/?scene=player&kit=river');
   await startMatch(page);

@@ -153,27 +153,39 @@ test('a short corner goes straight back to normal play', () => {
   throw new Error('No completed short corner');
 });
 
-test('a rival corner plays by itself, one step per frame, without a save menu', () => {
-  const headers = new Set();
-  for (let i = 1; i <= 60; i++) {
-    const match = createMatch(preview, i * 7919);
-    match.kickoffPass = false;
-    startCorner(match, 'away', 60);
-    const run = createRunner(match);
-    run(1000);
-    // He waits at the flag first.
-    expect(match.lastAction).toBeNull();
-    for (let frame = 0; frame < 60 && !match.lastAction; frame++) run(17);
-    expect(match.lastAction).toMatchObject({ action: 'Pass', corner: true });
-    if (match.corner !== 'control') continue;
-    run(17);
-    expect(match.lastAction).toMatchObject({ action: 'Shoot', header: true });
-    expect(match.lastAction?.save).toBeUndefined();
-    expect(match.encounter?.shot).toBeUndefined();
-    headers.add(match.lastAction?.outcome);
-  }
-  expect(headers.size).toBeGreaterThan(1);
-});
+test.each(/** @type {const} */ (['Catch', 'Punch']))(
+  "a rival corner plays by itself up to the header, which waits for the user's keeper (%s)",
+  (save) => {
+    const headers = new Set();
+    for (let i = 1; i <= 60; i++) {
+      const match = createMatch(preview, i * 7919);
+      match.kickoffPass = false;
+      startCorner(match, 'away', 60);
+      const run = createRunner(match);
+      run(1000);
+      // He waits at the flag first.
+      expect(match.lastAction).toBeNull();
+      for (let frame = 0; frame < 60 && !match.lastAction; frame++) run(17);
+      expect(match.lastAction).toMatchObject({ action: 'Pass', corner: true });
+      if (match.corner !== 'control') continue;
+      const cross = match.lastAction;
+      run(17);
+      // The header is pending: no roll has been made, and play stands still.
+      expect(match.encounter).toMatchObject({ shot: true });
+      expect(match.lastAction).toBe(cross);
+      const { tick } = match;
+      run(1000);
+      expect(match.tick).toBe(tick);
+      expect(finishEncounter(match, null)).toBe(false);
+      expect(finishEncounter(match, command('Shoot'))).toBe(false);
+      expect(answerShot(match, save)).toBe(true);
+      expect(match.lastAction).toMatchObject({ action: 'Shoot', header: true, save });
+      expect(match.corner).not.toBe('control');
+      headers.add(match.lastAction?.outcome);
+    }
+    expect(headers.size).toBeGreaterThan(1);
+  },
+);
 
 test('the debug tool forces a home corner at any moment, even before the kickoff', () => {
   const match = createMatch(preview);

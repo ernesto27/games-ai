@@ -74,6 +74,12 @@ export function checkEncounter(match, manual) {
   }
 }
 
+/** The command a rival shot waiting for the keeper resolves as: the receiver of a corner heads it.
+ * @param {Match} match */
+export function pendingShot({ corner }) {
+  return corner === 'control' ? 'Header' : 'Shoot';
+}
+
 /** A null choice cancels. Validate before spending energy or drawing randomness.
  * @param {Match} match @param {typeof commands[number] | null} choice @param {number} [targetId]
  * @param {import('./actions.js').Save} [save] */
@@ -81,7 +87,7 @@ export function finishEncounter(match, choice, targetId, save) {
   // `takePenalty` resolves a penalty.
   if (!match.encounter || match.penalty) return false;
   // A pending rival shot can only be resolved as that shot, never cancelled.
-  if (match.encounter.shot && choice?.name !== 'Shoot') return false;
+  if (match.encounter.shot && choice?.name !== pendingShot(match)) return false;
   // A corner must be taken. Its receiver then heads the ball or, with null, brings it down.
   const { corner } = match;
   if (corner === 'kick' && choice?.name !== 'Pass') return false;

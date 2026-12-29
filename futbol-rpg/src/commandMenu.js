@@ -1,7 +1,14 @@
 import { passMap } from './passMap.js';
 import { answerShot, canCommand, newAttack, switchDefender } from './simulation.js';
 import { bindings } from './mapControls.js';
-import { affordable, canHeader, checkEncounter, commands, finishEncounter } from './encounters.js';
+import {
+  affordable,
+  canHeader,
+  checkEncounter,
+  commands,
+  finishEncounter,
+  pendingShot,
+} from './encounters.js';
 import { element } from './hud.js';
 import { aims, takePenalty } from './penalties.js';
 import { aimNames, playNames, saveNames } from './spanish.js';
@@ -157,13 +164,14 @@ export function commandMenu(scene, match, playAction, playShot) {
       element('rival-name').textContent = `${challenger.name} #${challenger.number}`;
       element('rival-team').textContent = team(challenger).name;
     }
-    const receiving = match.corner === 'control';
+    // Only the user's own receiver may bring a corner down.
+    const receiving = match.corner === 'control' && !shot;
     element('challenge').textContent = penalty
       ? penalty === 'home'
         ? 'Lado del tiro'
         : 'Lado del arquero'
       : shooter
-        ? `¡Patea ${team(shooter).name} #${shooter.number}!`
+        ? `¡${pendingShot(match) === 'Header' ? 'Cabecea' : 'Patea'} ${team(shooter).name} #${shooter.number}!`
         : receiving
           ? '¡Córner! ¿Cabezazo o control?'
           : match.freeKick
