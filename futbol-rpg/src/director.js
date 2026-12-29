@@ -1,10 +1,11 @@
 import { distance } from './actions.js';
 import { inPenaltyArea } from './match.js';
+import { driveShot } from './techniques.js';
 
 // A goal celebration lingers so the moment can sink in. Space still skips it.
 export const celebrateMs = 3000;
 
-/** @typedef {'closeup'|'counter'|'slide'|'duel'|'beat'|'runUp'|'carry'|'strike'|'flight'|'receive'|'ready'|'punchDive'|'punch'|'catchDive'|'catch'|'conceded'|'goalKick'|'corner'|'missed'|'areaPass'|'trap'|'celebrate'|'watch'|'whistle'|'penalty'|'penaltyDive'|'netHit'} SceneName */
+/** @typedef {'closeup'|'counter'|'slide'|'duel'|'beat'|'runUp'|'carry'|'strike'|'flight'|'receive'|'ready'|'punchDive'|'punch'|'catchDive'|'catch'|'conceded'|'goalKick'|'corner'|'missed'|'areaPass'|'trap'|'drive'|'celebrate'|'watch'|'whistle'|'penalty'|'penaltyDive'|'netHit'} SceneName */
 /** @typedef {{scene:SceneName, durationMs:number, playerId:number, number:number}} Clip */
 /** @typedef {ReturnType<typeof import('./simulation.js').createMatch>} Match */
 
@@ -18,6 +19,8 @@ export const stadiumKickMs = 1020;
 // and the camera pulling back as the shooter follows through.
 export const stadiumShotMs = 2000;
 export const stadiumHeaderMs = 2000;
+// Francescoli's special shot from test-animations' "Drive Shot" at its own pace.
+export const driveShotMs = 6900;
 // A River defender's slide from test-animations' "Barrida en estadio" at its own pace: one
 // second of the run, 550 ms of the jump and 1150 ms of the slide.
 export const stadiumSlideMs = 2700;
@@ -63,7 +66,7 @@ export const penaltyHeldMs = 900;
 export const netHitMs = 1770;
 
 /** Which participants have drawn art that changes a dribble's scenes.
- * @typedef {{slide?:(id:number) => boolean, beat?:(id:number) => boolean, stadiumPass?:(id:number) => boolean, stadiumShot?:(id:number) => boolean, header?:(id:number) => boolean, intercept?:(id:number) => boolean, sideRun?:(id:number) => boolean, corner?:(id:number) => boolean, areaPass?:(id:number) => boolean, trap?:(id:number) => boolean, penalty?:(id:number) => boolean, referee?:boolean}} DrawnArt */
+ * @typedef {{slide?:(id:number) => boolean, beat?:(id:number) => boolean, stadiumPass?:(id:number) => boolean, stadiumShot?:(id:number) => boolean, header?:(id:number) => boolean, drive?:(id:number) => boolean, intercept?:(id:number) => boolean, sideRun?:(id:number) => boolean, corner?:(id:number) => boolean, areaPass?:(id:number) => boolean, trap?:(id:number) => boolean, penalty?:(id:number) => boolean, referee?:boolean}} DrawnArt */
 
 /** What the referee gives when he stops play.
  * @typedef {'Corner'|'Free kick'|'Penalty'} Call */
@@ -121,9 +124,12 @@ export function sequence(result, players, art = {}) {
   // A drawn stadium shot replaces the strike of every other shot its shooter takes, special or not.
   const stadiumShot =
     action === 'Shoot' && !answered && !header && Boolean(art.stadiumShot?.(result.actorId));
+  // A drawn special shot is one scene, with its own title and its own flight.
+  const drive =
+    !answered && result.technique === driveShot.title && Boolean(art.drive?.(result.actorId));
   // Only a special technique opens on a title card, with its name. Passes and shots start
   // on the kick, dribbles on the slide, the first duel or the run.
-  if (!answered && result.technique) add('closeup', 830);
+  if (!answered && result.technique && !drive) add('closeup', 830);
   if (action === 'Dribble') {
     // The defender who settles the dribble opens it with his drawn slide.
     const last = faced.at(-1);
@@ -159,6 +165,7 @@ export function sequence(result, players, art = {}) {
     if (goalKick) add('goalKick', stadiumGoalKickMs);
     // So does a drawn corner.
     else if (corner) add('corner', stadiumCornerMs);
+    else if (drive) add('drive', driveShotMs);
     else {
       add(
         'strike',

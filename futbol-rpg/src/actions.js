@@ -178,7 +178,7 @@ export function resolveAction(match, action, defenderIds, target, special, save,
     faced.push(opponent.id);
     const duel = pass
       ? contest(match, carrier.skills.pass + bonus, opponent.skills.intercept)
-      : contest(match, carrier.skills.shoot, opponent.skills.block);
+      : contest(match, carrier.skills.shoot + bonus, opponent.skills.block);
     critical ||= duel.critical;
     if (duel.loose) return result('Loose ball', opponent);
     if (!duel.won) return result(pass ? 'Intercepted' : 'Blocked', opponent);
@@ -188,13 +188,15 @@ export function resolveAction(match, action, defenderIds, target, special, save,
   const keeper = opponents.find((p) => p.role === 'keeper');
   if (!keeper) throw new Error('Missing opposing goalkeeper');
   faced.push(keeper.id);
-  const distancePenalty =
-    Math.max(0, distance(carrier, goal) - shotFalloffMetres) * shotFalloffPerMetre;
+  // A special shot keeps its force from anywhere on the pitch.
+  const distancePenalty = special
+    ? 0
+    : Math.max(0, distance(carrier, goal) - shotFalloffMetres) * shotFalloffPerMetre;
   const areaBonus = inPenaltyArea(carrier, carrier.team) ? areaShotBonus : 0;
   const punch = save === 'Punch';
   const attempt = contest(
     match,
-    carrier.skills.shoot - distancePenalty + areaBonus,
+    carrier.skills.shoot + bonus - distancePenalty + areaBonus,
     keeper.skills.save + (punch ? punchBonus : 0) - saveFatigue(keeper),
   );
   critical ||= attempt.critical;

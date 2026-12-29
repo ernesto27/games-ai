@@ -80,7 +80,7 @@
 /** A first touch on a dropping pass from test-animations' "Recepción de pase": a 3 × 2 sheet of
  * 420 × 672 cells and a ball in square cells. It plays over the live stadium.
  * @template T @typedef {{src:T, ball:T, ballSize:number, facesLeft?:boolean}} TrapAnimation */
-/** @typedef {{runner?:RunnerSheets<string>,body?:Body,concept?:{name:string,src:string,teamLabel?:string}, captain?:boolean, river97?:'short'|'long', menu?:{avatar:string}, portrait?:'luna'|'rivera'|{src:string,turn?:string}, strideMetres?:number, animations?:Partial<Record<Motion,Strip>>, possessionArt?:string, runAnimation?:RunAnimation<string>, shotAnimation?:ShotAnimation<string>, receiveAnimation?:ReceiveAnimation<string>, slideAnimation?:SlideAnimation<string>, beatAnimation?:BeatAnimation<string>, sideRun?:SideRun<string>, stadiumPass?:StadiumPass<string>, stadiumShot?:StadiumShot<string>, interceptAnimation?:InterceptAnimation<string>, headerAnimation?:HeaderAnimation<string>, celebration?:Celebration<string>, readyAnimation?:ReadyAnimation<string>, penaltyAnimation?:PenaltyAnimation<string>, punchAnimation?:PunchAnimation<string>, catchAnimation?:CatchAnimation<string>, goalKickAnimation?:GoalKickAnimation<string>, concededAnimation?:ConcededAnimation<string>, cornerAnimation?:CornerAnimation<string>, areaPassAnimation?:AreaPassAnimation<string>, trapAnimation?:TrapAnimation<string>}} Profile */
+/** @typedef {{runner?:RunnerSheets<string>,body?:Body,concept?:{name:string,src:string,teamLabel?:string}, captain?:boolean, river97?:'short'|'long', menu?:{avatar:string}, portrait?:'luna'|'rivera'|{src:string,turn?:string}, strideMetres?:number, animations?:Partial<Record<Motion,Strip>>, possessionArt?:string, runAnimation?:RunAnimation<string>, shotAnimation?:ShotAnimation<string>, receiveAnimation?:ReceiveAnimation<string>, slideAnimation?:SlideAnimation<string>, beatAnimation?:BeatAnimation<string>, sideRun?:SideRun<string>, stadiumPass?:StadiumPass<string>, stadiumShot?:StadiumShot<string>, interceptAnimation?:InterceptAnimation<string>, headerAnimation?:HeaderAnimation<string>, celebration?:Celebration<string>, readyAnimation?:ReadyAnimation<string>, penaltyAnimation?:PenaltyAnimation<string>, punchAnimation?:PunchAnimation<string>, catchAnimation?:CatchAnimation<string>, goalKickAnimation?:GoalKickAnimation<string>, concededAnimation?:ConcededAnimation<string>, cornerAnimation?:CornerAnimation<string>, areaPassAnimation?:AreaPassAnimation<string>, trapAnimation?:TrapAnimation<string>, driveDetails?:string}} Profile */
 
 // Ball positions on each drawing of the "Regate" strip, whose sheets all have the same layout.
 // The ball follows the viewer's positions: lifted on cells 2 to 4, then carried across the body in
@@ -329,6 +329,8 @@ export const roster = {
       }),
       areaPassAnimation: areaPassArt('/players/river/francescoli'),
       trapAnimation: trapArt('/players/river/francescoli'),
+      // His face and his boot, side by side, for his special shot.
+      driveDetails: '/players/river/francescoli/drive-shot.webp',
       animations: {
         // Only his own shot is used, on his character sheet; the rest comes from RIV[10].
         shoot: {

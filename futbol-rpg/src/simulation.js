@@ -1,5 +1,6 @@
 import { distance, passTargets } from './actions.js';
 import { playerName, skillsFor } from './players.js';
+import { hasDriveShot } from './techniques.js';
 import { createAI, planPlay, clockScale, positionTeams } from './ai.js';
 import { advanceStop, afterPlay, placeKickoff } from './competition.js';
 import {
@@ -26,8 +27,8 @@ export { ticksPerSecond };
 const runSpeed = 9;
 const carrySpeed = 6;
 const touchTicks = ticksPerSecond / 3;
-// A keeper rests at a quarter of an outfielder's pace: one energy point every four seconds.
-const keeperRestTicks = 4;
+// Players off the ball get one energy point back every four seconds.
+const slowRestTicks = 4;
 const openingPlayerId = kickoffNumber - 1;
 // Map markers are 6 m across, so players moved automatically keep that far apart.
 const spacingMetres = 6;
@@ -48,9 +49,10 @@ const playerPossessionPositioning = {
   supportSpeed: 7.5,
   leadCarrier: true,
 };
-// Practice plays 90 minutes in three real minutes, like an AI match: halftime at 45′
-// and the final whistle at 90′, with no extra time or shootout.
-const practiceFullTime = (90 * 60 * ticksPerSecond) / clockScale;
+// Practice plays 90 minutes in two real minutes, so its clock runs faster than an AI match's:
+// halftime at 45′ and the final whistle at 90′, with no extra time or shootout.
+const practiceClockScale = 45;
+const practiceFullTime = (90 * 60 * ticksPerSecond) / practiceClockScale;
 
 /** @typedef {{x:number,y:number}} Vector */
 /** @typedef {ReturnType<typeof createMatch>} Match */
@@ -92,6 +94,7 @@ export function createMatch(initial, seed = 1, difficulty, knockout = false) {
       anchor: { x, y },
       moving: false,
       dribbleRecoveryUntilTick: -1,
+      hasDriveShot: hasDriveShot(initial[team].name, profile.number),
     };
   });
   const { x, y } = players[controlledId];
@@ -202,7 +205,7 @@ export function snapshot(match) {
 
 /** @param {Match} match */
 export function elapsedSeconds(match) {
-  return Math.floor((match.tick * clockScale) / ticksPerSecond);
+  return Math.floor((match.tick * (match.ai ? clockScale : practiceClockScale)) / ticksPerSecond);
 }
 
 /** @param {Vector} position @param {Vector} input @param {number} seconds
@@ -355,13 +358,17 @@ function updateEnergy(player, spending, tick, events) {
     events.push({ tick, type: 'recovered', playerId: player.id });
 }
 
-/** Keepers get their breath back slowly, only while the ball is away from their own area.
+/** Everyone gets their breath back slowly, even while running, except the player on the ball and
+ * the one the user moves. A keeper only rests while the ball is away from his own area.
  * @param {Match} match @param {MatchEvent[]} events */
-function restKeepers({ players, ball, controlledId, tick }, events) {
-  if (tick % keeperRestTicks) return;
+function restPlayers({ players, ball, controlledId, defenderOrder, tick, ai }, events) {
+  if (tick % slowRestTicks) return;
   for (const player of players) {
-    if (player.role !== 'keeper' || player.id === controlledId) continue;
-    if (inPenaltyArea(ball, player.team === 'home' ? 'away' : 'home')) continue;
+    if (player.id === controlledId || player.id === defenderOrder[0]) continue;
+    if (player.role === 'keeper') {
+      if (inPenaltyArea(ball, player.team === 'home' ? 'away' : 'home')) continue;
+      // AI matches charge and rest every outfielder themselves.
+    } else if (ai) continue;
     updateEnergy(player, false, tick, events);
   }
 }
@@ -384,7 +391,7 @@ function aiStep(match, ai, events) {
     approach(p, target.x, target.y, target.speed / ticksPerSecond, tick);
     if (p.role !== 'keeper') updateEnergy(p, p.moving && target.speed > 4, tick, events);
   }
-  restKeepers(match, events);
+  restPlayers(match, events);
   separate(match);
   updateBall(match, events);
 }
@@ -442,7 +449,8 @@ function steer(player, input, tick, events, chargeEnergy, speed = runSpeed) {
   }
   player.x = next.x;
   player.y = next.y;
-  if (chargeEnergy) updateEnergy(player, moving, tick, events);
+  // Running tires him, and standing still does not bring it back: only a spell off the ball does.
+  if (chargeEnergy && moving) updateEnergy(player, true, tick, events);
 }
 
 /** Rival possession in practice play. The CPU drives the carrier with the AI match rules
@@ -483,7 +491,7 @@ function cpuStep(match, cpu, input, events) {
     const target = cpu.targets[player.id];
     approach(player, target.x, target.y, target.speed / ticksPerSecond, match.tick);
   }
-  restKeepers(match, events);
+  restPlayers(match, events);
   separate(match);
   updateBall(match, events);
   settlePossession(match, cpu);
@@ -541,7 +549,7 @@ function step(match, input, events) {
   // The pass already paid for the receiving touch.
   const speed = match.ball.ownerId === player.id ? carrySpeed : runSpeed;
   steer(player, input, tick, events, match.touchStartTick === null, speed);
-  restKeepers(match, events);
+  restPlayers(match, events);
   const loose = match.ball.ownerId === null;
   updateBall(match, events);
   // A teammate who collects a loose ball takes over, as in Captain Tsubasa.

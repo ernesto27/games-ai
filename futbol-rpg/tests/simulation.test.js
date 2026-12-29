@@ -46,11 +46,12 @@ test('the clock advances in whole ticks and possession follows actual movement',
   // A carrier runs at 6 m/s.
   expect(player.x).toBeCloseTo(58.5);
   expect(state.ball).toEqual({ ownerId: player.id, x: player.x, y: player.y });
-  // Practice runs the clock 30 times faster: one real second is 30 match seconds.
-  expect(elapsedSeconds(state)).toBe(30);
+  // Practice runs the clock 45 times faster: one real second is 45 match seconds.
+  expect(elapsedSeconds(state)).toBe(45);
   expect(player.energy).toBe(76);
+  // The player the user moves never gets it back, not even standing still.
   run(2000, idle);
-  expect(player.energy).toBe(78);
+  expect(player.energy).toBe(76);
   run(10000, () => ({ x: -1, y: 0 }));
   expect(player.x).toBe(0);
   expect(player.moving).toBe(false);
@@ -72,6 +73,18 @@ test('a waiting keeper recovers one energy every four seconds, unless the ball i
   expect(rest(95)).toEqual([41, 40]);
 });
 
+test('everyone but the player on the ball recovers one energy every four seconds, even running', () => {
+  const state = clearRivals(createMatch(preview));
+  // A forward left behind runs back up the pitch.
+  const forward = state.players[10];
+  Object.assign(forward, { x: 5, y: 34 });
+  for (const player of state.players) player.energy = 40;
+  createRunner(state)(4000, idle);
+  expect(forward.x).toBeGreaterThan(25);
+  for (const player of state.players)
+    expect(player.energy).toBe(player.id === state.controlledId ? 40 : 41);
+});
+
 test('energy thresholds fire once even when a frame spans several ticks', () => {
   const state = clearRivals(createMatch(preview));
   const player = state.players[state.controlledId];
@@ -83,9 +96,12 @@ test('energy thresholds fire once even when a frame spans several ticks', () => 
     ['exhausted', 30],
   ]);
   expect(player.energy).toBe(0);
-  expect(run(2000, idle).map((e) => [e.type, e.tick])).toEqual([
-    ['stopped', 61],
-    ['recovered', 120],
+  // Once a teammate has the ball, he gets his breath back.
+  const teammate = state.players[6];
+  state.controlledId = teammate.id;
+  state.ball = { ownerId: teammate.id, x: teammate.x, y: teammate.y };
+  expect(run(5000, idle).filter((e) => e.type === 'recovered')).toMatchObject([
+    { playerId: player.id },
   ]);
   expect(player.energy).toBe(1);
 });
@@ -482,20 +498,20 @@ test('switching cycles all home outfielders and redirects held input without mov
   expect(state.ball.ownerId).toBe(20);
 });
 
-test('practice plays 90 minutes in three real minutes with halftime and no extra time', () => {
+test('practice plays 90 minutes in two real minutes with halftime and no extra time', () => {
   const first = clearRivals(createMatch(preview));
   const run = createRunner(first);
   expect(first.half).toBe('1st');
-  first.tick = 5399; // one tick before 45′
+  first.tick = 3599; // one tick before 45′
   run(1000 / 60, idle);
-  expect(first).toMatchObject({ tick: 5400, half: '2nd', controlledId: 20 });
+  expect(first).toMatchObject({ tick: 3600, half: '2nd', controlledId: 20 });
   expect(first.ball).toEqual({ ownerId: 20, x: 52.5, y: 34 });
   expect(elapsedSeconds(first)).toBe(45 * 60);
 
   const second = clearRivals(createMatch(preview));
   const finish = createRunner(second);
   second.half = '2nd';
-  second.tick = 10799; // one tick before 90′
+  second.tick = 7199; // one tick before 90′
   finish(1000 / 60, right);
   expect(second.half).toBe('FT');
   expect(elapsedSeconds(second)).toBe(90 * 60);

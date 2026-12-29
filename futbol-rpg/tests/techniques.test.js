@@ -3,14 +3,17 @@ import { preview } from './fixture.js';
 import { createMatch, createRunner, newAttack, snapshot } from '../src/simulation.js';
 import { checkEncounter, commands, finishEncounter } from '../src/encounters.js';
 import { sequence } from '../src/director.js';
-import { specials } from '../src/techniques.js';
+import { driveShot, specials } from '../src/techniques.js';
+import { driveShotMs, stadiumReadyMs } from '../src/director.js';
+import { preview as game } from '../src/match.js';
+import { selectKit } from '../src/kits.js';
 
 const [step, thread] = specials;
 
-test('only the regular shot is offered and the keeper saves without a special', () => {
+test('the keeper saves the regular shot without a special', () => {
   const match = createMatch(preview);
   const shots = commands.filter((command) => command.name === 'Shoot');
-  expect(shots).toEqual([{ name: 'Shoot', cost: 12 }]);
+  expect(shots).toEqual([{ name: 'Shoot', cost: 12 }, driveShot]);
   checkEncounter(match, true);
   expect(finishEncounter(match, shots[0])).toBe(true);
   expect(match.lastAction?.outcome).toBe('Saved');
@@ -109,4 +112,88 @@ test('AI specials are optional and replay identically at different playback rate
   expect(m.ai.log.join(' ')).toContain('Ghost Step vs Iron Slide');
   expect(m.players.every((p) => p.energy >= 0)).toBe(true);
   expect(replay).toEqual(m);
+});
+
+/** River against Boca, with the ball at the feet of the River player with this number.
+ * @param {number} number */
+function riverMatch(number) {
+  const kit = selectKit('?kit=river');
+  const home = { ...game.home, name: 'RIV', formation: kit.formation };
+  const match = createMatch({ ...game, player: kit.player, home });
+  const player = match.players.find((p) => p.team === 'home' && p.number === number);
+  if (!player) throw new Error('Missing player');
+  match.controlledId = player.id;
+  match.ball = { ownerId: player.id, x: player.x, y: player.y };
+  return { match, player };
+}
+
+test('only Francescoli has a special shot, as often as his energy allows', () => {
+  const { match, player } = riverMatch(9);
+  expect(match.players.filter((p) => p.hasDriveShot).map((p) => p.name)).toEqual(['Francescoli']);
+  const shoot = () => {
+    match.controlledId = player.id;
+    match.ball = { ownerId: player.id, x: player.x, y: player.y };
+    match.encounter = { defenderIds: [], manual: true };
+    return finishEncounter(match, driveShot);
+  };
+  for (const left of [60, 20]) {
+    expect(shoot()).toBe(true);
+    expect(match.lastAction).toMatchObject({ action: 'Shoot', technique: 'Drive Shot' });
+    expect(player.energy).toBe(left);
+  }
+  expect(shoot()).toBe(false);
+  expect(player.energy).toBe(20);
+
+  const other = riverMatch(10).match;
+  checkEncounter(other, true);
+  expect(finishEncounter(other, driveShot)).toBe(false);
+});
+
+test('the special shot scores as often from anywhere on the pitch, but not always', () => {
+  const [regular] = commands.filter((command) => command.name === 'Shoot');
+  /** Goals with only the keeper to beat.
+   * @param {typeof commands[number]} choice @param {number} metres From the goal line. */
+  function rate(choice, metres) {
+    let goals = 0;
+    for (let i = 0; i < 1000; i++) {
+      const { match, player } = riverMatch(9);
+      match.randomState = Math.imul(i, 2654435761) >>> 0;
+      for (const p of match.players) if (p.team === 'away' && p.role !== 'keeper') p.y = 0;
+      Object.assign(player, { x: 105 - metres, y: 34 });
+      Object.assign(match.ball, { x: 105 - metres, y: 34 });
+      checkEncounter(match, true);
+      finishEncounter(match, choice);
+      if (match.lastAction?.outcome === 'Goal') goals++;
+    }
+    return goals / 1000;
+  }
+  for (const metres of [18, 35, 60]) {
+    expect(rate(driveShot, metres)).toBeGreaterThan(0.9);
+    expect(rate(driveShot, metres)).toBeLessThan(0.98);
+    expect(rate(regular, metres)).toBeLessThan(0.4);
+  }
+});
+
+test('a drawn special shot is one scene before the keeper, without a title card', () => {
+  const { match, player } = riverMatch(9);
+  /** @param {import('../src/director.js').DrawnArt} art */
+  const clips = (art) =>
+    sequence(
+      {
+        actorId: player.id,
+        action: 'Shoot',
+        outcome: 'Saved',
+        playerId: 11,
+        faced: [11],
+        critical: false,
+        technique: 'Drive Shot',
+      },
+      match.players,
+      art,
+    ).clips.map((clip) => [clip.scene, clip.durationMs]);
+  expect(clips({ drive: () => true }).slice(0, 2)).toEqual([
+    ['drive', driveShotMs],
+    ['ready', stadiumReadyMs],
+  ]);
+  expect(clips({})[0][0]).toBe('closeup');
 });

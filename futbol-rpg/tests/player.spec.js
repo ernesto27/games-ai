@@ -152,7 +152,9 @@ test('player match clock runs and energy follows tactical movement', async ({ pa
   await expect(time).not.toHaveText(initial);
   await page.keyboard.up('ArrowLeft');
   const after = await energy();
-  await expect.poll(energy).toBeGreaterThan(after);
+  // Standing still does not give the player the user moves his energy back.
+  await page.waitForTimeout(1100);
+  expect(await energy()).toBeLessThanOrEqual(after);
 });
 
 test('numbered teams shift together and possession stays distinct from control', async ({
@@ -247,7 +249,7 @@ test('contact freezes the entire preview until one command is confirmed', async 
   // The full dribble lasts 3.64 seconds at normal speed.
   await expect(page.locator('body.cinematic')).toBeHidden({ timeout: 10000 });
   await expect(page.locator('#outcome')).toContainText('Gambeta ganada');
-  await expect.poll(energy).toBeGreaterThan(before - 6);
+  expect(await energy()).toBe(before - 6);
   await expect(menu).toBeHidden();
   await expect(page.locator('#controlled')).toHaveAttribute('cx', String(x));
   await page.keyboard.down('d');

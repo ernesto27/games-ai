@@ -113,6 +113,7 @@ export function createCinema(scene, kits) {
     stadiumShot: (id) => Boolean(kits[id].stadiumShot),
     // The header's jump borrows the first drawing of the interception.
     header: (id) => Boolean(kits[id].headerAnimation && kits[id].interceptAnimation),
+    drive: (id) => Boolean(kits[id].driveDetails && kits[id].stadiumShot),
     // It also covers a blocked shot or header, instead of the older block strip.
     intercept: (id) => Boolean(kits[id].interceptAnimation),
     sideRun: (id) => Boolean(kits[id].sideRun),
@@ -179,6 +180,7 @@ export function createCinema(scene, kits) {
       // The map would cover the boot and the ball. Hide it whether he reaches the ball or not,
       // so it gives nothing away.
       const intercepting =
+        frame.scene === 'drive' ||
         frame.scene === 'penalty' ||
         frame.scene === 'penaltyDive' ||
         frame.scene === 'netHit' ||

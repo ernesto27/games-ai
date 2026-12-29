@@ -3,7 +3,7 @@ import { cornerChance, punchCornerChance, startCorner } from './corners.js';
 import { kickoffNumber } from './formations.js';
 import { canBeFoul, foulChance, startFreeKick } from './freeKicks.js';
 import { keeperAgainst, startPenalty } from './penalties.js';
-import { specials, canUseTechnique } from './techniques.js';
+import { specials, canUseTechnique, driveShot } from './techniques.js';
 import { distance, passTargets, resolveAction } from './actions.js';
 import { inPenaltyArea, pitch, random, recoveringFromDribble } from './match.js';
 /** @typedef {ReturnType<typeof import('./simulation.js').createMatch>} Match */
@@ -19,6 +19,7 @@ export const commands = [
   { name: 'Shoot', cost: 12 },
   ...specials,
   { name: 'Header', cost: 12 },
+  driveShot,
 ];
 
 export const contactMetres = 4;

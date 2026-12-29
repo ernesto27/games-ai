@@ -29,7 +29,8 @@ test('a clear pass transfers movement and charges only the passer once', () => {
   checkEncounter(match, true);
   expect(finishEncounter(match, commands[1], 9)).toBe(true);
   expect(match.controlledId).toBe(9);
-  expect(match.players[9].energy).toBe(74);
+  // He paid for the pass once and has only begun to get his breath back.
+  expect(match.players[9].energy).toBeCloseTo(74, 1);
 });
 
 const [dribble, pass, shoot] = commands;

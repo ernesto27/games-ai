@@ -47,6 +47,7 @@ The scoreboard reveals goals when playback ends.
 | [src/mapControls.js](src/mapControls.js)                              | Held keys, input axes, directional receiver selection and focus loss                                                                          |
 | [src/actions.js](src/actions.js)                                      | Receiver selection, contested actions, defensive counters, possession outcomes and scoring                                                    |
 | [src/techniques.js](src/techniques.js)                                | Special moves, rating bonuses, costs and role requirements                                                                                    |
+| [src/driveShot.js](src/driveShot.js)                                  | Francescoli's special shot: his face, the wind-up, the boot on the ball and its glowing flight                                                |
 | [src/encounters.js](src/encounters.js)                                | Opponent proximity, repeat contact, possession checks, command costs and confirmation                                                         |
 | [src/corners.js](src/corners.js)                                      | Practice corners: where both teams stand and who can cut out the cross                                                                        |
 | [src/freeKicks.js](src/freeKicks.js)                                  | Practice fouls: which plays can be one, and setting up the free kick                                                                          |
@@ -413,10 +414,12 @@ one metre. Equal distances use the seeded generator stored in the match.
 
 `createRunner` accumulates elapsed milliseconds and in player mode reads input once per 60 Hz
 tick. It normalizes diagonals and clamps movement to the 105 × 68 pitch. Maximum
-speed is 9 m/s. Actual movement costs two energy points per second. Stationary
-players under keyboard control regain one per second. Zero energy emits an event
+speed is 9 m/s. Actual movement costs two energy points per second, and the player
+the user moves gets none back, even standing still. In practice play everyone else,
+rivals included, regains one every four seconds, running or not, except the rival on
+the ball (`restPlayers`). Zero energy emits an event
 and leaves movement available. The clock counts whole seconds from the initial
-match time.
+match time. The user's match plays its 90 minutes in two real minutes of play; AI matches take three.
 
 Each call returns movement, energy threshold and possession events in tick order.
 The HUD reads the latest state once per frame. A snapshot copies match data at
@@ -604,7 +607,7 @@ saves, picked with the arrows and Enter like any other play:
 
 Every dive costs the keeper 6 energy. From half his energy down he saves worse, up to 15 rating
 points less when exhausted (`saveFatigue` in [actions.js](src/actions.js)), for both teams and both
-saves. `restKeepers` in simulation.js gives a waiting keeper one point back every four seconds, only
+saves. `restPlayers` in simulation.js gives a waiting keeper one point back every four seconds, only
 while the ball is outside his own area.
 
 `answerShot` in [simulation.js](src/simulation.js) resolves the shot through
@@ -746,22 +749,28 @@ See the [action tests](tests/actions.test.js) for handoffs and interceptions.
 
 ## Special techniques
 
-For now the player's command menu offers only Dribble, Pass and Shoot, plus Header right after a pass received in the area. AI
-matches with Specials turned on still use the techniques below. Shoot costs
-12 energy and always follows the standard block and goalkeeper checks. Special
-shots and the keeper's special counter are deferred.
+The player's command menu offers Dribble, Pass and Shoot, plus Header right after a pass received in the area. River's
+Francescoli (#9) also has Drive Shot (`hasDriveShot` on the player), as often as his energy allows. AI matches with Specials turned on use the other
+techniques below. Shoot costs 12 energy. Both shots follow the same block and goalkeeper checks. The
+rival's special shot and the keeper's special counter are deferred. Distance does not weaken Drive
+Shot, unlike every other shot.
 
 | Move         | Eligible player                                   | Energy | Rating bonus |
 | ------------ | ------------------------------------------------- | -----: | -----------: |
 | Ghost Step   | Outfield ball carrier                             |     16 |  +22 dribble |
 | Laser Thread | Outfield passer                                   |     12 |     +16 pass |
 | Iron Slide   | First eligible outfield tackler facing Ghost Step |     10 |   +11 tackle |
+| Drive Shot   | Francescoli                                       |     40 |    +50 shoot |
 
 The menu and AI use `canUseTechnique` to check eligibility. `finishEncounter`
 validates the command again before spending energy or drawing randomness.
 `resolveAction` applies the bonus to the current action. Iron Slide costs
 energy when attempted, including a failed attempt. The result identifies
 the countering player so the director can show Iron Slide before that duel.
+
+Drive Shot plays test-animations' scene of the same name (`src/driveShot.js`) in place of the title
+card, the strike and the ball's flight. It borrows the volley drawings of `stadiumShot`;
+`driveDetails` in `roster.js` names the sheet with his face and his boot.
 
 Enable Specials in spectator mode or open `/?scene=ai&specials=on`.
 Both teams consider techniques under pressure with at least 40 energy.

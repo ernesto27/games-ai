@@ -3,6 +3,7 @@ import { actualizarConduccion, crearCesped } from './conduccion.js';
 import { actualizarAreaPase, duracionesPase } from './paseEstadio.js';
 import { actualizarEsquina, duracionesEsquina } from './esquina.js';
 import { actualizarDisparo, duracionesDisparo } from './disparoEstadio.js';
+import { actualizarDrive, cuadrosDrive } from './driveShot.js';
 import { actualizarPenal, duracionesPenal } from './penal.js';
 import { actualizarBarrida, cuadrosBarrida } from './barridaEstadio.js';
 import { actualizarIntercepcion, duracionesIntercepcion } from './intercepcion.js';
@@ -353,13 +354,13 @@ const JUGADORES = {
       },
       driveShot: {
         nombre: 'Drive Shot',
-        archivo: 'assets/francescoli/francescoli_drive_shot_37m05.webp',
-        frameWidth: 640,
-        frameHeight: 480,
-        primerPlano: true,
+        archivo: 'assets/francescoli/francescoli_drive_detalles.webp',
+        crearCuadros: cuadrosDrive,
+        requiere: 'disparoEstadio',
         fps: 12,
         loop: true,
-        duracionCuadro: [950, 850, 100, 650],
+        escenario: ESTADIO,
+        actualizarEscenario: actualizarDrive,
       },
       paseEstadio: {
         ...PASE_ESTADIO,
@@ -559,6 +560,7 @@ for (const [id, { animaciones }] of Object.entries(JUGADORES)) {
   const tieneConduccion = existe(animaciones.conduccion?.archivo);
   for (const [tipo, a] of Object.entries(animaciones)) {
     if (!existe(a.archivo) || (a.ciclosCarrera && !tieneConduccion)
+        || (a.requiere && !existe(animaciones[a.requiere]?.archivo))
         || (a.impulso && !existe(animaciones[a.impulso]?.archivo))) {
       delete animaciones[tipo];
     }
@@ -599,7 +601,7 @@ class AnimScene extends Phaser.Scene {
         if (a.reutiliza) continue;
         const key = clave(j, t);
         const frames = a.crearCuadros
-          ? a.crearCuadros(this.textures.get(key))
+          ? a.crearCuadros(this.textures.get(key), clave(j, a.requiere))
           : this.anims.generateFrameNumbers(key);
         if (a.impulso) frames.unshift({ key: clave(j, a.impulso), frame: 0 });
         if (a.duracionCuadro) {

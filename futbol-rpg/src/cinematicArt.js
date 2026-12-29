@@ -18,6 +18,7 @@ import { drawPunchDive, drawStadiumPunch } from './stadiumPunch.js';
 import { drawReferee } from './refereeScene.js';
 import { drawPenaltyDive, drawPenaltyNet, drawStadiumPenalty } from './stadiumPenalty.js';
 import { drawStadiumReady } from './stadiumReady.js';
+import { drawDriveShot } from './driveShot.js';
 import { drawStadiumShot } from './stadiumShot.js';
 import { drawStadiumTrap } from './stadiumTrap.js';
 import { drawStadiumSlide } from './stadiumSlide.js';
@@ -409,6 +410,7 @@ export function drawScene(ctx, kits, frame, backdrop) {
   else if (frame.scene === 'netHit' && frame.penalty)
     drawPenaltyNet(ctx, kits[frame.playerId], frame.penalty.aim, frame.progress);
   else if (frame.scene === 'corner') drawStadiumCorner(ctx, passer, frame.progress);
+  else if (frame.scene === 'drive') drawDriveShot(ctx, passer, frame.progress);
   else if (frame.stadium && frame.scene === 'strike')
     drawStadiumKick(ctx, passer, frame.progress, backdrop);
   else if (frame.stadium && frame.pass && frame.scene === 'flight')

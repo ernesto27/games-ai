@@ -12,9 +12,11 @@ import {
 import { element } from './hud.js';
 import { aims, takePenalty } from './penalties.js';
 import { aimNames, playNames, saveNames } from './spanish.js';
+import { driveShot } from './techniques.js';
 
-// The player chooses only the standard plays. AI matches can still use the techniques.
-const plays = commands.filter((command) => !('title' in command));
+// The player chooses the standard plays and Francescoli's special shot. AI matches can still use
+// the other techniques.
+const plays = commands.filter((command) => !('title' in command) || command === driveShot);
 const energyBlocks = 10;
 // The keeper's answers to a rival shot.
 /** @type {ReadonlyArray<import('./actions.js').Save>} */
@@ -64,7 +66,7 @@ export function commandMenu(scene, match, playAction, playShot) {
     cost.className = 'cost';
     cost.textContent = `${command.cost} EN`;
     costs.push(cost);
-    button.append(cursor, playNames[command.name], cost);
+    button.append(cursor, 'title' in command ? command.title : playNames[command.name], cost);
     button.addEventListener(
       'click',
       () => {
@@ -187,7 +189,8 @@ export function commandMenu(scene, match, playAction, playShot) {
         (receiving && plays[i].name !== 'Header') ||
         (plays[i].name === 'Dribble' && !defenderIds.length) ||
         // The header only appears after a pass received inside the rival's area.
-        (plays[i].name === 'Header' && !canHeader(match));
+        (plays[i].name === 'Header' && !canHeader(match)) ||
+        (plays[i] === driveShot && !player.hasDriveShot);
       button.disabled = !affordable(player, plays[i]);
       // Short of energy, the pass is still on offer as a tired pass.
       costs[i].textContent = plays[i].cost > player.energy ? 'CANSADO' : `${plays[i].cost} EN`;
