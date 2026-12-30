@@ -78,8 +78,10 @@ The scoreboard reveals goals when playback ends.
 | [src/hud.js](src/hud.js)                                              | DOM updates, accessible energy meter and numbered SVG markers (spread apart on the map only, so none overlap), ball and formation debug lines |
 | [src/match.js](src/match.js)                                          | Pitch size, preview ratings, seeded randomness, elapsed time and energy limits                                                                |
 | [src/loadingScreen.js](src/loadingScreen.js)                          | Block bar and percentage that cover the page until the match can start                                                                        |
-| [src/startMenu.js](src/startMenu.js)                                  | Title, instructions and Start button that hold the match, and its keys, until pressed                                                         |
-| [src/music.js](src/music.js)                                          | Looping background track for each team on the ball, and the goal's own; they stop on pause and while the tab is hidden                        |
+| [src/startMenu.js](src/startMenu.js)                                  | Title, instructions, difficulty and Start button that hold the match, and its keys, until pressed                                             |
+| [src/difficulty.js](src/difficulty.js)                                | What Easy, Regular and Hard change in the user's match                                                                                        |
+| [src/music.js](src/music.js)                                          | Looping track for each team on the ball, the goal's own and the sound of the referee's calls; silent on pause and in a hidden tab             |
+| [src/muteButton.js](src/muteButton.js)                                | Speaker button and M key that silence the music and turn it back on                                                                           |
 | [src/spanish.js](src/spanish.js)                                      | Spanish names of plays, outcomes, roles and halves shown in the River–Boca match; the rules keep the English words                            |
 | [src/metrics.js](src/metrics.js)                                      | Pure formatting of loading progress and frame diagnostics                                                                                     |
 
@@ -222,10 +224,10 @@ Each art entry carries `facesLeft` and its scene computes `heading = -1`, mirror
 (player, ball, shadows, streaks, the pan of the stand) through `screenX(x, heading)`. The drawing
 and the Monumental backdrop are never flipped. The keeper has none of this art.
 
-River #2 ([Ayala](public/players/river/ayala)), River #5 ([Astrada](public/players/river/astrada)), River #6 ([Berizzo](public/players/river/berizzo)), River #7 ([Salas](public/players/river/salas)),
+River #2 ([Ayala](public/players/river/ayala)), River #3 ([Sorín](public/players/river/sorin)), River #4 ([Díaz](public/players/river/diaz)), River #5 ([Astrada](public/players/river/astrada)), River #6 ([Berizzo](public/players/river/berizzo)), River #7 ([Salas](public/players/river/salas)),
 River #8 ([Monserrat](public/players/river/monserrat)), River #10 ([Gallardo](public/players/river/gallardo)),
-River #11 ([Berti](public/players/river/berti)) and Boca #9 ([Palermo](public/players/boca/palermo)) play all nine stadium scenes with their own
-drawings. Ayala, Astrada, Berizzo, Monserrat, Gallardo and Berti also receive passes with their own; the other River outfielders share Francescoli's
+River #11 ([Berti](public/players/river/berti)), Boca #2 ([Bermúdez](public/players/boca/bermudez)), Boca #4 ([Ibarra](public/players/boca/ibarra)), Boca #7 ([Barros Schelotto](public/players/boca/schelotto)) and Boca #9 ([Palermo](public/players/boca/palermo)) play all nine stadium scenes with their own
+drawings. All of them but Salas and Palermo also receive passes with their own; Salas shares Francescoli's
 (RIV #9). `outfielderArt` in `roster.js` lists the files
 a folder needs, and `appearance` prefers a player's own scenes to the ones his team shares. These
 players' remaining strips are still the shared ones.
@@ -592,6 +594,17 @@ outright and one at or above 0.95 loses outright. Otherwise a margin under
 - Shoot checks the same corridor toward the goal centre, then tests the
   goalkeeper once. Every metre beyond 12 reduces shooting by 1.3 points
   against the keeper. A goal increments the score and retains the scorer's ID for playback.
+
+### Difficulty
+
+The start menu sets `match.mode` to Easy, Regular or Hard from [difficulty.js](src/difficulty.js).
+Without a mode, as in AI matches, the plain rules above decide.
+
+- `resolveAction` adds the mode's `rivalRating` to Boca's side of every duel, but not to penalties.
+- The mode also sets how long Boca takes to decide and how fast it closes the user down.
+- `passRivals` adds the outfielder closest to the receiver to a pass that gains 5 m or travels
+  20 m, if he is within `markMetres`. Every metre beyond 20 costs the passer half a point.
+  Both teams' passes follow this, but corners do not.
 
 ### Keeper saves
 

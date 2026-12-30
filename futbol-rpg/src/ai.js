@@ -393,7 +393,9 @@ export function planPlay(match, ai) {
     match.controlledId = ownerId;
     const carrier = match.players[ownerId];
     const level = levels[carrier.team === 'home' ? 'normal' : ai.difficulty];
-    const delay = Math.round(level.reactionSeconds * ai.hz);
+    // The mode the user chose sets the pace of the rival in his match.
+    const { reactionSeconds } = match.mode ?? level;
+    const delay = Math.round(reactionSeconds * ai.hz);
     if (changed) ai.nextDecision = match.tick + delay;
     if (match.tick >= ai.nextDecision) {
       decide(match, ai, carrier);

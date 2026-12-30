@@ -132,6 +132,11 @@ export function createCinema(scene, kits) {
       const scene = movie?.frame?.scene;
       return scene === 'conceded' || scene === 'netHit' || scene === 'celebrate';
     },
+    /** Whether the referee is giving a corner, a free kick or a penalty. */
+    get call() {
+      const frame = movie?.frame;
+      return frame?.scene === 'whistle' && Boolean(frame.call);
+    },
     /** @param {ReturnType<typeof import('./simulation.js').createMatch>} match */
     play(match) {
       if (!match.lastAction) return;

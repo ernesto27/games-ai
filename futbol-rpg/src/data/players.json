@@ -137,17 +137,6 @@
       }
     },
     "2": {
-      "name": "Ibarra",
-      "skills": {
-        "dribble": 68,
-        "pass": 72,
-        "shoot": 52,
-        "tackle": 76,
-        "intercept": 74,
-        "block": 70
-      }
-    },
-    "3": {
       "name": "Bermúdez",
       "skills": {
         "dribble": 50,
@@ -158,18 +147,7 @@
         "block": 86
       }
     },
-    "4": {
-      "name": "Samuel",
-      "skills": {
-        "dribble": 52,
-        "pass": 64,
-        "shoot": 56,
-        "tackle": 86,
-        "intercept": 82,
-        "block": 84
-      }
-    },
-    "5": {
+    "3": {
       "name": "Arruabarrena",
       "skills": {
         "dribble": 66,
@@ -178,6 +156,28 @@
         "tackle": 74,
         "intercept": 72,
         "block": 68
+      }
+    },
+    "4": {
+      "name": "Ibarra",
+      "skills": {
+        "dribble": 68,
+        "pass": 72,
+        "shoot": 52,
+        "tackle": 76,
+        "intercept": 74,
+        "block": 70
+      }
+    },
+    "5": {
+      "name": "Serna",
+      "skills": {
+        "dribble": 60,
+        "pass": 74,
+        "shoot": 48,
+        "tackle": 86,
+        "intercept": 84,
+        "block": 70
       }
     },
     "6": {
@@ -192,14 +192,14 @@
       }
     },
     "7": {
-      "name": "Traverso",
+      "name": "Barros Schelotto",
       "skills": {
-        "dribble": 56,
-        "pass": 70,
-        "shoot": 50,
-        "tackle": 80,
-        "intercept": 78,
-        "block": 76
+        "dribble": 84,
+        "pass": 78,
+        "shoot": 82,
+        "tackle": 50,
+        "intercept": 56,
+        "block": 42
       }
     },
     "8": {
@@ -236,14 +236,14 @@
       }
     },
     "11": {
-      "name": "Barros Schelotto",
+      "name": "Samuel",
       "skills": {
-        "dribble": 84,
-        "pass": 78,
-        "shoot": 82,
-        "tackle": 50,
-        "intercept": 56,
-        "block": 42
+        "dribble": 52,
+        "pass": 64,
+        "shoot": 56,
+        "tackle": 86,
+        "intercept": 82,
+        "block": 84
       }
     }
   }

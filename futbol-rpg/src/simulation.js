@@ -113,6 +113,9 @@ export function createMatch(initial, seed = 1, difficulty, knockout = false) {
     cpu: difficulty
       ? null
       : { ...createAI('normal', ticksPerSecond, false), ...practicePositioning, remainingTicks: 0 },
+    /** The user's difficulty, chosen on the start menu. Without one the plain ratings decide.
+     * @type {import('./difficulty.js').Mode | null} */
+    mode: null,
     home: { ...initial.home },
     away: { ...initial.away },
     // Practice play opens with a kickoff, and `placeKickoff` sets this again after each goal.
@@ -270,7 +273,10 @@ function moveOthers(match) {
     shiftFormations(match);
     return {};
   }
-  const targets = positionTeams(match, playerPossessionPositioning);
+  const targets = positionTeams(match, {
+    ...playerPossessionPositioning,
+    pressSpeed: match.mode?.pressSpeed ?? practicePositioning.pressSpeed,
+  });
   let pressingId;
   /** @type {Set<number>} */
   const runners = new Set();

@@ -73,6 +73,26 @@ export function inLane(from, to, opponents) {
   return lane.sort((a, b) => a.along - b.along).map((entry) => entry.player);
 }
 
+// A pass that gains this much ground, or travels this far, gives the receiver's marker time to
+// fight for it. Beyond longPassMetres every metre also costs the passer rating points.
+const forwardPassMetres = 5;
+const longPassMetres = 20;
+const longPassPerMetre = 0.5;
+
+/** Opponents a pass has to beat, in travel order. With a difficulty mode, a risky pass also meets
+ * the outfielder closest to the receiver.
+ * @param {Player} from @param {Player} to @param {Player[]} opponents
+ * @param {import('./difficulty.js').Mode | null} mode */
+export function passRivals(from, to, opponents, mode) {
+  const lane = inLane(from, to, opponents);
+  const gain = (to.x - from.x) * (from.team === 'home' ? 1 : -1);
+  if (!mode || (gain < forwardPassMetres && distance(from, to) < longPassMetres)) return lane;
+  const markers = opponents
+    .filter((p) => p.role !== 'keeper' && distance(p, to) <= mode.markMetres)
+    .sort((a, b) => distance(a, to) - distance(b, to));
+  return markers.length && !lane.includes(markers[0]) ? [...lane, markers[0]] : lane;
+}
+
 /** @param {Match} match @param {Player} player */
 export function giveBall(match, player) {
   match.ball = { ownerId: player.id, x: player.x, y: player.y };
@@ -114,14 +134,16 @@ function contest(match, attack, defence) {
  * @param {number} [penalty] Rating points the carrier loses, for a tired pass.
  * @returns {ActionResult} */
 export function resolveAction(match, action, defenderIds, target, special, save, penalty = 0) {
-  const { players, controlledId } = match;
+  const { players, controlledId, mode } = match;
   const carrier = players[controlledId];
   const opponents = players.filter((p) => p.team !== carrier.team);
   const goal = { x: carrier.team === 'home' ? pitch.width : 0, y: pitch.height / 2 };
   /** @type {number[]} */
   const faced = [];
   let critical = false;
-  const bonus = (special?.bonus ?? 0) - penalty;
+  // The rival's points count for him when he attacks and against the user when he defends.
+  const edge = (mode?.rivalRating ?? 0) * (carrier.team === 'away' ? 1 : -1);
+  const bonus = (special?.bonus ?? 0) - penalty + edge;
   /** @type {Pick<ActionResult,'technique'|'counter'|'delivery'|'save'>} */
   const moves = {};
   if (save) moves.save = save;
@@ -172,12 +194,18 @@ export function resolveAction(match, action, defenderIds, target, special, save,
   const path =
     pass && match.corner === 'kick'
       ? cornerMarker(target, opponents)
-      : inLane(carrier, pass ? target : goal, opponents);
+      : pass
+        ? passRivals(carrier, target, opponents, mode)
+        : inLane(carrier, goal, opponents);
+  const longPass =
+    mode && match.corner !== 'kick'
+      ? Math.max(0, distance(carrier, target) - longPassMetres) * longPassPerMetre
+      : 0;
   for (const opponent of path) {
     if (!pass && opponent.role === 'keeper') continue;
     faced.push(opponent.id);
     const duel = pass
-      ? contest(match, carrier.skills.pass + bonus, opponent.skills.intercept)
+      ? contest(match, carrier.skills.pass + bonus - longPass, opponent.skills.intercept)
       : contest(match, carrier.skills.shoot + bonus, opponent.skills.block);
     critical ||= duel.critical;
     if (duel.loose) return result('Loose ball', opponent);

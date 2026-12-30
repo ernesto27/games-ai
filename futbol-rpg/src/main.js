@@ -12,6 +12,7 @@ import artwork from '../generated_images/exec-ef5c2037-0e1e-45f9-b7cd-e644d2433b
 import { loadingScreen } from './loadingScreen.js';
 import { startMenu } from './startMenu.js';
 import { createMusic } from './music.js';
+import { muteButton } from './muteButton.js';
 import { debugMessage, loadingMessage } from './metrics.js';
 
 import '@fontsource/barlow-condensed/latin-800-italic.css';
@@ -115,13 +116,17 @@ class Pitch extends Phaser.Scene {
       if (mode === 'player') {
         const music = createMusic();
         // Before every other key listener, so its key guard runs first.
-        const menu = startMenu(music.play);
+        const menu = startMenu((difficultyMode) => {
+          match.mode = difficultyMode;
+          music.play();
+        });
         this.events.once('shutdown', () => {
           menu.close();
           music.stop();
         });
+        const controls = new AbortController();
+        muteButton(music.mute, controls.signal);
         // Pausing the scene freezes the match, the cinematic, the stadium and the runner.
-        const pauseListeners = new AbortController();
         createPause((paused) => {
           if (paused) {
             music.pause();
@@ -135,8 +140,8 @@ class Pitch extends Phaser.Scene {
             // The command menu re-enables Command on the next frame.
             /** @type {HTMLButtonElement} */ (element('switch-player')).disabled = false;
           }
-        }, pauseListeners.signal);
-        this.events.once('shutdown', () => pauseListeners.abort());
+        }, controls.signal);
+        this.events.once('shutdown', () => controls.abort());
         const { readInput } = keyboard(this);
         const cinema = createCinema(this, this.kits);
         const run = createRunner(match);
@@ -244,6 +249,9 @@ class Pitch extends Phaser.Scene {
         const corner = element('debug-corner');
         const rivalCorner = element('debug-rival-corner');
         corner.hidden = rivalCorner.hidden = false;
+        const foulSound = element('debug-foul-sound');
+        foulSound.hidden = false;
+        foulSound.onclick = music.playFoul;
         const foul = element('debug-foul');
         const rivalFoul = element('debug-rival-foul');
         foul.hidden = rivalFoul.hidden = false;
@@ -281,6 +289,8 @@ class Pitch extends Phaser.Scene {
           head.hidden = true;
           corner.onclick = rivalCorner.onclick = null;
           corner.hidden = rivalCorner.hidden = true;
+          foulSound.onclick = null;
+          foulSound.hidden = true;
           foul.onclick = rivalFoul.onclick = null;
           foul.hidden = rivalFoul.hidden = true;
           penalty.onclick = rivalPenalty.onclick = null;
@@ -311,6 +321,7 @@ class Pitch extends Phaser.Scene {
           if (!cinema.playing && match.ball.ownerId !== null)
             music.possession(match.players[match.ball.ownerId].team === 'home' ? 'home' : 'away');
           music.goal(cinema.goal);
+          music.call(cinema.call);
           if (!cinema.playing) blowWhistle();
           if (cinema.playing) return;
           syncMenu();

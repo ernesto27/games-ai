@@ -11,16 +11,22 @@ const themes = {
 const fadeSeconds = 0.05;
 // The silence between a goal appearing on screen and its track.
 const goalDelaySeconds = 1;
-// The silence between the end of the goal's track and the return of the background one.
+// The silence between the end of the goal's track, or of a call's sound, and the return of the
+// background one.
 const pauseSeconds = 1;
 
 /** The match's background tracks, on a loop: one for each team's spells on the ball. Browsers
  * only allow sound after a click or a key, so the first `play` must come from one. The music falls
  * silent while the tab is hidden, as play does. A goal has its own track, and the background one
- * starts over after it. A track that cannot play leaves the match running without sound. */
+ * starts over after it, as it does after the short sound of the referee's calls. Muting only turns
+ * the volume down, so the tracks go on in silence. A track that cannot play leaves the match running
+ * without sound. */
 export function createMusic() {
   // An <audio> element leaves a gap each time it starts over; a buffer repeats without one.
   const context = new AudioContext();
+  // Every track goes through this volume, so muting silences them all.
+  const master = context.createGain();
+  master.connect(context.destination);
   const listeners = new AbortController();
   const { signal } = listeners;
   let wanted = false;
@@ -30,9 +36,12 @@ export function createMusic() {
   let side = 'home';
   /** @type {AudioBuffer | undefined} */
   let goalSound;
+  /** @type {AudioBuffer | undefined} */
+  let foulSound;
+  let callShown = false;
   let goalShown = false;
   let goalPlaying = false;
-  /** When the pause after a goal ends, on the context's clock. */
+  /** When the pause after a goal or a call ends, on the context's clock. */
   let quietUntil = 0;
   /** Stops the background track, if it is playing. */
   let endTheme = () => {};
@@ -66,7 +75,7 @@ export function createMusic() {
     }
     const output = context.createGain();
     output.gain.value = volume;
-    track.connect(output).connect(context.destination);
+    track.connect(output).connect(master);
     track.start(at);
     const end = () => {
       output.gain.setTargetAtTime(0, context.currentTime, fadeSeconds);
@@ -74,7 +83,7 @@ export function createMusic() {
     };
     return { track, end };
   };
-  /** Start the track of the side on the ball. After a goal it waits for the pause to end. */
+  /** Start the track of the side on the ball, once any pause has ended. */
   const startTheme = () => {
     if (goalPlaying) return;
     endTheme();
@@ -98,6 +107,14 @@ export function createMusic() {
     };
     track.onended = () => endGoal();
   };
+  const playFoul = () => {
+    if (!foulSound) return;
+    const now = context.currentTime;
+    start(foulSound, now);
+    // Cut the background track and start it over once this sound and a pause have ended.
+    quietUntil = now + foulSound.duration + pauseSeconds;
+    startTheme();
+  };
   /** @param {Side} name */
   const loadTheme = async (name) => {
     themeSounds.set(name, await load(themes[name].url));
@@ -106,11 +123,15 @@ export function createMusic() {
   const loadGoal = async () => {
     goalSound = await load('./audio/goal.mp3');
   };
+  const loadFoul = async () => {
+    foulSound = await load('./audio/foul.mp3');
+  };
   document.addEventListener('visibilitychange', sync, { signal });
   sync();
   loadTheme('home').catch(warn);
   loadTheme('away').catch(warn);
   loadGoal().catch(warn);
+  loadFoul().catch(warn);
   /** @param {boolean} next */
   const set = (next) => {
     wanted = next;
@@ -119,6 +140,10 @@ export function createMusic() {
   return {
     play: () => set(true),
     pause: () => set(false),
+    /** @param {boolean} muted */
+    mute(muted) {
+      master.gain.value = muted ? 0 : 1;
+    },
     /** Change to a team's track when it takes the ball.
      * @param {Side} next */
     possession(next) {
@@ -134,6 +159,15 @@ export function createMusic() {
       if (shown) startGoal();
       else endGoal();
     },
+    /** Play the sound of a corner, free kick or penalty once, as the referee gives it.
+     * @param {boolean} shown Whether his call is on screen on this frame. */
+    call(shown) {
+      if (shown === callShown) return;
+      callShown = shown;
+      if (shown) playFoul();
+    },
+    /** Play that sound now, for the debug tools. */
+    playFoul,
     stop() {
       listeners.abort();
       context.close().catch(warn);

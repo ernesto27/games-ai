@@ -51,13 +51,14 @@ test('equal numbers on opposing teams have independent portraits and uniforms', 
   });
   expect(players[12]).toMatchObject({
     team: 'BOC',
-    player: { number: 2, name: 'Ibarra' },
+    player: { number: 2, name: 'Bermúdez' },
+    captain: true,
     shirt: '#1f3c9f',
     sash: '#f7c21b',
     band: true,
   });
-  expect(players[13].player).toEqual({ number: 3, name: 'Bermúdez' });
-  expect(players[13].captain).toBe(true);
+  expect(players[21].player).toEqual({ number: 11, name: 'Samuel' });
+  expect(players[21].captain).toBe(false);
   expect(players[6]).toMatchObject({
     player: { number: 7, name: 'Salas' },
     body: { shoulders: 1.04, torso: 0.95, muscle: 1.09 },
@@ -79,10 +80,10 @@ test('equal numbers on opposing teams have independent portraits and uniforms', 
   );
 });
 
-test('every River outfielder but Ayala, Astrada, Berizzo, Salas, Monserrat, Gallardo, Berti and the keeper shares the slide, beat, side run, interception, header and celebration', () => {
+test('every River outfielder but Ayala, Sorín, Díaz, Astrada, Berizzo, Salas, Monserrat, Gallardo, Berti and the keeper shares the slide, beat, side run, interception, header and celebration', () => {
   const match = createMatch(initial);
   for (const player of match.players.filter(
-    (p) => p.team === 'home' && ![2, 5, 6, 7, 8, 10, 11].includes(p.number),
+    (p) => p.team === 'home' && ![2, 3, 4, 5, 6, 7, 8, 10, 11].includes(p.number),
   )) {
     const { receiveAnimation, slideAnimation, beatAnimation, sideRun } = appearance(
       kit,
@@ -124,12 +125,17 @@ test('every River outfielder but Ayala, Astrada, Berizzo, Salas, Monserrat, Gall
 
 test.each([
   { name: 'Ayala', team: 'home', number: 2, folder: '/players/river/ayala' },
+  { name: 'Sorín', team: 'home', number: 3, folder: '/players/river/sorin' },
+  { name: 'Díaz', team: 'home', number: 4, folder: '/players/river/diaz' },
   { name: 'Astrada', team: 'home', number: 5, folder: '/players/river/astrada' },
   { name: 'Berizzo', team: 'home', number: 6, folder: '/players/river/berizzo' },
   { name: 'Salas', team: 'home', number: 7, folder: '/players/river/salas' },
   { name: 'Monserrat', team: 'home', number: 8, folder: '/players/river/monserrat' },
   { name: 'Gallardo', team: 'home', number: 10, folder: '/players/river/gallardo' },
   { name: 'Berti', team: 'home', number: 11, folder: '/players/river/berti' },
+  { name: 'Bermúdez', team: 'away', number: 2, folder: '/players/boca/bermudez' },
+  { name: 'Ibarra', team: 'away', number: 4, folder: '/players/boca/ibarra' },
+  { name: 'Barros Schelotto', team: 'away', number: 7, folder: '/players/boca/schelotto' },
   { name: 'Palermo', team: 'away', number: 9, folder: '/players/boca/palermo' },
 ])(
   '$name plays every stadium scene with his own drawings, and nobody else has them',
@@ -158,9 +164,11 @@ test.each([
   },
 );
 
-test("every Boca outfielder shares Riquelme's mirrored side-on run, but not Palermo or the keeper", () => {
+test("every Boca outfielder shares Riquelme's mirrored side-on run, but not Bermúdez, Ibarra, Barros Schelotto, Palermo or the keeper", () => {
   const match = createMatch(initial);
-  for (const player of match.players.filter((p) => p.team === 'away' && p.number !== 9)) {
+  for (const player of match.players.filter(
+    (p) => p.team === 'away' && ![2, 4, 7, 9].includes(p.number),
+  )) {
     const { sideRun } = appearance(kit, match, player);
     if (player.role === 'keeper') expect(sideRun).toBeUndefined();
     else {
@@ -170,9 +178,11 @@ test("every Boca outfielder shares Riquelme's mirrored side-on run, but not Pale
   }
 });
 
-test("every Boca outfielder shares Riquelme's pass, framed toward the left, but not Palermo or the keeper", () => {
+test("every Boca outfielder shares Riquelme's pass, framed toward the left, but not Bermúdez, Ibarra, Barros Schelotto, Palermo or the keeper", () => {
   const match = createMatch(initial);
-  for (const player of match.players.filter((p) => p.team === 'away' && p.number !== 9)) {
+  for (const player of match.players.filter(
+    (p) => p.team === 'away' && ![2, 4, 7, 9].includes(p.number),
+  )) {
     const { stadiumPass } = appearance(kit, match, player);
     if (player.role === 'keeper') expect(stadiumPass).toBeUndefined();
     else {
@@ -182,7 +192,7 @@ test("every Boca outfielder shares Riquelme's pass, framed toward the left, but 
   }
 });
 
-test("every Boca outfielder shares Riquelme's drawn moves, facing left, but not Palermo or the keeper", () => {
+test("every Boca outfielder shares Riquelme's drawn moves, facing left, but not Bermúdez, Ibarra, Barros Schelotto, Palermo or the keeper", () => {
   const match = createMatch(initial);
   const names = /** @type {const} */ ([
     'beatAnimation',
@@ -192,7 +202,9 @@ test("every Boca outfielder shares Riquelme's drawn moves, facing left, but not 
     'stadiumShot',
     'cornerAnimation',
   ]);
-  for (const player of match.players.filter((p) => p.team === 'away' && p.number !== 9)) {
+  for (const player of match.players.filter(
+    (p) => p.team === 'away' && ![2, 4, 7, 9].includes(p.number),
+  )) {
     const art = appearance(kit, match, player);
     if (player.role === 'keeper') {
       for (const name of names) expect(art[name]).toBeUndefined();
@@ -255,9 +267,9 @@ test('River and Boca share field sprites and Francescoli keeps his own shot', ()
       expect(design.runAnimation).toEqual(
         design.team === 'RIV' ? teamSprites?.runAnimation : undefined,
       );
-      // Sorín, Díaz and Francescoli shoot with Francescoli's drawings. The rest of River's
-      // outfielders, and Palermo, have their own.
-      const own = design.team === 'RIV' ? [2, 5, 6, 7, 8, 10, 11] : [9];
+      // Every River outfielder and Bermúdez, Ibarra, Barros Schelotto and Palermo shoot with their
+      // own drawings.
+      const own = design.team === 'RIV' ? [2, 3, 4, 5, 6, 7, 8, 10, 11] : [2, 4, 7, 9];
       const sharedShot = { RIV: francescoli, BOC: riquelme };
       if (!own.includes(player.number))
         expect(design.stadiumShot).toEqual(
@@ -289,7 +301,7 @@ test('the passer keeps the kick and the receiver gets the last clip and control'
   expect(match.controlledId).toBe(7);
 });
 
-test('each team shares its drawings of a received pass, but Ayala, Astrada, Berizzo, Monserrat, Gallardo and Berti have their own', () => {
+test('each team shares its drawings of a received pass, but Ayala, Sorín, Díaz, Astrada, Berizzo, Monserrat, Gallardo, Berti, Bermúdez, Ibarra and Barros Schelotto have their own', () => {
   const match = createMatch(initial);
   for (const player of match.players) {
     const { areaPassAnimation, trapAnimation } = appearance(kit, match, player);
@@ -301,6 +313,8 @@ test('each team shares its drawings of a received pass, but Ayala, Astrada, Beri
     const home = player.team === 'home';
     const own = new Map([
       [2, 'river/ayala'],
+      [3, 'river/sorin'],
+      [4, 'river/diaz'],
       [5, 'river/astrada'],
       [6, 'river/berizzo'],
       [8, 'river/monserrat'],
@@ -308,7 +322,13 @@ test('each team shares its drawings of a received pass, but Ayala, Astrada, Beri
       [11, 'river/berti'],
     ]);
     const river = own.get(player.number) ?? 'river/francescoli';
-    const folder = home ? river : 'boca/riquelme';
+    const ownBoca = new Map([
+      [2, 'boca/bermudez'],
+      [4, 'boca/ibarra'],
+      [7, 'boca/schelotto'],
+    ]);
+    const boca = ownBoca.get(player.number) ?? 'boca/riquelme';
+    const folder = home ? river : boca;
     expect(areaPassAnimation?.src).toBe(`/players/${folder}/area-pass-stadium.webp`);
     expect(Boolean(areaPassAnimation?.facesLeft)).toBe(!home);
     expect(trapAnimation?.src).toBe(`/players/${folder}/trap-stadium.webp`);

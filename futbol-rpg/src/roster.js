@@ -207,8 +207,8 @@ function trapArt(folder, facesLeft) {
   };
 }
 
-// Boca's drawings face left and are traced over the same poses, so they share the corner's
-// measurements too.
+// Boca's drawings face left. Riquelme's and Palermo's are traced over the same poses, so they
+// share the corner's measurements too.
 /** @type {Parameters<typeof outfielderArt>[1]} */
 const boca = {
   corner: { height: 448, bootX: [257, 256, 253, 254, 275, 271] },
@@ -234,23 +234,13 @@ export const roster = {
       trapAnimation: trapArt('/players/river/ayala'),
     },
     3: {
+      // His own stadium scenes, instead of the ones the other River outfielders share.
+      ...outfielderArt('/players/river/sorin', {
+        corner: { height: 442, bootX: [240, 247, 251, 274, 236, 249] },
+      }),
+      areaPassAnimation: areaPassArt('/players/river/sorin'),
+      trapAnimation: trapArt('/players/river/sorin'),
       river97: 'short',
-      runner: {
-        front: '/players/river/sorin/run-front.webp',
-        side: '/players/river/sorin/run-side.webp',
-        frontCycle: eightFrameStride,
-        sideCycle: eightFrameStride,
-        strideMetres: 4.2,
-      },
-      animations: {
-        pass: { src: '/players/river/sorin/pass-ground.webp', frames: 6 },
-        dribble: { src: '/players/river/sorin/dribble.webp', frames: 6, view: 'side' },
-        receive: { src: '/players/river/sorin/receive.webp', frames: 6 },
-        shoot: { src: '/players/river/sorin/shoot.webp', frames: 6 },
-        tackle: { src: '/players/river/sorin/tackle.webp', frames: 6, view: 'side' },
-        block: { src: '/players/river/sorin/block.webp', frames: 6, view: 'side' },
-        celebrate: { src: '/players/river/sorin/celebrate.webp', frames: 6 },
-      },
       portrait: {
         src: '/players/river/sorin/head.webp',
         turn: '/players/river/sorin/turn.webp',
@@ -259,23 +249,13 @@ export const roster = {
       menu: { avatar: '/players/river/sorin/avatar.webp' },
     },
     4: {
+      // His own stadium scenes, instead of the ones the other River outfielders share.
+      ...outfielderArt('/players/river/diaz', {
+        corner: { height: 441, bootX: [243, 250, 254, 267, 245, 247] },
+      }),
+      areaPassAnimation: areaPassArt('/players/river/diaz'),
+      trapAnimation: trapArt('/players/river/diaz'),
       river97: 'short',
-      runner: {
-        front: '/players/river/diaz/run-front.webp',
-        side: '/players/river/diaz/run-side.webp',
-        frontCycle: eightFrameStride,
-        sideCycle: eightFrameStride,
-        strideMetres: 4.2,
-      },
-      animations: {
-        pass: { src: '/players/river/diaz/pass-ground.webp', frames: 6 },
-        dribble: { src: '/players/river/diaz/dribble.webp', frames: 6, view: 'side' },
-        receive: { src: '/players/river/diaz/receive.webp', frames: 6 },
-        shoot: { src: '/players/river/diaz/shoot.webp', frames: 6 },
-        tackle: { src: '/players/river/diaz/tackle.webp', frames: 6, view: 'side' },
-        block: { src: '/players/river/diaz/block.webp', frames: 6, view: 'side' },
-        celebrate: { src: '/players/river/diaz/celebrate.webp', frames: 6 },
-      },
       portrait: {
         src: '/players/river/diaz/head.webp',
         turn: '/players/river/diaz/turn.webp',
@@ -304,23 +284,6 @@ export const roster = {
       ...outfielderArt('/players/river/salas', {
         corner: { height: 457, bootX: [252, 256, 259, 262, 238, 244] },
       }),
-      animations: {
-        pass: { src: '/players/river/salas/pass-ground.png', frames: 6 },
-        shoot: {
-          src: '/players/river/salas/shoot-v2.png',
-          frames: 8,
-          // Run-up, plant, swing, contact, two follow-throughs, recovery and landing.
-          frameStarts: [0, 0.14, 0.24, 0.32, 0.38, 0.47, 0.62, 0.78],
-        },
-      },
-      runner: {
-        front: '/players/river/salas/run-front.png',
-        side: '/players/river/salas/run-side.png',
-        steps: {
-          front: '/players/river/salas/step-front.png',
-          side: '/players/river/salas/step-side.png',
-        },
-      },
       body: { shoulders: 1.04, torso: 0.95, muscle: 1.09 },
       river97: 'short',
       strideMetres: 4.4,
@@ -429,7 +392,34 @@ export const roster = {
         src: '/players/boca/cordoba/portrait.webp',
       },
     },
-    3: { captain: true },
+    2: {
+      // His own stadium scenes, instead of the ones the other Boca outfielders share.
+      ...outfielderArt('/players/boca/bermudez', {
+        ...boca,
+        corner: { height: 447, bootX: [254, 262, 257, 261, 269, 270] },
+      }),
+      areaPassAnimation: areaPassArt('/players/boca/bermudez', true),
+      trapAnimation: trapArt('/players/boca/bermudez', true),
+      captain: true,
+    },
+    4: {
+      // His own stadium scenes, instead of the ones the other Boca outfielders share.
+      ...outfielderArt('/players/boca/ibarra', {
+        ...boca,
+        corner: { height: 447, bootX: [261, 263, 260, 252, 270, 264] },
+      }),
+      areaPassAnimation: areaPassArt('/players/boca/ibarra', true),
+      trapAnimation: trapArt('/players/boca/ibarra', true),
+    },
+    7: {
+      // His own stadium scenes, instead of the ones the other Boca outfielders share.
+      ...outfielderArt('/players/boca/schelotto', {
+        ...boca,
+        corner: { height: 448, bootX: [267, 264, 254, 243, 269, 254] },
+      }),
+      areaPassAnimation: areaPassArt('/players/boca/schelotto', true),
+      trapAnimation: trapArt('/players/boca/schelotto', true),
+    },
     9: {
       // His own stadium scenes, instead of the ones the other Boca outfielders share.
       ...outfielderArt('/players/boca/palermo', boca),

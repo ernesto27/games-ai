@@ -449,6 +449,30 @@ button:disabled {
   display: flex;
   font-size: max(7px, calc(1.2 * var(--cq)));
 }
+/* Sound on or off: at the right, under the rival's tag, during scenes too. */
+#mute:not([hidden]) {
+  position: absolute;
+  top: 16%;
+  right: 2%;
+  z-index: 1;
+  display: flex;
+  padding: max(3px, calc(0.5 * var(--cq)));
+  background: #0b2a66d9;
+  border-radius: calc(0.6 * var(--cq));
+}
+#mute svg {
+  width: max(12px, calc(1.8 * var(--cq)));
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+#mute path:first-child {
+  stroke: none;
+}
+#mute[aria-pressed='true'] .waves,
+#mute[aria-pressed='false'] .cross {
+  display: none;
+}
 #actions button {
   padding: calc(0.8 * var(--cq)) calc(1.1 * var(--cq));
   background: #0b2a66d9;
@@ -1108,6 +1132,38 @@ body:not(.spectator) footer:has(#retry:not([hidden])) {
 }
 #start-menu dd {
   margin: 0;
+}
+#start-menu fieldset {
+  display: flex;
+  gap: 0.8em;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+#start-menu legend {
+  margin: 0 auto 0.6em;
+  padding: 0;
+  color: #f8b800;
+}
+/* The radio stays reachable by keyboard and screen readers; its label is what shows. */
+#start-menu input {
+  position: absolute;
+  opacity: 0;
+}
+#start-menu label span {
+  display: block;
+  padding: 0.6em 1em;
+  border: 2px solid #7c7c7c;
+  cursor: pointer;
+}
+#start-menu input:checked + span {
+  color: #000;
+  background: #f8b800;
+  border-color: #f8b800;
+}
+#start-menu input:focus-visible + span {
+  outline: 2px solid #fcfcfc;
+  outline-offset: 3px;
 }
 #start {
   padding: 1em 2.4em;

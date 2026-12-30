@@ -604,6 +604,23 @@ test('the start menu holds the match until Start is pressed', async ({ page }) =
   await expect(page.locator('body')).toHaveClass(/referee/);
 });
 
+test('the start menu asks for the difficulty in every match', async ({ page }) => {
+  await page.goto('/?scene=player&kit=river');
+  await expect(page.getByRole('radio', { name: 'Regular' })).toBeChecked();
+  // Left and Right move along the three modes and stop at the ends.
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.getByRole('radio', { name: 'Fácil' })).toBeChecked();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('radio', { name: 'Regular' })).toBeChecked();
+  await page.getByText('Difícil', { exact: true }).click();
+  await expect(page.getByRole('radio', { name: 'Difícil' })).toBeChecked();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog', { name: 'Futbol RPG' })).toBeHidden();
+  await page.reload();
+  await expect(page.getByRole('radio', { name: 'Regular' })).toBeChecked();
+});
+
 test('the music starts with the match and stops while it is paused', async ({ page }) => {
   // Keep the looping track as it starts, so its state can be read.
   await page.addInitScript(() => {
@@ -634,6 +651,41 @@ test('the music starts with the match and stops while it is paused', async ({ pa
   expect(loop.loopEnd).toBeLessThan(loop.duration);
 });
 
+test('the button and M silence the music, during a pause too', async ({ page }) => {
+  // Keep the last volume wired to the speakers: the music's, as Phaser wires its own earlier.
+  await page.addInitScript(() => {
+    const node = globalThis.AudioNode.prototype;
+    const connect = /** @type {Function} */ (node.connect);
+    Object.assign(node, {
+      connect(/** @type {unknown[]} */ ...args) {
+        if (args[0] instanceof globalThis.AudioDestinationNode)
+          Object.assign(globalThis, { master: this });
+        return connect.apply(this, args);
+      },
+    });
+  });
+  const volume = () => page.evaluate(() => Reflect.get(globalThis, 'master').gain.value);
+  await page.goto('/?scene=player&kit=river');
+  await startMatch(page);
+  const mute = page.getByRole('button', { name: 'Silenciar' });
+  await expect(mute).toHaveAttribute('aria-pressed', 'false');
+  expect(await volume()).toBe(1);
+  await mute.click();
+  await expect(mute).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(volume).toBe(0);
+  // Space skips the referee instead of pressing the button again.
+  await expect(page.locator('body.referee')).toBeVisible();
+  await page.keyboard.press('Space');
+  await expect(page.locator('body.referee')).toHaveCount(0);
+  await expect(mute).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('p');
+  await expect(page.locator('body')).toHaveClass(/paused/);
+  await page.keyboard.press('m');
+  await expect(mute).toHaveAttribute('aria-pressed', 'false');
+  await expect.poll(volume).toBe(1);
+  await expect(page.locator('body')).toHaveClass(/paused/);
+});
+
 test('a goal plays its own track once, then the match music starts over', async ({ page }) => {
   // Count the tracks as they start and end. Only the match's own one loops.
   await page.addInitScript(() => {
@@ -661,6 +713,47 @@ test('a goal plays its own track once, then the match music starts over', async 
   // Skipping its scenes cuts it.
   await page.keyboard.press('Space');
   await expect.poll(tracks).toEqual({ match: 2, goal: 1, goalEnded: 1 });
+});
+
+test('a corner, a free kick and a penalty each play the foul sound once, then the music starts over', async ({
+  page,
+}) => {
+  // Count the short sounds by length: the foul's lasts about a second and the goal's four.
+  await page.addInitScript(() => {
+    Object.assign(globalThis, { fouls: 0, restartDelay: 0 });
+    const source = globalThis.AudioBufferSourceNode.prototype;
+    const { start } = source;
+    source.start = function (...args) {
+      if (this.buffer && this.buffer.duration < 2)
+        Object.assign(globalThis, { fouls: Reflect.get(globalThis, 'fouls') + 1 });
+      // How long the match's looping track waits before it starts.
+      if (this.loop)
+        Object.assign(globalThis, { restartDelay: (args[0] ?? 0) - this.context.currentTime });
+      start.apply(this, args);
+    };
+  });
+  const fouls = () => page.evaluate(() => Reflect.get(globalThis, 'fouls'));
+  const press = (/** @type {string} */ id) =>
+    page.evaluate((name) => globalThis.document.getElementById(name)?.click(), id);
+  for (const id of ['debug-corner', 'debug-foul', 'debug-penalty']) {
+    const loaded = page.waitForResponse(/foul\.mp3/);
+    await page.goto('/?scene=player&kit=river');
+    await loaded;
+    await skipKickoff(page, 'RIV');
+    expect(await fouls()).toBe(0);
+    await press(id);
+    // A foul first shows the tackle.
+    await expect(page.locator('body.referee')).toBeVisible({ timeout: 15000 });
+    await expect.poll(fouls).toBe(1);
+    await expect(page.locator('body.referee')).toHaveCount(0);
+    expect(await fouls()).toBe(1);
+  }
+  await press('debug-foul-sound');
+  await expect.poll(fouls).toBe(2);
+  const delay = await page.evaluate(() => Reflect.get(globalThis, 'restartDelay'));
+  // The sound itself and a second of silence.
+  expect(delay).toBeGreaterThan(2);
+  expect(delay).toBeLessThan(2.2);
 });
 
 test('the music changes when the rival takes the ball', async ({ page }) => {

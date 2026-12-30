@@ -1,6 +1,6 @@
 [] - scena cuando se pierde la pelota 
-[] - tiros especiales
-[] - sonido de gol pelota
+[] - sonido pito arbritro   
+[] - difcultad , facil, regular, dificil
 [] - pared entre dos jugadores
 [] - tiro de volea en area
 [] - scena cuando se para la pelota desde un pase
@@ -11,11 +11,13 @@
 [] - cuando no se tiene la pelota, seleccionaar automaticamente jugador mas cerncano a rival con pelota
 [] - opcion idioma español ingles
 [] - cuando gano un duelo,  el jugador que perdio no puede nunca volve a tener un duelo, despues de 2 segundos deberia poder hacerlo
-[] - arquedo animacion atajar pelota o gol
-[] - opciones arquero , no fuciono teclado up down solo mouse
 [] - falta imagen de salas (7 river) bloqueando un tiro, ahora sale gallardo. 6 cuadros en fila, de costado mirando a la derecha, sin pelota, 4608 x 512, guardar en public/players/river/salas/block.webp
 [] - faltan 2 imagenes de salas (7 river), ahora sale francescoli: recepcion.webp (recibe un pase, 1260 x 1344) y area-pase.webp (espera el pase en el area, 464 x 608). guardar en test-animations/public/assets/salas
+[x] - tiros especiales
+[x] - arquedo animacion atajar pelota o gol
+[x] - opciones arquero , no fuciono teclado up down solo mouse
 [x] - que en el mapa se note mas quien lleva la pelota, remarque
+[x] - sonido de gol pelota
 [x] - cuando se patea de lejos, si hay jugadores del contrario en el frente deberian intentar frenar
 [x] - en un corner,  no me aparecieron opciones para atajar
 [x] - cuando la pelota se va al corner mostrar referi, accion

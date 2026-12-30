@@ -528,16 +528,49 @@ const archivosRiver = {
   recepcion: 'recepcion',
   penal: 'penal',
 };
-function animacionesRiver(carpeta) {
+function animacionesRiver(carpeta, base = JUGADORES.francescoli.animaciones) {
   return Object.fromEntries(Object.entries(archivosRiver).map(([tipo, archivo]) => [
     tipo,
-    { ...JUGADORES.francescoli.animaciones[tipo], archivo: `assets/${carpeta}/${archivo}.webp` },
+    { ...base[tipo], archivo: `assets/${carpeta}/${archivo}.webp` },
   ]));
 }
+
+// Conserva los apoyos y colores de Boca, con una hoja propia para correr.
+function animacionesBocaCompletas(carpeta) {
+  return animacionesRiver(`boca/${carpeta}`, {
+    ...JUGADORES.francescoli.animaciones,
+    ...animacionesBoca(carpeta),
+    correr: JUGADORES.francescoli.animaciones.correr,
+  });
+}
+
+JUGADORES.schelotto = {
+  nombre: 'Barros Schelotto (7)',
+  lado: -1,
+  animaciones: animacionesBocaCompletas('schelotto'),
+};
+JUGADORES.ibarra = {
+  nombre: 'Ibarra (4)',
+  lado: -1,
+  animaciones: animacionesBocaCompletas('ibarra'),
+};
+JUGADORES.bermudez = {
+  nombre: 'Bermúdez (2)',
+  lado: -1,
+  animaciones: animacionesBocaCompletas('bermudez'),
+};
 
 JUGADORES.gallardo = {
   nombre: 'Gallardo (10)',
   animaciones: animacionesRiver('gallardo'),
+};
+JUGADORES.diaz = {
+  nombre: 'Díaz (4)',
+  animaciones: animacionesRiver('diaz'),
+};
+JUGADORES.sorin = {
+  nombre: 'Sorín (3)',
+  animaciones: animacionesRiver('sorin'),
 };
 JUGADORES.ayala = {
   nombre: 'Ayala (2)',

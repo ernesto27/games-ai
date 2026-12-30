@@ -18,7 +18,15 @@
         <dd>Cambiar defensor</dd>
         <dt>P</dt>
         <dd>Pausa</dd>
+        <dt>M</dt>
+        <dd>Silenciar</dd>
       </dl>
+      <fieldset>
+        <legend>Dificultad ← →</legend>
+        <label><input type="radio" name="difficulty" value="easy" /><span>Fácil</span></label>
+        <label><input type="radio" name="difficulty" value="regular" /><span>Regular</span></label>
+        <label><input type="radio" name="difficulty" value="hard" /><span>Difícil</span></label>
+      </fieldset>
       <button id="start">Empezar</button>
     </div>
     <div id="loading">
@@ -42,6 +50,13 @@
         <div id="rival-tag" hidden>
           <span id="rival-number"></span><span id="rival-name-tag"></span>
         </div>
+        <button id="mute" aria-label="Silenciar" aria-keyshortcuts="M" aria-pressed="false" hidden>
+          <svg viewBox="0 0 16 12" aria-hidden="true">
+            <path fill="currentColor" d="M0 4H3L7 0V12L3 8H0Z" />
+            <path class="waves" d="M9.5 4V8M12 2V10M14.5 0V12" />
+            <path class="cross" d="M10 3L15 9M15 3L10 9" />
+          </svg>
+        </button>
         <div id="game" role="img" aria-label="Rivera gambetea en una cancha soleada"></div>
         <section aria-label="Resumen del partido">
           <div class="board">
@@ -130,6 +145,7 @@
           <button id="debug-header" hidden>Play River header</button>
           <button id="debug-corner" hidden>Force River corner</button>
           <button id="debug-rival-corner" hidden>Force Boca corner</button>
+          <button id="debug-foul-sound" hidden>Play foul sound</button>
           <button id="debug-foul" hidden>Force foul on River</button>
           <button id="debug-rival-foul" hidden>Force foul on Boca</button>
           <button id="debug-penalty" hidden>Force River penalty</button>
