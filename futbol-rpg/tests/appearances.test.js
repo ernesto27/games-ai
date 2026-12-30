@@ -79,10 +79,10 @@ test('equal numbers on opposing teams have independent portraits and uniforms', 
   );
 });
 
-test('every River outfielder but Astrada, Salas, Monserrat, Gallardo, Berti and the keeper shares the slide, beat, side run, interception, header and celebration', () => {
+test('every River outfielder but Ayala, Astrada, Berizzo, Salas, Monserrat, Gallardo, Berti and the keeper shares the slide, beat, side run, interception, header and celebration', () => {
   const match = createMatch(initial);
   for (const player of match.players.filter(
-    (p) => p.team === 'home' && ![5, 7, 8, 10, 11].includes(p.number),
+    (p) => p.team === 'home' && ![2, 5, 6, 7, 8, 10, 11].includes(p.number),
   )) {
     const { receiveAnimation, slideAnimation, beatAnimation, sideRun } = appearance(
       kit,
@@ -123,7 +123,9 @@ test('every River outfielder but Astrada, Salas, Monserrat, Gallardo, Berti and 
 });
 
 test.each([
+  { name: 'Ayala', team: 'home', number: 2, folder: '/players/river/ayala' },
   { name: 'Astrada', team: 'home', number: 5, folder: '/players/river/astrada' },
+  { name: 'Berizzo', team: 'home', number: 6, folder: '/players/river/berizzo' },
   { name: 'Salas', team: 'home', number: 7, folder: '/players/river/salas' },
   { name: 'Monserrat', team: 'home', number: 8, folder: '/players/river/monserrat' },
   { name: 'Gallardo', team: 'home', number: 10, folder: '/players/river/gallardo' },
@@ -253,8 +255,9 @@ test('River and Boca share field sprites and Francescoli keeps his own shot', ()
       expect(design.runAnimation).toEqual(
         design.team === 'RIV' ? teamSprites?.runAnimation : undefined,
       );
-      // Astrada, Salas, Monserrat, Gallardo, Berti and Palermo shoot with their own drawings.
-      const own = design.team === 'RIV' ? [5, 7, 8, 10, 11] : [9];
+      // Sorín, Díaz and Francescoli shoot with Francescoli's drawings. The rest of River's
+      // outfielders, and Palermo, have their own.
+      const own = design.team === 'RIV' ? [2, 5, 6, 7, 8, 10, 11] : [9];
       const sharedShot = { RIV: francescoli, BOC: riquelme };
       if (!own.includes(player.number))
         expect(design.stadiumShot).toEqual(
@@ -286,7 +289,7 @@ test('the passer keeps the kick and the receiver gets the last clip and control'
   expect(match.controlledId).toBe(7);
 });
 
-test('each team shares its drawings of a received pass, but Astrada, Monserrat, Gallardo and Berti have their own', () => {
+test('each team shares its drawings of a received pass, but Ayala, Astrada, Berizzo, Monserrat, Gallardo and Berti have their own', () => {
   const match = createMatch(initial);
   for (const player of match.players) {
     const { areaPassAnimation, trapAnimation } = appearance(kit, match, player);
@@ -297,7 +300,9 @@ test('each team shares its drawings of a received pass, but Astrada, Monserrat, 
     }
     const home = player.team === 'home';
     const own = new Map([
+      [2, 'river/ayala'],
       [5, 'river/astrada'],
+      [6, 'river/berizzo'],
       [8, 'river/monserrat'],
       [10, 'river/gallardo'],
       [11, 'river/berti'],

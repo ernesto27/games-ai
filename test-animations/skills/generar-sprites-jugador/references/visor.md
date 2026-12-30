@@ -54,6 +54,19 @@ El empaquetador identifica siluetas por el canal alfa y ordena sus centros por f
 
 El resultado completo esperado es **16/16 hojas válidas, 93 cuadros**. El control verifica formato WebP estático, dimensiones, alfa y ocupación mínima por celda. Una advertencia de altura indica que el ancho de la pose limitó su escala. Revisá esa figura al lado de las anteriores y posteriores.
 
+## Optimización del peso
+
+Antes de instalar, usá Bash y las utilidades `cwebp` y `dwebp` de libwebp. Partí siempre de los originales sin pérdida de `pack`. Para una corrección procesá solo las hojas nuevas y validá después el conjunto completo. Evitá recomprimir hojas ya optimizadas.
+
+```bash
+bash "$SKILL_DIR/scripts/optimizar.sh" "$trabajo/webp" "$trabajo/optimizado" 50 &&
+  "$trabajo/sprites" check "$trabajo/optimizado"
+```
+
+El script comprime el color con pérdida, compara las dimensiones y el alfa píxel por píxel mediante mapas PGM y conserva el archivo original si pesa menos o igual. Requiere una carpeta de salida nueva. Si falla algún control, descartá esa salida. Si se pidió compresión sin pérdida, conservá las hojas de `pack`.
+
+Compará el resultado con el original sobre fondos claro y oscuro a escala de juego. Revisá ojos, pelo, dorsal, banda y contornos. Probá bajar la calidad a 35 si hay margen o subirla a 65–80 si aparecen bloques, halos o pérdida de detalle. Usá un destino nuevo para cada prueba. Elegí por hoja la versión más liviana que pase la revisión. Ejecutá `check` sobre la selección final, instalá esa carpeta y reportá el ahorro real respecto de los originales.
+
 ## Integración y prueba
 
 - Elegí un identificador libre en minúsculas sin tildes ni espacios. Si el jugador ya existe y el pedido es corregirlo, conservá su identificador. Antes de copiar comprobá que no haya trabajo ajeno que se vaya a perder.

@@ -539,6 +539,14 @@ JUGADORES.gallardo = {
   nombre: 'Gallardo (10)',
   animaciones: animacionesRiver('gallardo'),
 };
+JUGADORES.ayala = {
+  nombre: 'Ayala (2)',
+  animaciones: animacionesRiver('ayala'),
+};
+JUGADORES.berizzo = {
+  nombre: 'Berizzo (6)',
+  animaciones: animacionesRiver('berizzo'),
+};
 JUGADORES.monserrat = {
   nombre: 'Monserrat (8)',
   animaciones: animacionesRiver('monserrat'),

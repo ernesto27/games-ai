@@ -225,6 +225,14 @@ export const roster = {
       concept: { name: 'Germán Burgos', src: '/players/river/burgos/portrait.png' },
       menu: { avatar: '/players/river/burgos/avatar.png' },
     },
+    2: {
+      // His own stadium scenes, instead of the ones the other River outfielders share.
+      ...outfielderArt('/players/river/ayala', {
+        corner: { height: 438, bootX: [252, 255, 259, 269, 241, 250] },
+      }),
+      areaPassAnimation: areaPassArt('/players/river/ayala'),
+      trapAnimation: trapArt('/players/river/ayala'),
+    },
     3: {
       river97: 'short',
       runner: {
@@ -282,6 +290,14 @@ export const roster = {
       }),
       areaPassAnimation: areaPassArt('/players/river/astrada'),
       trapAnimation: trapArt('/players/river/astrada'),
+    },
+    6: {
+      // His own stadium scenes, instead of the ones the other River outfielders share.
+      ...outfielderArt('/players/river/berizzo', {
+        corner: { height: 442, bootX: [237, 250, 252, 264, 234, 242] },
+      }),
+      areaPassAnimation: areaPassArt('/players/river/berizzo'),
+      trapAnimation: trapArt('/players/river/berizzo'),
     },
     7: {
       // His own stadium scenes, instead of the ones the other River outfielders share.

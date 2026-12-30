@@ -94,7 +94,7 @@ export function createCinema(scene, kits) {
       event.stopPropagation();
       event.preventDefault();
       if (event.repeat) return;
-      if (['Escape', 'Space', 'Enter'].includes(event.code)) movie.skip();
+      if (['Escape', 'Space'].includes(event.code)) movie.skip();
       if (event.code === 'KeyF') movie.changeSpeed();
     },
     { signal, capture: true },

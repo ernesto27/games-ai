@@ -52,7 +52,7 @@ The scoreboard reveals goals when playback ends.
 | [src/corners.js](src/corners.js)                                      | Practice corners: where both teams stand and who can cut out the cross                                                                        |
 | [src/freeKicks.js](src/freeKicks.js)                                  | Practice fouls: which plays can be one, and setting up the free kick                                                                          |
 | [src/director.js](src/director.js)                                    | Converts a resolved play to timed clips and advances the playback clock                                                                       |
-| [src/cinema.js](src/cinema.js)                                        | Phaser overlay texture, speed (F) and skip (Space, Enter, Escape) keys, and shutdown cleanup                                                                         |
+| [src/cinema.js](src/cinema.js)                                        | Phaser overlay texture, speed (F) and skip (Space, Escape) keys, and shutdown cleanup                                                                                |
 | [src/cinematicArt.js](src/cinematicArt.js)                            | Draws each camera view, player poses, ball flight and effects                                                                                 |
 | [src/passArt.js](src/passArt.js)                                      | Draws the strike, flight and first touch for completed ordinary passes                                                                        |
 | [src/passMap.js](src/passMap.js)                                      | Temporary pass target, map highlight, confirmation and return to the command menu                                                             |
@@ -222,10 +222,10 @@ Each art entry carries `facesLeft` and its scene computes `heading = -1`, mirror
 (player, ball, shadows, streaks, the pan of the stand) through `screenX(x, heading)`. The drawing
 and the Monumental backdrop are never flipped. The keeper has none of this art.
 
-River #5 ([Astrada](public/players/river/astrada)), River #7 ([Salas](public/players/river/salas)),
+River #2 ([Ayala](public/players/river/ayala)), River #5 ([Astrada](public/players/river/astrada)), River #6 ([Berizzo](public/players/river/berizzo)), River #7 ([Salas](public/players/river/salas)),
 River #8 ([Monserrat](public/players/river/monserrat)), River #10 ([Gallardo](public/players/river/gallardo)),
 River #11 ([Berti](public/players/river/berti)) and Boca #9 ([Palermo](public/players/boca/palermo)) play all nine stadium scenes with their own
-drawings. Astrada, Monserrat, Gallardo and Berti also receive passes with their own; the other River outfielders share Francescoli's
+drawings. Ayala, Astrada, Berizzo, Monserrat, Gallardo and Berti also receive passes with their own; the other River outfielders share Francescoli's
 (RIV #9). `outfielderArt` in `roster.js` lists the files
 a folder needs, and `appearance` prefers a player's own scenes to the ones his team shares. These
 players' remaining strips are still the shared ones.

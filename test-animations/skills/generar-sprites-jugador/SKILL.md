@@ -35,6 +35,8 @@ No copies la cara ni el número del jugador que muestra el movimiento. Mantené 
 
 ## Comprobá y entregá
 
+Antes de instalar, optimizá el peso de cada WebP con `scripts/optimizar.sh` según la guía del visor. Elegí la versión más liviana que conserve la calidad visual a escala de juego, con dimensiones y alfa idénticos. Validá la carpeta optimizada e informá el peso inicial, el final y el porcentaje ahorrado.
+
 Trabajá en una carpeta temporal. Empaquetá con la utilidad de la guía y validá cada conjunto. Mirá las hojas sobre fondos claro y oscuro y después en movimiento cuando esté disponible el visor. Corregí halos, saltos de escala, contaminación azul, dorsales incorrectos y cambios de identidad. Conservá los azules propios del uniforme. El control automático comprueba estructura y alfa, el parecido y la dirección de la mirada requieren revisión visual.
 
 En el proyecto del visor, integrá al jugador siguiendo la guía, salvo que el usuario pida solo los archivos. Fuera del proyecto, entregá las hojas en una carpeta independiente. No sobrescribas otro jugador. Entregá el total real de hojas y cuadros, el enlace a la carpeta y una vista previa representativa. Informá qué controles se hicieron y si quedó alguna pose pendiente.
