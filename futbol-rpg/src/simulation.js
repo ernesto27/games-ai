@@ -107,6 +107,9 @@ export function createMatch(initial, seed = 1, difficulty, knockout = false) {
     controlledId,
     /** @type {number[]} Home outfield IDs in selection order, selected player first. */
     defenderOrder: [],
+    /** The rival carrier that order was made for.
+     * @type {number|null} */
+    defenderOrderOwnerId: null,
     ball,
     ai: difficulty ? createAI(difficulty, ticksPerSecond, knockout) : null,
     // Practice play: the CPU's planner for the rival team while it has the ball.
@@ -464,8 +467,10 @@ function steer(player, input, tick, events, chargeEnergy, speed = runSpeed) {
  * take their AI positions, except for the home player selected on the map.
  * @param {Match} match @param {NonNullable<Match['cpu']>} cpu @param {Vector} input @param {MatchEvent[]} events */
 function cpuStep(match, cpu, input, events) {
-  // Freeze the order for this possession so moving players cannot skip a turn.
-  if (!match.defenderOrder.length) {
+  // Select the home player closest to each new rival carrier. The order then stays frozen until
+  // the ball changes feet, so moving players cannot skip a turn.
+  if (!match.defenderOrder.length || match.defenderOrderOwnerId !== match.ball.ownerId) {
+    match.defenderOrderOwnerId = match.ball.ownerId;
     match.defenderOrder = match.players
       .filter((p) => p.team === 'home' && p.role !== 'keeper')
       .sort((a, b) => distance(a, match.ball) - distance(b, match.ball))

@@ -449,10 +449,10 @@ button:disabled {
   display: flex;
   font-size: max(7px, calc(1.2 * var(--cq)));
 }
-/* Sound on or off: at the right, under the rival's tag, during scenes too. */
+/* Sound on or off: at top right, during scenes too. */
 #mute:not([hidden]) {
   position: absolute;
-  top: 16%;
+  top: 3%;
   right: 2%;
   z-index: 1;
   display: flex;
@@ -808,7 +808,7 @@ button:disabled {
 }
 
 /* Player scene: the game fills the stage and the HUD floats over it, as in the anime
-   games. Our player's tag and the nearest rival's sit at the top, the clock and score at
+   games. A small tag names the player on the ball at top left. The clock and score sit at
    bottom left, a light green tactical map at bottom centre and the C or X button at bottom
    right. There is no tool bar or footer; P and B work from the keyboard. */
 body:not(.spectator) main {
@@ -822,50 +822,39 @@ body:not(.spectator) #game {
   position: absolute;
   inset: 0;
 }
-body:not(.spectator) header,
-#rival-tag:not([hidden]) {
+body:not(.spectator) header {
   position: absolute;
   top: 3%;
+  left: 2%;
   z-index: 1;
   display: flex;
   align-items: center;
-  gap: calc(1 * var(--cq));
-  padding: calc(1 * var(--cq)) calc(1.6 * var(--cq));
-  background: #0b2a66d9;
-  border: var(--px) solid #fcfcfc;
-  border-radius: calc(1 * var(--cq));
-  font-size: max(8px, calc(1.7 * var(--cq)));
-}
-body:not(.spectator) header {
-  left: 2%;
-}
-#rival-tag:not([hidden]) {
-  right: 2%;
-}
-body:not(.spectator) #number,
-#rival-number {
+  gap: calc(0.7 * var(--cq));
   padding: calc(0.5 * var(--cq)) calc(0.8 * var(--cq));
+  background: #0b2a66d9;
+  border: 2px solid #fcfcfc;
+  border-radius: calc(0.6 * var(--cq));
+  font-size: max(7px, calc(1.2 * var(--cq)));
+}
+body:not(.spectator) #number {
+  padding: calc(0.3 * var(--cq)) calc(0.5 * var(--cq));
   color: #000;
   background: #f8b800;
 }
-#rival-number {
-  background: #3cbcfc;
-}
 body:not(.spectator) #name {
-  margin-right: calc(1 * var(--cq));
+  margin-right: 0;
 }
-body:not(.spectator) header .label {
+body:not(.spectator) header .label,
+body:not(.spectator) .max {
   display: none;
 }
 body:not(.spectator) #meter {
-  width: calc(14 * var(--cq));
-  height: max(6px, calc(1.6 * var(--cq)));
+  width: calc(8 * var(--cq));
+  height: max(4px, calc(0.9 * var(--cq)));
+  border-width: 2px;
 }
 body:not(.spectator) #energy {
-  font-size: max(7px, calc(1.5 * var(--cq)));
-}
-body:not(.spectator) .max {
-  font-size: max(6px, calc(1.1 * var(--cq)));
+  font-size: max(7px, calc(1.1 * var(--cq)));
 }
 body:not(.spectator) section {
   position: absolute;
@@ -996,8 +985,7 @@ body.interception .pitch {
 }
 /* The map would cover the referee's hands, and no player is on screen. */
 body.referee .pitch,
-body.referee header,
-body.referee #rival-tag {
+body.referee header {
   visibility: hidden;
 }
 #player-tools,
@@ -1031,16 +1019,13 @@ body:not(.spectator) footer:has(#retry:not([hidden])) {
 }
 /* On a phone the wide scene is short, so the HUD shrinks and drops the energy figures. */
 @container (max-width: 600px) {
-  body:not(.spectator) header,
-  #rival-tag:not([hidden]) {
+  body:not(.spectator) header {
     gap: 3px;
     padding: 2px 4px;
-    border-width: 2px;
     border-radius: 3px;
     font-size: 6px;
   }
-  body:not(.spectator) #energy,
-  body:not(.spectator) .max {
+  body:not(.spectator) #energy {
     display: none;
   }
   body:not(.spectator) .time {

@@ -226,10 +226,10 @@ and the Monumental backdrop are never flipped. The keeper has none of this art.
 
 River #2 ([Ayala](public/players/river/ayala)), River #3 ([Sorín](public/players/river/sorin)), River #4 ([Díaz](public/players/river/diaz)), River #5 ([Astrada](public/players/river/astrada)), River #6 ([Berizzo](public/players/river/berizzo)), River #7 ([Salas](public/players/river/salas)),
 River #8 ([Monserrat](public/players/river/monserrat)), River #10 ([Gallardo](public/players/river/gallardo)),
-River #11 ([Berti](public/players/river/berti)), Boca #2 ([Bermúdez](public/players/boca/bermudez)), Boca #4 ([Ibarra](public/players/boca/ibarra)), Boca #7 ([Barros Schelotto](public/players/boca/schelotto)) and Boca #9 ([Palermo](public/players/boca/palermo)) play all nine stadium scenes with their own
-drawings. All of them but Salas and Palermo also receive passes with their own; Salas shares Francescoli's
-(RIV #9). `outfielderArt` in `roster.js` lists the files
-a folder needs, and `appearance` prefers a player's own scenes to the ones his team shares. These
+River #11 ([Berti](public/players/river/berti)), Boca #2 ([Bermúdez](public/players/boca/bermudez)), Boca #3 ([Arruabarrena](public/players/boca/arruabarrena)), Boca #4 ([Ibarra](public/players/boca/ibarra)), Boca #5 ([Serna](public/players/boca/serna)), Boca #6 ([Samuel](public/players/boca/samuel)), Boca #7 ([Barros Schelotto](public/players/boca/schelotto)), Boca #8 ([Battaglia](public/players/boca/battaglia)), Boca #9 ([Palermo](public/players/boca/palermo)) and Boca #11 ([Basualdo](public/players/boca/basualdo)) play all nine stadium scenes with their own
+drawings. Every River and Boca outfielder also has his own drawings for receiving a pass and
+waiting for one in the rival's area. `outfielderArt` in `roster.js` lists the nine stadium scenes,
+and `appearance` prefers a player's own scenes to the ones his team shares. These
 players' remaining strips are still the shared ones.
 
 When a River outfielder scores, the `celebrate` clip plays test-animations' "Festejo de gol"
@@ -272,9 +272,9 @@ line so it also fills the game's wider frame. The usual `flight` clip and the ke
 A completed pass to an outfielder of either team outside the area he attacks ends on `trap`:
 [stadiumTrap.js](src/stadiumTrap.js) plays test-animations' "Recepción de pase" over the live
 stadium, with no background of its own. He stands where the side-on run draws him (`feetY` and
-`runnerBackX` in `sideRun.js`), so the cut to live play is smooth. River share
-[Francescoli's sheet](public/players/river/francescoli/trap-stadium.webp) and Boca
-[Riquelme's](public/players/boca/riquelme/trap-stadium.webp), mirrored by position only. A receiver
+`runnerBackX` in `sideRun.js`), so the cut to live play is smooth. Each River and Boca outfielder
+has his own drawings, such as [Salas](public/players/river/salas/trap-stadium.webp) and
+[Palermo](public/players/boca/palermo/trap-stadium.webp). Boca's scene mirrors positions only. A receiver
 without one goes straight to live play if he has a side-on run, and otherwise keeps the receive scene.
 
 Open `/sheet.html?kit=river&player=BOC-10&motion=1` to see Riquelme's
@@ -301,8 +301,8 @@ The pass selector uses his [avatar](public/players/river/berti/avatar.png).
 River #7 has a [Salas illustration](public/players/river/salas/portrait.png) at
 `/sheet.html?kit=river&player=RIV-7` and a [pass avatar](public/players/river/salas/avatar.png). His [front](public/players/river/salas/head.png)
 and [turned](public/players/river/salas/turn.png) heads are used for the joint-based views.
-The opening pass in River practice gives Salas the ball and displays Gallardo's receiving
-and running sprites. Press Space during the pass to skip to first touch.
+When Salas receives a pass in River practice, the scene shows his [own first touch](public/players/river/salas/trap-stadium.webp)
+outside the rival's area. Press Space during the scene to resume live play.
 
 The `river97` setting selects the reference shirt and sleeve length independently
 of the captain's armband. It has no effect on match speed. River #9 has a
@@ -372,14 +372,15 @@ teammate in his way (`wayRound`), and `separate` moves the rival marking him asi
 When BOC wins the ball, `cpuStep` hands that possession to the CPU. `planPlay`
 points `controlledId` at the carrier, so the scene, header and command checks follow
 him, and he runs, passes, dribbles and shoots by the AI match rules. Meanwhile
-`cpuStep` orders the ten home outfielders by distance to the ball once per rival
-possession. The first ID in `defenderOrder` selects the gold map marker and the
+`cpuStep` orders the ten home outfielders by distance to the ball each time it reaches another
+rival. The first ID in `defenderOrder` selects the gold map marker and the
 player who receives directional input through `steer`. He holds position at rest.
 The remaining players follow AI positioning. The goalkeeper stays automatic.
 
 ```text
 BOC #10 takes possession → nearest RIV outfielder turns gold
   → X or its button selects RIV #7 → arrows move #7 while the camera follows BOC #10
+  → BOC #10 passes to #9 → the RIV outfielder nearest #9 turns gold
   → home recovery clears the selection and restores attack controls
 ```
 
@@ -671,9 +672,9 @@ real corner in the match, unlike the scenes the other buttons rehearse.
 The referee gives every corner a shot wins: `followCorner` marks the action `cornerWon` and
 `director.js` ends its scenes on his `whistle`.
 
-A pass or a cross completed in the rival's area ends on `areaPass` (`stadiumAreaPass.js`): one
-drawing per team, [Francescoli's](public/players/river/francescoli/area-pass-stadium.webp) or
-[Riquelme's](public/players/boca/riquelme/area-pass-stadium.webp), shared by every outfielder.
+A pass or a cross completed in the rival's area ends on `areaPass` (`stadiumAreaPass.js`).
+The scene shows the receiver's own drawing, such as [Salas](public/players/river/salas/area-pass-stadium.webp)
+or [Palermo](public/players/boca/palermo/area-pass-stadium.webp).
 After the user's own pass `offerAreaPlay` in [encounters.js](src/encounters.js) also stops play
 for his choice. `cinema.js` keeps the end of the scene behind that menu until `main.js` finds no
 encounter pending and calls `release`.

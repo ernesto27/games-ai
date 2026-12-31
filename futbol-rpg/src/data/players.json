@@ -181,14 +181,14 @@
       }
     },
     "6": {
-      "name": "Battaglia",
+      "name": "Samuel",
       "skills": {
-        "dribble": 64,
-        "pass": 76,
+        "dribble": 52,
+        "pass": 64,
         "shoot": 56,
-        "tackle": 80,
-        "intercept": 80,
-        "block": 66
+        "tackle": 86,
+        "intercept": 82,
+        "block": 84
       }
     },
     "7": {
@@ -203,14 +203,14 @@
       }
     },
     "8": {
-      "name": "Basualdo",
+      "name": "Battaglia",
       "skills": {
-        "dribble": 66,
-        "pass": 78,
-        "shoot": 58,
-        "tackle": 76,
-        "intercept": 76,
-        "block": 62
+        "dribble": 64,
+        "pass": 76,
+        "shoot": 56,
+        "tackle": 80,
+        "intercept": 80,
+        "block": 66
       }
     },
     "9": {
@@ -236,14 +236,14 @@
       }
     },
     "11": {
-      "name": "Samuel",
+      "name": "Basualdo",
       "skills": {
-        "dribble": 52,
-        "pass": 64,
-        "shoot": 56,
-        "tackle": 86,
-        "intercept": 82,
-        "block": 84
+        "dribble": 66,
+        "pass": 78,
+        "shoot": 58,
+        "tackle": 76,
+        "intercept": 76,
+        "block": 62
       }
     }
   }

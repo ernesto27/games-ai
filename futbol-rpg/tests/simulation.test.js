@@ -498,6 +498,36 @@ test('switching cycles all home outfielders and redirects held input without mov
   expect(state.ball.ownerId).toBe(20);
 });
 
+test('each new rival carrier selects the closest home outfielder, and X holds until then', () => {
+  const state = inPlay(createMatch(preview));
+  const run = createRunner(state);
+  /** @param {number} ownerId */
+  const closestTo = (ownerId) => {
+    const { x, y } = state.players[ownerId];
+    const gap = (/** @type {{x:number, y:number}} */ p) => Math.hypot(p.x - x, p.y - y);
+    return state.players
+      .filter((p) => p.team === 'home' && p.role !== 'keeper')
+      .reduce((a, b) => (gap(b) < gap(a) ? b : a)).id;
+  };
+  /** @param {number} ownerId */
+  const give = (ownerId) => {
+    const { x, y } = state.players[ownerId];
+    state.ball = { ownerId, x, y };
+    const closest = closestTo(ownerId);
+    run(17, idle);
+    expect(state.defenderOrder[0]).toBe(closest);
+    return closest;
+  };
+  const first = give(20);
+  switchDefender(state);
+  const chosen = state.defenderOrder[0];
+  expect(chosen).not.toBe(first);
+  run(200, idle);
+  expect(state.defenderOrder[0]).toBe(chosen);
+  // A pass across the pitch.
+  expect(give(12)).not.toBe(chosen);
+});
+
 test('practice plays 90 minutes in two real minutes with halftime and no extra time', () => {
   const first = clearRivals(createMatch(preview));
   const run = createRunner(first);

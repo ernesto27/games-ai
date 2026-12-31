@@ -284,6 +284,8 @@ export const roster = {
       ...outfielderArt('/players/river/salas', {
         corner: { height: 457, bootX: [252, 256, 259, 262, 238, 244] },
       }),
+      areaPassAnimation: areaPassArt('/players/river/salas'),
+      trapAnimation: trapArt('/players/river/salas'),
       body: { shoulders: 1.04, torso: 0.95, muscle: 1.09 },
       river97: 'short',
       strideMetres: 4.4,
@@ -402,6 +404,15 @@ export const roster = {
       trapAnimation: trapArt('/players/boca/bermudez', true),
       captain: true,
     },
+    3: {
+      // His own stadium scenes, instead of the ones the other Boca outfielders share.
+      ...outfielderArt('/players/boca/arruabarrena', {
+        ...boca,
+        corner: { height: 447, bootX: [263, 261, 250, 240, 252, 257] },
+      }),
+      areaPassAnimation: areaPassArt('/players/boca/arruabarrena', true),
+      trapAnimation: trapArt('/players/boca/arruabarrena', true),
+    },
     4: {
       // His own stadium scenes, instead of the ones the other Boca outfielders share.
       ...outfielderArt('/players/boca/ibarra', {
@@ -410,6 +421,24 @@ export const roster = {
       }),
       areaPassAnimation: areaPassArt('/players/boca/ibarra', true),
       trapAnimation: trapArt('/players/boca/ibarra', true),
+    },
+    5: {
+      // His own stadium scenes, instead of the ones the other Boca outfielders share.
+      ...outfielderArt('/players/boca/serna', {
+        ...boca,
+        corner: { height: 447, bootX: [258, 257, 249, 247, 280, 270] },
+      }),
+      areaPassAnimation: areaPassArt('/players/boca/serna', true),
+      trapAnimation: trapArt('/players/boca/serna', true),
+    },
+    6: {
+      // His own stadium scenes, instead of the ones the other Boca outfielders share.
+      ...outfielderArt('/players/boca/samuel', {
+        ...boca,
+        corner: { height: 447, bootX: [261, 262, 255, 251, 280, 278] },
+      }),
+      areaPassAnimation: areaPassArt('/players/boca/samuel', true),
+      trapAnimation: trapArt('/players/boca/samuel', true),
     },
     7: {
       // His own stadium scenes, instead of the ones the other Boca outfielders share.
@@ -420,9 +449,20 @@ export const roster = {
       areaPassAnimation: areaPassArt('/players/boca/schelotto', true),
       trapAnimation: trapArt('/players/boca/schelotto', true),
     },
+    8: {
+      // His own stadium scenes, instead of the ones the other Boca outfielders share.
+      ...outfielderArt('/players/boca/battaglia', {
+        ...boca,
+        corner: { height: 449, bootX: [253, 257, 258, 237, 269, 260] },
+      }),
+      areaPassAnimation: areaPassArt('/players/boca/battaglia', true),
+      trapAnimation: trapArt('/players/boca/battaglia', true),
+    },
     9: {
       // His own stadium scenes, instead of the ones the other Boca outfielders share.
       ...outfielderArt('/players/boca/palermo', boca),
+      areaPassAnimation: areaPassArt('/players/boca/palermo', true),
+      trapAnimation: trapArt('/players/boca/palermo', true),
       // Both heads are cut from the portrait, which looks to one side; the turn is its mirror image.
       portrait: {
         src: '/players/boca/palermo/head.webp',
@@ -462,6 +502,15 @@ export const roster = {
       },
       // The front head is cut from the portrait; the side view is drawn to match it.
       portrait: { src: '/players/boca/riquelme/head.png', turn: '/players/boca/riquelme/turn.png' },
+    },
+    11: {
+      // His own stadium scenes, instead of the ones the other Boca outfielders share.
+      ...outfielderArt('/players/boca/basualdo', {
+        ...boca,
+        corner: { height: 448, bootX: [252, 263, 253, 253, 269, 279] },
+      }),
+      areaPassAnimation: areaPassArt('/players/boca/basualdo', true),
+      trapAnimation: trapArt('/players/boca/basualdo', true),
     },
   },
 };

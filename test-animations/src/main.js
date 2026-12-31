@@ -559,6 +559,31 @@ JUGADORES.bermudez = {
   lado: -1,
   animaciones: animacionesBocaCompletas('bermudez'),
 };
+JUGADORES.arruabarrena = {
+  nombre: 'Arruabarrena (3)',
+  lado: -1,
+  animaciones: animacionesBocaCompletas('arruabarrena'),
+};
+JUGADORES.samuel = {
+  nombre: 'Samuel (6)',
+  lado: -1,
+  animaciones: animacionesBocaCompletas('samuel'),
+};
+JUGADORES.battaglia = {
+  nombre: 'Battaglia (8)',
+  lado: -1,
+  animaciones: animacionesBocaCompletas('battaglia'),
+};
+JUGADORES.serna = {
+  nombre: 'Serna (5)',
+  lado: -1,
+  animaciones: animacionesBocaCompletas('serna'),
+};
+JUGADORES.basualdo = {
+  nombre: 'Basualdo (11)',
+  lado: -1,
+  animaciones: animacionesBocaCompletas('basualdo'),
+};
 
 JUGADORES.gallardo = {
   nombre: 'Gallardo (10)',
