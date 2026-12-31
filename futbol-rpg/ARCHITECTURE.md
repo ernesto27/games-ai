@@ -730,6 +730,25 @@ Boca scores  → celebration ends or is skipped → River #10 at centre → user
 
 AI matches use the same formation reset after `afterPlay` checks period boundaries.
 
+### One-two in player practice
+
+Choose **Pared** in the command menu and select a partner on the pass map. The starter pays
+8 energy. If the first pass reaches the partner, the starter runs 12 metres toward goal or stops
+at the goal line if it is closer. The partner returns the ball to that position with his own passing
+rating. Either pass can be intercepted or spill loose. Control follows the resulting possession
+using the same rules as a regular pass.
+
+```text
+Pick partner → first pass → starter runs off the ball → first-time return → starter receives
+                  └─ first pass cut: stop there              └─ return cut: rival wins the ball
+```
+
+Both passes resolve in `actions.js` before a single playback starts. The first leg keeps its
+original distance and replaces its first touch with the starter's run. The return uses the
+partner's kick drawings from just before contact, then the usual reception or interception.
+The tactical map stays hidden through the one-two and returns with the resolved positions.
+Skipping the scenes resumes with the same result.
+
 ### Controlling the receiver
 
 For passes in player mode, `finishEncounter` charges the passer and changes `controlledId`

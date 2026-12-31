@@ -1,6 +1,6 @@
 import { elapsedSeconds } from './simulation.js';
 import { clock, energyLevel, pitch } from './match.js';
-import { aimNames, halfNames, outcomeNames } from './spanish.js';
+import { aimNames, halfNames, outcomeNames, playNames } from './spanish.js';
 
 /** @param {string} id */
 export function element(id) {
@@ -270,7 +270,12 @@ export function liveHud(match) {
         const recoveryId = loose ? owner : null;
         const actor = match.players[recoveryId ?? action.playerId];
         const team = actor.team === 'home' ? match.home : match.away;
-        const moves = [action.technique, action.counter?.title].filter(Boolean).join(' vs ');
+        const moves = [
+          action.oneTwo ? playNames['One-two'] : action.technique,
+          action.counter?.title,
+        ]
+          .filter(Boolean)
+          .join(' vs ');
         const taker = match.players[match.controlledId];
         const side = taker.team === 'home' ? match.home : match.away;
         outcome.textContent =

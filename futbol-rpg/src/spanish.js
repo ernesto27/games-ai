@@ -1,10 +1,11 @@
 /** What the player reads for the words the match works with. The rules, the tests of those rules
  * and the CPU match keep the English words; only the River–Boca screen shows these. */
 
-/** @type {Record<import('./actions.js').Action|'Header', string>} */
+/** @type {Record<import('./actions.js').Action|'Header'|'One-two', string>} */
 export const playNames = {
   Dribble: 'Gambeta',
   Pass: 'Pase',
+  'One-two': 'Pared',
   Shoot: 'Tiro',
   Header: 'Cabezazo',
 };

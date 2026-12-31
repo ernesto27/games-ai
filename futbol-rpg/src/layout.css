@@ -978,7 +978,9 @@ body:not(.spectator) #away {
 body:not(.spectator) #debug {
   top: 14%;
 }
-/* The map would cover the ball as it reaches or passes an interceptor. */
+/* During a one-two the map still holds the starting positions. It would also cover the ball
+ * as it reaches a keeper or passes an interceptor. */
+body.one-two .pitch,
 body.penalty .pitch,
 body.interception .pitch {
   visibility: hidden;

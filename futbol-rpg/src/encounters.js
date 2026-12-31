@@ -4,19 +4,20 @@ import { kickoffNumber } from './formations.js';
 import { canBeFoul, foulChance, startFreeKick } from './freeKicks.js';
 import { keeperAgainst, startPenalty } from './penalties.js';
 import { specials, canUseTechnique, driveShot } from './techniques.js';
-import { distance, passTargets, resolveAction } from './actions.js';
+import { distance, passTargets, resolveAction, resolveOneTwo } from './actions.js';
 import { inPenaltyArea, pitch, random, recoveringFromDribble } from './match.js';
 /** @typedef {ReturnType<typeof import('./simulation.js').createMatch>} Match */
 /** `shot`: a rival shot waits for the user's keeper to choose Catch or Punch.
  * @typedef {{defenderIds: number[], manual: boolean, shot?: boolean}} Encounter */
 
 /** `Header` is a shot with the head: the user is offered it only by `canHeader`.
- * @typedef {{name:import('./actions.js').Action|'Header',cost:number}|import('./techniques.js').Special} Command */
+ * @typedef {{name:import('./actions.js').Action|'Header'|'One-two',cost:number}|import('./techniques.js').Special} Command */
 /** @type {ReadonlyArray<Command>} */
 export const commands = [
   { name: 'Dribble', cost: 6 },
   { name: 'Pass', cost: 4 },
   { name: 'Shoot', cost: 12 },
+  { name: 'One-two', cost: 8 },
   ...specials,
   { name: 'Header', cost: 12 },
   driveShot,
@@ -32,6 +33,12 @@ export const tiredPassPenalty = 20;
  * energy it becomes a tired pass. @param {{energy:number}} player @param {Command} command */
 export function affordable(player, command) {
   return player.energy >= command.cost || (command.name === 'Pass' && !('title' in command));
+}
+
+/** Only an outfielder in live play can start a one-two.
+ * @param {Match} match */
+export function canOneTwo({ ai, corner, freeKick, players, controlledId }) {
+  return !ai && !corner && !freeKick && players[controlledId].role !== 'keeper';
 }
 
 /** A header is offered to the carrier who has just received a pass inside the area he attacks.
@@ -110,7 +117,9 @@ export function finishEncounter(match, choice, targetId, save) {
     if (choice.name === 'Dribble' && !match.encounter.defenderIds.length) return false;
     let target = player;
     const special = 'title' in choice ? choice : undefined;
-    if (choice.name === 'Pass') {
+    const oneTwo = choice.name === 'One-two';
+    if (oneTwo && !canOneTwo(match)) return false;
+    if (choice.name === 'Pass' || oneTwo) {
       const receivers = passTargets(match);
       const receiver =
         targetId === undefined ? receivers[0] : receivers.find((p) => p.id === targetId);
@@ -118,15 +127,13 @@ export function finishEncounter(match, choice, targetId, save) {
       target = receiver;
     }
     if (special && !canUseTechnique(player, special)) return false;
-    const resolved = resolveAction(
-      match,
-      header ? 'Shoot' : choice.name,
-      match.encounter.defenderIds,
-      target,
-      special,
-      save,
-      player.energy < choice.cost ? tiredPassPenalty : 0,
-    );
+    const resolved = oneTwo
+      ? resolveOneTwo(match, player, target)
+      : resolveAction(match, header ? 'Shoot' : choice.name, match.encounter.defenderIds, target, {
+          special,
+          save,
+          penalty: player.energy < choice.cost ? tiredPassPenalty : 0,
+        });
     match.lastAction = {
       ...resolved,
       ...(header && { header: true }),
@@ -137,9 +144,10 @@ export function finishEncounter(match, choice, targetId, save) {
       placeKickoff(match, player.team === 'home' ? 'away' : 'home');
     }
     if (!match.ai && match.lastAction.outcome === 'Pass complete') {
-      match.controlledId = target.id;
+      const receiver = match.players[resolved.playerId];
+      match.controlledId = receiver.id;
       match.touchStartTick = match.tick;
-      target.moving = false;
+      receiver.moving = false;
     }
     // A teammate who collects the rebound of the user's play takes over the controls.
     const collector = match.players[match.ball.ownerId ?? player.id];

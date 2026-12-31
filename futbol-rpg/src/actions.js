@@ -8,7 +8,7 @@ import { inPenaltyArea, pitch, random, ticksPerSecond } from './match.js';
 /** @typedef {'Beat tackle'|'Kept possession'|'Tackled'|'Pass complete'|'Intercepted'|'Blocked'|'Saved'|'Punched'|'Wide'|'Goal'|'Loose ball'} Outcome */
 /** How the user's keeper meets a rival shot. Catch holds the ball; Punch is safer but
  * clears it loose. @typedef {'Catch'|'Punch'} Save */
-/** @typedef {{action:Action, actorId:number, outcome:Outcome, playerId:number, faced:number[], critical:boolean, delivery?:'Kick', technique?:import('./techniques.js').Special['title'], counter?:import('./techniques.js').Counter, save?:Save, corner?:boolean, cornerWon?:boolean, header?:boolean, foul?:boolean, penaltyKeeperId?:number, penalty?:{aim:import('./penalties.js').Aim, dive:import('./penalties.js').Aim}}} ActionResult */
+/** @typedef {{action:Action, actorId:number, outcome:Outcome, playerId:number, faced:number[], critical:boolean, delivery?:'Kick', technique?:import('./techniques.js').Special['title'], counter?:import('./techniques.js').Counter, save?:Save, corner?:boolean, cornerWon?:boolean, header?:boolean, foul?:boolean, oneTwo?:{first:ActionResult, metres:number}, penaltyKeeperId?:number, penalty?:{aim:import('./penalties.js').Aim, dive:import('./penalties.js').Aim}}} ActionResult */
 
 /** @param {Match} match */
 export function passTargets({ players, controlledId }) {
@@ -24,6 +24,7 @@ export function distance(a, b) {
 }
 
 const dribbleRecoverySeconds = 2;
+const oneTwoRunMetres = 12;
 // Fists reach a shot that hands cannot hold, in rating points added to the keeper's save.
 const punchBonus = 15;
 const punchClearanceMetres = 13;
@@ -127,15 +128,32 @@ function contest(match, attack, defence) {
   return { won: roll < chance, loose: Math.abs(roll - chance) < 0.04, critical: false };
 }
 
+/** Resolve both passes. The starter's run happens only after the first reaches his partner.
+ * @param {Match} match @param {Player} starter @param {Player} partner @returns {ActionResult} */
+export function resolveOneTwo(match, starter, partner) {
+  const metres = distance(starter, partner);
+  const first = resolveAction(match, 'Pass', [], partner, { carrier: starter });
+  const oneTwo = { first, metres };
+  if (first.outcome !== 'Pass complete') return { ...first, oneTwo };
+  const heading = starter.team === 'home' ? 1 : -1;
+  starter.x = Math.max(0, Math.min(pitch.width, starter.x + heading * oneTwoRunMetres));
+  starter.moving = false;
+  const reply = resolveAction(match, 'Pass', [], starter, { carrier: partner });
+  return { ...reply, oneTwo };
+}
+
 /** Resolve one validated command, stopping at the first lost challenge.
  * @param {Match} match @param {Action} action @param {number[]} defenderIds @param {Player} target
- * @param {import('./techniques.js').Special} [special] @param {Save} [save] The user's keeper move
- * against this shot. Without one the keeper tries to hold it, as AI keepers always do.
- * @param {number} [penalty] Rating points the carrier loses, for a tired pass.
+ * @param {{carrier?:Player, special?:import('./techniques.js').Special, save?:Save, penalty?:number}} [options]
  * @returns {ActionResult} */
-export function resolveAction(match, action, defenderIds, target, special, save, penalty = 0) {
-  const { players, controlledId, mode } = match;
-  const carrier = players[controlledId];
+export function resolveAction(
+  match,
+  action,
+  defenderIds,
+  target,
+  { carrier = match.players[match.controlledId], special, save, penalty = 0 } = {},
+) {
+  const { players, mode } = match;
   const opponents = players.filter((p) => p.team !== carrier.team);
   const goal = { x: carrier.team === 'home' ? pitch.width : 0, y: pitch.height / 2 };
   /** @type {number[]} */

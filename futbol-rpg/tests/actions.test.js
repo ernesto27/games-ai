@@ -11,6 +11,7 @@ import {
 import { inLane, saveFatigue } from '../src/actions.js';
 import { pitch } from '../src/match.js';
 import { selectKit } from '../src/kits.js';
+import { playResolvedAction } from '../src/director.js';
 
 test('a clear pass transfers movement and charges only the passer once', () => {
   const match = createMatch(preview);
@@ -31,6 +32,61 @@ test('a clear pass transfers movement and charges only the passer once', () => {
   expect(match.controlledId).toBe(9);
   // He paid for the pass once and has only begun to get his breath back.
   expect(match.players[9].energy).toBeCloseTo(74, 1);
+});
+
+test.each(['complete', 'out', 'back'])('a one-two resolves each pass in order (%s)', (blockAt) => {
+  const match = createMatch(preview);
+  const starter = match.players[match.controlledId];
+  const partner = match.players[6];
+  const defender = match.players[12];
+  const initialEnergy = starter.energy;
+  const partnerEnergy = partner.energy;
+  Object.assign(starter, { x: 35, y: 34 });
+  Object.assign(partner, { x: 40, y: 22 });
+  starter.skills.pass = 1;
+  partner.skills.pass = 1;
+  defender.skills.intercept = 100;
+  for (const rival of match.players.filter((player) => player.team !== starter.team))
+    Object.assign(rival, { x: pitch.width - 1, y: 0 });
+  if (blockAt !== 'complete') Object.assign(defender, { x: blockAt === 'out' ? 35 : 47, y: 33 });
+  match.randomState = 1;
+
+  checkEncounter(match, true);
+  const choice = commands.find((command) => command.name === 'One-two');
+  if (!choice) throw new Error('Missing one-two command');
+  expect(finishEncounter(match, choice, partner.id)).toBe(true);
+  const result = match.lastAction;
+  if (!result) throw new Error('Missing one-two result');
+  expect(result.oneTwo?.first.playerId).toBe(blockAt === 'out' ? defender.id : partner.id);
+  expect(result.outcome).toBe(blockAt === 'complete' ? 'Pass complete' : 'Intercepted');
+  expect(match.ball.ownerId).toBe(blockAt === 'complete' ? starter.id : defender.id);
+  expect(starter.x).toBe(blockAt === 'out' ? 35 : 47);
+  if (blockAt === 'complete') expect(match.ball.x).toBe(47);
+  expect(match.controlledId).toBe(starter.id);
+  expect(starter.energy).toBe(initialEnergy - 8);
+  expect(partner.energy).toBe(partnerEnergy);
+  expect(finishEncounter(match, choice, partner.id)).toBe(false);
+
+  const art = { stadiumPass: () => true, trap: () => true, intercept: () => true };
+  const movie = playResolvedAction(result, match.players, art);
+  const frames = [];
+  while (movie.frame) {
+    const frame = movie.frame;
+    frames.push([frame.scene, frame.playerId, Boolean(frame.firstTime)]);
+    movie.advance(frame.durationMs);
+  }
+  expect(frames).toEqual([
+    ['strike', starter.id, false],
+    ['flight', starter.id, false],
+    ...(blockAt === 'out'
+      ? []
+      : [
+          ['runOffBall', starter.id, false],
+          ['strike', partner.id, true],
+          ['flight', partner.id, false],
+        ]),
+    blockAt === 'complete' ? ['trap', starter.id, false] : ['receive', defender.id, false],
+  ]);
 });
 
 const [dribble, pass, shoot] = commands;

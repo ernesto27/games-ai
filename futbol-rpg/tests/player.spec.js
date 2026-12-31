@@ -289,6 +289,31 @@ test('manual commands can be cancelled by keyboard and touch without losing ener
   await expect(menu).toBeHidden();
 });
 
+test('a one-two brings back the map at the new position on its first visible frame', async ({
+  page,
+}) => {
+  await page.goto('/?scene=player&kit=river');
+  await skipKickoff(page, 'RIV');
+  await page.keyboard.press('c');
+  const menu = page.getByRole('dialog');
+  await menu.getByRole('button', { name: /^Pared/ }).click();
+
+  const pitch = page.locator('.pitch');
+  const initialX = Number(await page.locator('#controlled').getAttribute('cx'));
+  await expect(pitch).toBeVisible();
+  await menu.getByRole('button', { name: /^Pared con #/ }).click();
+  await expect(pitch).toBeHidden();
+
+  const visibleX = await page.waitForFunction(() => {
+    const map = document.querySelector('.pitch');
+    const player = document.querySelector('#controlled');
+    if (!map || !player || getComputedStyle(map).visibility !== 'visible') return false;
+    return Number(player.getAttribute('cx'));
+  });
+  expect(await visibleX.jsonValue()).toBeGreaterThan(initialX + 11);
+  await expect(page.locator('#outcome')).toHaveText('Pared · Pase completo · RIV #5');
+});
+
 test('a completed pass hands movement and commands to the receiver until a new attack', async ({
   page,
 }) => {

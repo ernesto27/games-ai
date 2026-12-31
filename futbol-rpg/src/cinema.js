@@ -1,4 +1,4 @@
-import { playback, refereeCall, sequence, shotWindup } from './director.js';
+import { playback, playResolvedAction, refereeCall, sequence, shotWindup } from './director.js';
 import { drawScene } from './cinematicArt.js';
 import { pendingShot } from './encounters.js';
 import { bindings } from './mapControls.js';
@@ -43,12 +43,14 @@ export function createCinema(scene, kits) {
   const { signal } = listeners;
   /** @type {ReturnType<typeof playback>|null} */
   let movie = null;
-  /** The movie whose shot already started, so the shot plays once. */
+  /** The movie whose shot already started, so the shot plays once.
+   * @type {ReturnType<typeof playback>|null} */
   let shotMovie = movie;
-  /** @param {ReturnType<typeof playback>} next */
-  function start(next) {
+  /** @param {ReturnType<typeof playback>} next @param {boolean} [oneTwo] */
+  function start(next, oneTwo = false) {
     movie = next;
     document.body.classList.add('cinematic');
+    document.body.classList.toggle('one-two', oneTwo);
     tools.inert = true;
     screen.setVisible(true);
   }
@@ -82,7 +84,7 @@ export function createCinema(scene, kits) {
     movie = null;
     tools.inert = false;
     screen.setVisible(held);
-    document.body.classList.remove('cinematic', 'referee', 'interception');
+    document.body.classList.remove('cinematic', 'referee', 'interception', 'one-two');
   }
   window.addEventListener(
     'keydown',
@@ -139,8 +141,9 @@ export function createCinema(scene, kits) {
     },
     /** @param {ReturnType<typeof import('./simulation.js').createMatch>} match */
     play(match) {
-      if (!match.lastAction) return;
-      start(playback(sequence(match.lastAction, match.players, art)));
+      const { lastAction } = match;
+      if (!lastAction) return;
+      start(playResolvedAction(lastAction, match.players, art), Boolean(lastAction.oneTwo));
     },
     /** Play a made-up result for the debug tools, or only one of its scenes. The match itself
      * is left untouched.

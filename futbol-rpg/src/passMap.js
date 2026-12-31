@@ -36,7 +36,10 @@ export function passMap(match, dialog, signal, confirm) {
       `#${target.number} · ${menu ? target.name : roleNames[target.role]} · ${metres} m`,
       menu?.avatar,
     );
-    send.textContent = `${passDelivery(carrier) === 'Kick' ? 'Sacar' : 'Pasar'} al #${target.number}`;
+    send.textContent =
+      aim.choice.name === 'One-two'
+        ? `Pared con #${target.number}`
+        : `${passDelivery(carrier) === 'Kick' ? 'Sacar' : 'Pasar'} al #${target.number}`;
     send.focus({ preventScroll: true });
   }
 
@@ -104,7 +107,8 @@ export function passMap(match, dialog, signal, confirm) {
       options.hidden = true;
       picker.hidden = false;
       const corner = match.corner === 'kick';
-      element('pass-heading').textContent = corner ? 'Córner · Pasar a' : 'Pasar a';
+      element('pass-heading').textContent =
+        choice.name === 'One-two' ? 'Pared con' : corner ? 'Córner · Pasar a' : 'Pasar a';
       element('pass-back').hidden = corner;
       dialog.setAttribute('aria-labelledby', 'pass-heading');
       dialog.setAttribute('aria-describedby', 'pass-tip');

@@ -4,6 +4,7 @@ import { bindings } from './mapControls.js';
 import {
   affordable,
   canHeader,
+  canOneTwo,
   checkEncounter,
   commands,
   finishEncounter,
@@ -70,7 +71,7 @@ export function commandMenu(scene, match, playAction, playShot) {
     button.addEventListener(
       'click',
       () => {
-        if (command.name === 'Pass') map.open(command, button);
+        if (command.name === 'Pass' || command.name === 'One-two') map.open(command, button);
         else finish(command);
       },
       { signal },
@@ -190,6 +191,7 @@ export function commandMenu(scene, match, playAction, playShot) {
         (plays[i].name === 'Dribble' && !defenderIds.length) ||
         // The header only appears after a pass received inside the rival's area.
         (plays[i].name === 'Header' && !canHeader(match)) ||
+        (plays[i].name === 'One-two' && !canOneTwo(match)) ||
         (plays[i] === driveShot && !player.hasDriveShot);
       button.disabled = !affordable(player, plays[i]);
       // Short of energy, the pass is still on offer as a tired pass.

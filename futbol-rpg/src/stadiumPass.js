@@ -1,4 +1,4 @@
-import { runUpMs, stadiumKickMs } from './director.js';
+import { oneTwoRunMs, runUpMs, stadiumKickMs, stadiumReturnMs } from './director.js';
 import { skyPan } from './passArt.js';
 import { pushedBall } from './sideRun.js';
 import { trackingPitch } from './trackingShot.js';
@@ -52,13 +52,14 @@ export function drawBallCell(ctx, sheet, size, cell, x, y, scale, stretch = 0, a
   ctx.restore();
 }
 
-/** Two strides of the side-on run before a River pass, pushing the ball ahead.
- * @param {Context} ctx @param {Kit} kit @param {number} t @param {Backdrop} backdrop */
-export function drawRunUp(ctx, kit, t, backdrop) {
+/** A side-on run, with a ball for the wind-up or without one during a one-two.
+ * @param {Context} ctx @param {Kit} kit @param {number} t @param {Backdrop} backdrop
+ * @param {boolean} [withBall] */
+export function drawRunUp(ctx, kit, t, backdrop, withBall = true) {
   const run = kit.sideRun;
   if (!run) return;
   const heading = run.facesLeft ? -1 : 1;
-  const drawings = (t * runUpMs * run.fps) / 1000;
+  const drawings = (t * (withBall ? runUpMs : oneTwoRunMs) * run.fps) / 1000;
   ctx.save();
   trackingPitch(ctx, backdrop, t, 0, heading);
   ctx.restore();
@@ -83,6 +84,7 @@ export function drawRunUp(ctx, kit, t, backdrop) {
     width * fit,
     height * fit,
   );
+  if (!withBall) return;
   const ball = pushedBall(drawings, run);
   const ballX = x + heading * ball.ahead * fit;
   const ground = feet + ball.ground * fit;
@@ -110,11 +112,12 @@ export function drawRunUp(ctx, kit, t, backdrop) {
 }
 
 /** The low-angle kick under a tilted sky, with the ball rolling onto the boot.
- * @param {Context} ctx @param {Kit} kit @param {number} t @param {Backdrop} backdrop */
-export function drawStadiumKick(ctx, kit, t, { sky, cloud, stands }) {
+ * @param {Context} ctx @param {Kit} kit @param {number} t @param {Backdrop} backdrop
+ * @param {boolean} [firstTime] */
+export function drawStadiumKick(ctx, kit, t, { sky, cloud, stands }, firstTime = false) {
   const art = kit.stadiumPass;
   if (!art) return;
-  const ms = t * stadiumKickMs;
+  const ms = firstTime ? poses[1].ms + t * stadiumReturnMs : t * stadiumKickMs;
   const heading = art.facesLeft ? -1 : 1;
   ctx.save();
   if (stands) {

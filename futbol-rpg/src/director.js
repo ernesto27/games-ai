@@ -5,8 +5,8 @@ import { driveShot } from './techniques.js';
 // A goal celebration lingers so the moment can sink in. Space still skips it.
 export const celebrateMs = 3000;
 
-/** @typedef {'closeup'|'counter'|'slide'|'duel'|'beat'|'runUp'|'carry'|'strike'|'flight'|'receive'|'ready'|'punchDive'|'punch'|'catchDive'|'catch'|'conceded'|'goalKick'|'corner'|'missed'|'areaPass'|'trap'|'drive'|'celebrate'|'watch'|'whistle'|'penalty'|'penaltyDive'|'netHit'} SceneName */
-/** @typedef {{scene:SceneName, durationMs:number, playerId:number, number:number}} Clip */
+/** @typedef {'closeup'|'counter'|'slide'|'duel'|'beat'|'runUp'|'runOffBall'|'carry'|'strike'|'flight'|'receive'|'ready'|'punchDive'|'punch'|'catchDive'|'catch'|'conceded'|'goalKick'|'corner'|'missed'|'areaPass'|'trap'|'drive'|'celebrate'|'watch'|'whistle'|'penalty'|'penaltyDive'|'netHit'} SceneName */
+/** @typedef {{scene:SceneName, durationMs:number, playerId:number, number:number, firstTime?:boolean}} Clip */
 /** @typedef {ReturnType<typeof import('./simulation.js').createMatch>} Match */
 
 // A shot's strike scene. River's drawn shot needs 1490 ms at test-animations' pace;
@@ -15,6 +15,9 @@ export const shotStrikeMs = 1100;
 // A stadium pass from test-animations: two strides of the side-on run, then the kick.
 export const runUpMs = 1200;
 export const stadiumKickMs = 1020;
+export const stadiumReturnMs = 420;
+export const oneTwoRunMs = 1200;
+const oneTwoFlightMs = 500;
 // A shot from test-animations' "Disparo en estadio" at its own pace: the wind-up, the volley
 // and the camera pulling back as the shooter follows through.
 export const stadiumShotMs = 2000;
@@ -79,13 +82,18 @@ function refereeDecision({ foul, penaltyKeeperId, cornerWon }) {
 
 /** Copy only display data. Playback has no reference to the mutable match.
  * @param {import('./actions.js').ActionResult} result @param {Match['players']} players
- * @param {DrawnArt} [art] */
-export function sequence(result, players, art = {}) {
+ * @param {DrawnArt} [art]
+ * @param {{kind:'out',metres:number}|{kind:'back'}} [leg] */
+export function sequence(result, players, art = {}, leg) {
   const { action, outcome, faced, playerId, critical } = result;
   const durationScale = action === 'Dribble' ? 1.75 : 1;
   const pass =
     outcome === 'Pass complete' && !result.technique && !result.delivery
-      ? { receiverId: playerId, metres: distance(players[result.actorId], players[playerId]) }
+      ? {
+          receiverId: playerId,
+          metres:
+            leg?.kind === 'out' ? leg.metres : distance(players[result.actorId], players[playerId]),
+        }
       : undefined;
   // A drawn keeper answers a penalty in one shot from the spot.
   const penaltyDive = Boolean(result.penalty && art.penalty?.(result.faced[0]));
@@ -99,6 +107,7 @@ export function sequence(result, players, art = {}) {
       durationMs: durationMs * durationScale,
       playerId: id,
       number: players[id].number,
+      ...(scene === 'strike' && leg?.kind === 'back' && { firstTime: true }),
     });
   }
   // A shot the user's keeper answered already played its strike and flight
@@ -160,7 +169,7 @@ export function sequence(result, players, art = {}) {
       add('carry', faced.length ? 620 : 1100, playerId);
   } else if (!answered) {
     // A corner is kicked from where the ball rests.
-    if (stadium && !result.corner) add('runUp', runUpMs);
+    if (stadium && !result.corner && !leg) add('runUp', runUpMs);
     // The goal kick includes the ball's flight, so it replaces both scenes.
     if (goalKick) add('goalKick', stadiumGoalKickMs);
     // So does a drawn corner.
@@ -169,28 +178,32 @@ export function sequence(result, players, art = {}) {
     else {
       add(
         'strike',
-        stadium
-          ? stadiumKickMs
-          : header
-            ? stadiumHeaderMs
-            : stadiumShot
-              ? stadiumShotMs
-              : pass
-                ? 760
-                : action === 'Shoot'
-                  ? shotStrikeMs
-                  : 650,
+        leg?.kind === 'back'
+          ? stadiumReturnMs
+          : stadium
+            ? stadiumKickMs
+            : header
+              ? stadiumHeaderMs
+              : stadiumShot
+                ? stadiumShotMs
+                : pass
+                  ? 760
+                  : action === 'Shoot'
+                    ? shotStrikeMs
+                    : 650,
       );
       // Play the sky shot at half speed while keeping the strike and first touch snappy.
       // A drawn penalty shows its flight from the spot instead.
       if (!penaltyDive)
         add(
           'flight',
-          pass
-            ? 2 * (420 + Math.min(440, Math.round(pass.metres * 9)))
-            : action === 'Shoot'
-              ? 550
-              : 440,
+          leg
+            ? oneTwoFlightMs
+            : pass
+              ? 2 * (420 + Math.min(440, Math.round(pass.metres * 9)))
+              : action === 'Shoot'
+                ? 550
+                : 440,
         );
     }
   }
@@ -203,8 +216,10 @@ export function sequence(result, players, art = {}) {
     }
   } else if (action !== 'Dribble') {
     const receiver = players[playerId];
+    const runOffBall = leg?.kind === 'out' && outcome === 'Pass complete';
     // A pass or a cross completed in the rival's area shows its receiver waiting for the ball.
     const inArea =
+      !runOffBall &&
       outcome === 'Pass complete' &&
       inPenaltyArea(receiver, receiver.team === 'home' ? 'home' : 'away') &&
       Boolean(art.areaPass?.(playerId));
@@ -216,8 +231,10 @@ export function sequence(result, players, art = {}) {
       (action === 'Shoot' && !answered && faced.length > 0 && keeps(faced[faced.length - 1]));
     if (gotPast && beaten !== undefined && art.intercept?.(beaten))
       add('missed', stadiumMissMs, beaten);
+    if (runOffBall) add('runOffBall', oneTwoRunMs);
     if (inArea) add('areaPass', stadiumAreaPassMs, playerId);
-    const trap = !inArea && outcome === 'Pass complete' && Boolean(art.trap?.(playerId));
+    const trap =
+      !runOffBall && !inArea && outcome === 'Pass complete' && Boolean(art.trap?.(playerId));
     if (trap) add('trap', stadiumTrapMs, playerId);
     const keeperId = action === 'Shoot' ? faced.at(-1) : undefined;
     if (keeperId !== undefined && keeps(keeperId)) {
@@ -232,7 +249,7 @@ export function sequence(result, players, art = {}) {
       else if (outcome !== 'Wide') add('punch', stadiumPunchMs, keeperId);
     } else if (!(
       outcome === 'Pass complete' &&
-      (inArea || trap || stadium || art.sideRun?.(playerId))
+      (runOffBall || inArea || trap || stadium || art.sideRun?.(playerId))
     )) {
       // A completed pass to a receiver who runs on in the side-on view, such as a River
       // outfielder, cuts from the ball's flight straight to live play: after a stadium pass,
@@ -352,15 +369,29 @@ export function refereeCall(players, call) {
   };
 }
 
-/** @param {ReturnType<typeof sequence> | ReturnType<typeof shotWindup> | ReturnType<typeof refereeCall>} script */
-export function playback(script) {
+/** @param {import('./actions.js').ActionResult} result @param {Match['players']} players
+ * @param {DrawnArt} [art] */
+export function playResolvedAction(result, players, art) {
+  const { oneTwo } = result;
+  if (!oneTwo) return playback(sequence(result, players, art));
+  const first = sequence(oneTwo.first, players, art, { kind: 'out', metres: oneTwo.metres });
+  if (oneTwo.first.outcome !== 'Pass complete') return playback(first);
+  return playback(first, sequence(result, players, art, { kind: 'back' }));
+}
+
+/** @param {...(ReturnType<typeof sequence> | ReturnType<typeof shotWindup> | ReturnType<typeof refereeCall>)} scripts */
+export function playback(...scripts) {
+  const scenes = scripts.flatMap((script) => script.clips.map((clip) => ({ script, clip })));
   let index = 0;
   let elapsedMs = 0;
   let rate = 1;
   /** @param {number} index @param {number} elapsedMs */
   function frameAt(index, elapsedMs) {
-    const clip = script.clips[index];
-    if (!clip) return null;
+    const scene = scenes[index];
+    if (!scene) return null;
+    const { script } = scene;
+    /** @type {Clip} */
+    const clip = scene.clip;
     return {
       ...clip,
       actorId: script.actorId,
@@ -382,9 +413,8 @@ export function playback(script) {
       motionSeconds: elapsedMs / script.durationScale / 1000,
       progress: elapsedMs / clip.durationMs,
       lastDuel:
-        clip.scene === 'duel' &&
-        (!script.clips[index + 1] || script.clips[index + 1].scene === 'carry'),
-      final: index === script.clips.length - 1,
+        clip.scene === 'duel' && (!scenes[index + 1] || scenes[index + 1].clip.scene === 'carry'),
+      final: index === scenes.length - 1,
     };
   }
   return {
@@ -394,9 +424,10 @@ export function playback(script) {
     /** The picture that stays behind the menu when the play ends on a pass in the area or a
      * penalty, or null. */
     get still() {
-      const last = script.clips.length - 1;
-      return ['areaPass', 'penalty'].includes(script.clips[last]?.scene)
-        ? frameAt(last, script.clips[last].durationMs)
+      const last = scenes.length - 1;
+      const clip = scenes[last]?.clip;
+      return clip && ['areaPass', 'penalty'].includes(clip.scene)
+        ? frameAt(last, clip.durationMs)
         : null;
     },
     get rate() {
@@ -406,13 +437,13 @@ export function playback(script) {
       rate = rate === 1 ? 2 : rate === 2 ? 0.5 : 1;
     },
     skip() {
-      index = script.clips.length;
+      index = scenes.length;
     },
     /** @param {number} deltaMs */
     advance(deltaMs) {
       elapsedMs += deltaMs * rate;
-      while (index < script.clips.length && elapsedMs >= script.clips[index].durationMs) {
-        elapsedMs -= script.clips[index].durationMs;
+      while (index < scenes.length && elapsedMs >= scenes[index].clip.durationMs) {
+        elapsedMs -= scenes[index].clip.durationMs;
         index++;
       }
     },
