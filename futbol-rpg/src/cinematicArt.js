@@ -1,4 +1,4 @@
-import { drawPass } from './passArt.js';
+import { drawPass, passContact } from './passArt.js';
 import { drawBall } from './ball.js';
 import { drawPlayer } from './player.js';
 import { drawPossessionArt, drawStripCell, runnerHeight } from './runnerSprites.js';
@@ -7,19 +7,25 @@ import { topSpeed } from './scroll.js';
 import { dribble, radius } from './dribble.js';
 import { celebrateMs } from './director.js';
 import { trackingPitch } from './trackingShot.js';
-import { drawRunUp, drawStadiumFlight, drawStadiumKick } from './stadiumPass.js';
-import { drawStadiumHeader } from './stadiumHeader.js';
+import {
+  drawRunUp,
+  drawStadiumFlight,
+  drawStadiumKick,
+  stadiumPassContact,
+  stadiumReturnContact,
+} from './stadiumPass.js';
+import { drawStadiumHeader, stadiumHeaderContact } from './stadiumHeader.js';
 import { drawStadiumAreaPass } from './stadiumAreaPass.js';
 import { drawCatchDive, drawStadiumCatch } from './stadiumCatch.js';
 import { drawStadiumConceded } from './stadiumConceded.js';
-import { drawStadiumCorner } from './stadiumCorner.js';
-import { drawKeeper, drawStadiumGoalKick } from './stadiumGoalKick.js';
+import { drawStadiumCorner, stadiumCornerContact } from './stadiumCorner.js';
+import { drawKeeper, drawStadiumGoalKick, stadiumGoalKickContact } from './stadiumGoalKick.js';
 import { drawPunchDive, drawStadiumPunch } from './stadiumPunch.js';
 import { drawReferee } from './refereeScene.js';
 import { drawPenaltyDive, drawPenaltyNet, drawStadiumPenalty } from './stadiumPenalty.js';
 import { drawStadiumReady } from './stadiumReady.js';
 import { drawDriveShot } from './driveShot.js';
-import { drawStadiumShot } from './stadiumShot.js';
+import { drawStadiumShot, stadiumShotContact } from './stadiumShot.js';
 import { drawStadiumTrap } from './stadiumTrap.js';
 import { drawStadiumSlide } from './stadiumSlide.js';
 import { drawCell, drawStadiumIntercept } from './stadiumIntercept.js';
@@ -295,6 +301,25 @@ function duel(ctx, kit, rival, frame, backdrop) {
   ctx.restore();
 }
 
+/** @param {Kit['animations']['shoot']} drawnShot */
+function strikeContact(drawnShot) {
+  return drawnShot?.frameStarts?.[3] ?? (drawnShot ? 0.5 : 0.62);
+}
+
+/** When to start the kick audio, as a fraction of the scene.
+ * @param {Frame} frame @param {Kit} kit */
+export function kickContact(frame, kit) {
+  if (frame.scene === 'drive') return 0; // The audio follows the entire Drive Shot scene.
+  if (frame.scene === 'goalKick') return stadiumGoalKickContact;
+  if (frame.scene === 'corner') return stadiumCornerContact;
+  if (frame.scene !== 'strike') return;
+  if (frame.stadium) return frame.firstTime ? stadiumReturnContact : stadiumPassContact;
+  if (frame.header) return stadiumHeaderContact;
+  if (frame.stadiumShot) return stadiumShotContact;
+  if (frame.pass) return passContact(kit);
+  return strikeContact(frame.action === 'Shoot' ? kit.animations.shoot : undefined);
+}
+
 /** @param {Context} ctx @param {Kit} kit @param {Frame} frame
  * @returns {ShooterSprite|undefined} */
 function strike(ctx, kit, frame) {
@@ -317,7 +342,7 @@ function strike(ctx, kit, frame) {
   const drawnShot = shot ? kit.animations.shoot : undefined;
   const frameStarts = drawnShot?.frameStarts;
   const plantedAt = frameStarts?.[1] ?? (drawnShot ? 1 / drawnShot.frames : 0.64);
-  const contact = frameStarts?.[3] ?? (drawnShot ? 0.5 : 0.62);
+  const contact = strikeContact(drawnShot);
   const release = clamp((t - contact) / (frameStarts ? 0.5 : 1 - contact));
   // drawPlayer expects equal-width cells, so point it at the center of the active cell.
   const progress = frameStarts

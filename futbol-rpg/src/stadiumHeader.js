@@ -9,6 +9,7 @@ import { aerialRadius, drawBallCell, fit, screenX } from './stadiumPass.js';
 // Cut points at 60 fps: the leap, then four drawings of the header. Drawing 75 is the contact.
 const cuts = [0, 45, 75, 86, 96, 120].map((n) => (n * 1000) / 60);
 const contactMs = cuts[2];
+export const stadiumHeaderContact = contactMs / stadiumHeaderMs;
 
 /** One drawing of the 2 × 2 grid, with the bottom centre of its cell at (x, y).
  * @param {Context} ctx @param {HTMLImageElement} grid @param {number} cell

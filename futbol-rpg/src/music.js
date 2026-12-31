@@ -1,4 +1,8 @@
 const volume = 0.4;
+const shotUrl = new URL('../remate-51-25-golpe-suave.wav', import.meta.url).href;
+const passUrl = new URL('../pase-suave-300ms.wav', import.meta.url).href;
+const driveUrl = new URL('../drive-shot-francescoli.wav', import.meta.url).href;
+const whistleUrl = new URL('../pito-arbitro-largo.wav', import.meta.url).href;
 // The background track while each team has the ball. It plays its opening once, then repeats the
 // stretch between these seconds. The sound just before the end leads into the sound at the
 // start, so the join cannot be heard.
@@ -37,8 +41,14 @@ export function createMusic() {
   /** @type {AudioBuffer | undefined} */
   let goalSound;
   /** @type {AudioBuffer | undefined} */
-  let foulSound;
-  let callShown = false;
+  let whistleSound;
+  /** @type {AudioBuffer | undefined} */
+  let shotSound;
+  /** @type {AudioBuffer | undefined} */
+  let passSound;
+  /** @type {AudioBuffer | undefined} */
+  let driveSound;
+  let whistleShown = false;
   let goalShown = false;
   let goalPlaying = false;
   /** When the pause after a goal or a call ends, on the context's clock. */
@@ -49,7 +59,7 @@ export function createMusic() {
   let endGoal = () => {};
   /** @param {unknown} error */
   const warn = (error) => {
-    if (!signal.aborted) console.warn('Could not play the music.', error);
+    if (!signal.aborted) console.warn('Could not play match audio.', error);
   };
   // A suspended context also holds the track's position, so it resumes where it stopped.
   const sync = () => {
@@ -64,8 +74,9 @@ export function createMusic() {
   };
   /** Play a track from its beginning, on a loop if it has one.
    * @param {AudioBuffer} sound @param {number} at When, on the context's clock.
-   * @param {{loopStart:number, loopEnd:number}} [loop] */
-  const start = (sound, at, loop) => {
+   * @param {{loopStart:number, loopEnd:number}} [loop]
+   * @param {number} [offsetSeconds] Position within the sound when playback begins. */
+  const start = (sound, at, loop, offsetSeconds = 0) => {
     const track = context.createBufferSource();
     track.buffer = sound;
     if (loop) {
@@ -76,7 +87,7 @@ export function createMusic() {
     const output = context.createGain();
     output.gain.value = volume;
     track.connect(output).connect(master);
-    track.start(at);
+    track.start(at, offsetSeconds);
     const end = () => {
       output.gain.setTargetAtTime(0, context.currentTime, fadeSeconds);
       track.stop(context.currentTime + 6 * fadeSeconds);
@@ -107,12 +118,14 @@ export function createMusic() {
     };
     track.onended = () => endGoal();
   };
-  const playFoul = () => {
-    if (!foulSound) return;
+  /** @param {boolean} restartTheme Whether a call interrupts the background track. */
+  const playWhistle = (restartTheme) => {
+    if (!whistleSound) return;
     const now = context.currentTime;
-    start(foulSound, now);
-    // Cut the background track and start it over once this sound and a pause have ended.
-    quietUntil = now + foulSound.duration + pauseSeconds;
+    start(whistleSound, now);
+    if (!restartTheme) return;
+    // Cut the background track and start it over once the whistle and a pause have ended.
+    quietUntil = now + whistleSound.duration + pauseSeconds;
     startTheme();
   };
   /** @param {Side} name */
@@ -123,15 +136,27 @@ export function createMusic() {
   const loadGoal = async () => {
     goalSound = await load('./audio/goal.mp3');
   };
-  const loadFoul = async () => {
-    foulSound = await load('./audio/foul.mp3');
+  const loadWhistle = async () => {
+    whistleSound = await load(whistleUrl);
+  };
+  const loadShot = async () => {
+    shotSound = await load(shotUrl);
+  };
+  const loadPass = async () => {
+    passSound = await load(passUrl);
+  };
+  const loadDrive = async () => {
+    driveSound = await load(driveUrl);
   };
   document.addEventListener('visibilitychange', sync, { signal });
   sync();
   loadTheme('home').catch(warn);
   loadTheme('away').catch(warn);
   loadGoal().catch(warn);
-  loadFoul().catch(warn);
+  loadWhistle().catch(warn);
+  loadShot().catch(warn);
+  loadPass().catch(warn);
+  loadDrive().catch(warn);
   /** @param {boolean} next */
   const set = (next) => {
     wanted = next;
@@ -159,15 +184,33 @@ export function createMusic() {
       if (shown) startGoal();
       else endGoal();
     },
-    /** Play the sound of a corner, free kick or penalty once, as the referee gives it.
-     * @param {boolean} shown Whether his call is on screen on this frame. */
-    call(shown) {
-      if (shown === callShown) return;
-      callShown = shown;
-      if (shown) playFoul();
+    /** Play once as the referee brings the whistle to his mouth.
+     * @param {boolean} shown Whether the whistle pose is on screen.
+     * @param {boolean} restartTheme Whether the referee is awarding a restart. */
+    whistle(shown, restartTheme) {
+      if (shown === whistleShown) return;
+      whistleShown = shown;
+      if (shown) playWhistle(restartTheme);
+    },
+    /** Play the kick through the same audio controls as the match tracks.
+     * @param {'Pass'|'Shoot'|'Drive Shot'} action @param {number} rate
+     * @param {number} [offsetSeconds] Position within the effect when playback begins. */
+    playKick(action, rate, offsetSeconds = 0) {
+      const sounds = { Pass: passSound, Shoot: shotSound, 'Drive Shot': driveSound };
+      const sound = sounds[action];
+      if (!sound) return;
+      const { track, end } = start(sound, context.currentTime, undefined, offsetSeconds);
+      track.playbackRate.value = rate;
+      return {
+        /** @param {number} next */
+        speed(next) {
+          track.playbackRate.value = next;
+        },
+        stop: end,
+      };
     },
     /** Play that sound now, for the debug tools. */
-    playFoul,
+    playWhistle: () => playWhistle(true),
     stop() {
       listeners.abort();
       context.close().catch(warn);

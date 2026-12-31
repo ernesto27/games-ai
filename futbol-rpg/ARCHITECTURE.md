@@ -78,6 +78,7 @@ The scoreboard reveals goals when playback ends.
 | [src/hud.js](src/hud.js)                                              | DOM updates, accessible energy meter and numbered SVG markers (spread apart on the map only, so none overlap), ball and formation debug lines |
 | [src/match.js](src/match.js)                                          | Pitch size, preview ratings, seeded randomness, elapsed time and energy limits                                                                |
 | [src/loadingScreen.js](src/loadingScreen.js)                          | Block bar and percentage that cover the page until the match can start                                                                        |
+| [src/addedTime.js](src/addedTime.js)                                  | The user's match clock, the minutes added for stoppages and when the referee ends a half                                                      |
 | [src/startMenu.js](src/startMenu.js)                                  | Title, instructions, difficulty and Start button that hold the match, and its keys, until pressed                                             |
 | [src/difficulty.js](src/difficulty.js)                                | What Easy, Regular and Hard change in the user's match                                                                                        |
 | [src/music.js](src/music.js)                                          | Looping track for each team on the ball, the goal's own and the sound of the referee's calls; silent on pause and in a hidden tab             |
@@ -598,6 +599,17 @@ outright and one at or above 0.95 loses outright. Otherwise a margin under
   goalkeeper once. Every metre beyond 12 reduces shooting by 1.3 points
   against the keeper. A goal increments the score and retains the scorer's ID for playback.
 
+### Added time
+
+Each half of the user's match lasts 45 minutes, plus what its stoppages are worth: half a minute for a
+goal or a foul, a whole one for a penalty and a quarter for a corner, rounded and up to five. A half
+without any ends on time. [addedTime.js](src/addedTime.js) fixes the figure as the 45 minutes run
+out, and the HUD shows it above the scoreboard until the whistle.
+
+Added minutes last three real seconds each instead of 1.3. The referee then waits for a pending shot,
+set piece or attack within 30 m of goal to end, for a minute at most. The second half starts at
+45:00. AI matches keep their own clock.
+
 ### Difficulty
 
 The start menu sets `match.mode` to Easy, Regular or Hard from [difficulty.js](src/difficulty.js).
@@ -612,9 +624,9 @@ Without a mode, as in AI matches, the plain rules above decide.
 ### Keeper saves
 
 In practice every Boca shot waits for the River keeper. `decide` in [ai.js](src/ai.js)
-leaves the shot as a pending encounter with `shot: true`, so the match freezes before any
-roll. The command menu names the shooter, shows the keeper's ratings and offers two
-saves, picked with the arrows and Enter like any other play:
+leaves the shot pending, so the match freezes before any roll. The encounter records whether
+Riquelme chose Drive Shot so the keeper answers that same shot. The command menu names the shooter,
+shows the keeper's ratings and offers two saves, picked with the arrows and Enter like any other play:
 
 | Save  | Effect                                                                                     |
 | ----- | ------------------------------------------------------------------------------------------ |
@@ -712,6 +724,10 @@ The Debug panel's "Force foul on River" and "Force foul on Boca" buttons foul th
 In River–Boca, `blowWhistle` in [main.js](src/main.js) plays the referee whenever `match.half`
 changes: before the kickoff, before the second half and at full time. A play that ends the half
 finishes first. Match time stands still while he is on screen, and Space skips him.
+`cinema.js` exposes the whistle pose for every appearance. `music.js` plays the same short
+whistle once at that pose. A corner, free kick or penalty also restarts the background track
+after the whistle and a short pause. The whistles at the start and end of periods play over
+the background track.
 
 River's corners play Francescoli's [corner kick](public/players/river/francescoli/corner-stadium.webp)
 (`stadiumCorner.js`) in place of the strike and flight scenes. Boca's play
@@ -785,17 +801,17 @@ See the [action tests](tests/actions.test.js) for handoffs and interceptions.
 ## Special techniques
 
 The player's command menu offers Dribble, Pass and Shoot, plus Header right after a pass received in the area. River's
-Francescoli (#9) also has Drive Shot (`hasDriveShot` on the player), as often as his energy allows. AI matches with Specials turned on use the other
-techniques below. Shoot costs 12 energy. Both shots follow the same block and goalkeeper checks. The
-rival's special shot and the keeper's special counter are deferred. Distance does not weaken Drive
-Shot, unlike every other shot.
+Francescoli (#9) and Boca's Riquelme (#10) have Drive Shot (`hasDriveShot` on the player).
+Riquelme can choose it when he shoots under pressure in practice, or in spectator matches with
+Specials on. Shoot costs 12 energy. Both shots follow the same block and goalkeeper checks.
+The keeper's special counter is deferred. Distance does not weaken Drive Shot.
 
 | Move         | Eligible player                                   | Energy | Rating bonus |
 | ------------ | ------------------------------------------------- | -----: | -----------: |
 | Ghost Step   | Outfield ball carrier                             |     16 |  +22 dribble |
 | Laser Thread | Outfield passer                                   |     12 |     +16 pass |
 | Iron Slide   | First eligible outfield tackler facing Ghost Step |     10 |   +11 tackle |
-| Drive Shot   | Francescoli                                       |     40 |    +50 shoot |
+| Drive Shot   | Francescoli and Riquelme                          |     40 |    +50 shoot |
 
 The menu and AI use `canUseTechnique` to check eligibility. `finishEncounter`
 validates the command again before spending energy or drawing randomness.
@@ -805,7 +821,9 @@ the countering player so the director can show Iron Slide before that duel.
 
 Drive Shot plays test-animations' scene of the same name (`src/driveShot.js`) in place of the title
 card, the strike and the ball's flight. It borrows the volley drawings of `stadiumShot`;
-`driveDetails` in `roster.js` names the sheet with his face and his boot.
+Francescoli's `driveDetails` supplies his face and boot close-ups. Riquelme uses his own portrait
+and the contact drawing from his stadium volley. `cinema.js` starts the shared 6.9-second sound with
+the scene so the wind-up, impact and flight stay in sync.
 
 Enable Specials in spectator mode or open `/?scene=ai&specials=on`.
 Both teams consider techniques under pressure with at least 40 energy.
@@ -826,7 +844,11 @@ Confirm → resolve action → show energy cost → copy result into clips
 ```
 
 For example, a saved shot goes from the kick to the ball in flight and the keeper
-catching it. Only special techniques open on a title card. The last opponent's role distinguishes a
+catching it. `cinema.js` starts the sound when the drawing reaches contact.
+`music.js` loads a distinct sound for shots and passes and plays them through the match
+audio controls. Each kick of a one-two plays the short pass sound. Pausing or muting also
+affects these sounds, and skipping cuts the effect if it has already started.
+Only special techniques open on a title card. The last opponent's role distinguishes a
 keeper deflection from a field block. Dribbles show each defender in order.
 When the last defender has a drawn slide, as River's outfielders share Francescoli's
 "Barrida en estadio" from test-animations, `director.js` replaces the duels with his `slide`

@@ -25,6 +25,8 @@ const poses = [
   { ms: 735, x: 344, y: 755 },
 ];
 const contactMs = poses[2].ms;
+export const stadiumPassContact = contactMs / stadiumKickMs;
+export const stadiumReturnContact = (contactMs - poses[1].ms) / stadiumReturnMs;
 // The ball leaves the frame this long after contact.
 const releaseMs = 225;
 // The aerial ball's drawn radius inside its square cell, which has a 2 px margin.

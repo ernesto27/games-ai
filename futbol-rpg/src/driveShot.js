@@ -69,8 +69,8 @@ function flash(ctx, white) {
 }
 
 /** His face in a slanted panel, which hides the drawing's cut-off left edge, beside the name of
- * the shot. @param {Context} ctx @param {HTMLImageElement} details @param {number} t */
-function face(ctx, details, t) {
+ * the shot. @param {Context} ctx @param {Kit} kit @param {number} t */
+function face(ctx, { driveDetails: details, portrait }, t) {
   const scale = (1.72 + 0.18 * t) * fit;
   const top = 204 * fit - 484 * scale;
   ctx.save();
@@ -83,17 +83,23 @@ function face(ctx, details, t) {
   ctx.fillStyle = '#0a2f9a';
   ctx.fill();
   ctx.clip();
-  ctx.drawImage(
-    details,
-    0,
-    0,
-    512,
-    1024,
-    screenX(705) - 256 * scale,
-    top,
-    512 * scale,
-    1024 * scale,
-  );
+  if (details) {
+    ctx.drawImage(
+      details,
+      0,
+      0,
+      512,
+      1024,
+      screenX(705) - 256 * scale,
+      top,
+      512 * scale,
+      1024 * scale,
+    );
+  } else if (typeof portrait !== 'string') {
+    const height = 550 + 60 * t;
+    const width = (portrait.front.naturalWidth / portrait.front.naturalHeight) * height;
+    ctx.drawImage(portrait.front, 930 - width / 2, 25, width, height);
+  }
   ctx.restore();
   ctx.strokeStyle = '#fff5da';
   ctx.lineWidth = 8;
@@ -112,18 +118,18 @@ function face(ctx, details, t) {
  * @param {Context} ctx @param {Kit} kit @param {number} t */
 export function drawDriveShot(ctx, kit, t) {
   const { driveDetails: details, stadiumShot: art } = kit;
-  if (!details || !art) return;
+  if (!art) return;
+  const heading = art.facesLeft ? -1 : 1;
   const ms = t * driveShotMs;
   if (ms >= whiteMs && ms < bootMs) return flash(ctx, ms < blackMs);
   speedLines(ctx, ms, ms >= flightMs);
-  if (ms < windUpMs) return face(ctx, details, ms / windUpMs);
+  if (ms < windUpMs) return face(ctx, kit, ms / windUpMs);
   const since = (/** @type {number} */ start, /** @type {number} */ length) =>
     clamp((ms - start) / length);
 
   /** One drawing of the volley, standing on the bottom centre of its cell.
-   * @param {number} x @param {number} y @param {number} scale */
-  const shooter = (x, y, scale) => {
-    const cell = starts.filter((start) => start <= ms).length - 1;
+   * @param {number} x @param {number} y @param {number} scale @param {number} [cell] */
+  const shooter = (x, y, scale, cell = starts.filter((start) => start <= ms).length - 1) => {
     const size = art.src.naturalHeight;
     const drawn = size * scale * fit;
     ctx.drawImage(
@@ -132,7 +138,7 @@ export function drawDriveShot(ctx, kit, t) {
       0,
       size,
       size,
-      screenX(x) - drawn / 2,
+      screenX(x, heading) - drawn / 2,
       y * fit - drawn,
       drawn,
       drawn,
@@ -147,7 +153,7 @@ export function drawDriveShot(ctx, kit, t) {
         const glow = radius * (1 + i * 0.02125) * fit;
         ctx.fillStyle = i ? 'rgba(0,234,255,0.07)' : '#dfffff';
         ctx.beginPath();
-        ctx.ellipse(screenX(x), y * fit, glow * width, glow, 0, 0, 2 * Math.PI);
+        ctx.ellipse(screenX(x, heading), y * fit, glow * width, glow, 0, 0, 2 * Math.PI);
         ctx.fill();
       }
       ctx.globalAlpha = 0.43;
@@ -159,11 +165,11 @@ export function drawDriveShot(ctx, kit, t) {
       art.ball,
       art.ballSize,
       Math.floor(ms / (glowing ? 32 : 95)) % art.ballCells,
-      screenX(x),
+      screenX(x, heading),
       y * fit,
       ((radius * fit) / aerialRadius) * (1 + stretch),
       stretch / (1 + stretch),
-      angle,
+      angle * heading,
     );
     ctx.restore();
   };
@@ -175,19 +181,24 @@ export function drawDriveShot(ctx, kit, t) {
     ball(510 - 252 * swing, 451 + 57 * load + 9 * swing, 65, 1, 0);
   } else if (ms < releaseMs) {
     const push = since(bootMs, releaseMs - bootMs);
-    const scale = 0.97 * fit;
-    const x = screenX(314 + 28 * push) - 256 * scale;
-    ctx.drawImage(
-      details,
-      512,
-      0,
-      512,
-      1024,
-      x,
-      560 * fit - 1024 * scale,
-      512 * scale,
-      1024 * scale,
-    );
+    if (details) {
+      const scale = 0.97 * fit;
+      const x = screenX(314 + 28 * push) - 256 * scale;
+      ctx.drawImage(
+        details,
+        512,
+        0,
+        512,
+        1024,
+        x,
+        560 * fit - 1024 * scale,
+        512 * scale,
+        1024 * scale,
+      );
+    } else {
+      // Riquelme holds the contact drawing from his stadium volley for the close-up.
+      shooter(314 + 28 * push, 610, 1.55, 3);
+    }
     ball(470 + 28 * push, 366, 125, 1.42 + 0.1 * Math.sin(Math.PI * push), 18);
   } else if (ms < flightMs) {
     // The camera pulls back with the ball. His standing boot stays on the edge of the grass.
@@ -197,9 +208,9 @@ export function drawDriveShot(ctx, kit, t) {
     const scale = 1.09 - 0.84 * back;
     ctx.fillStyle = '#518e18';
     ctx.beginPath();
-    ctx.moveTo(screenX(left), (457 + left * 0.199) * fit);
-    ctx.lineTo(screenX(720), 592);
-    ctx.lineTo(screenX(left), 592);
+    ctx.moveTo(screenX(left, heading), (457 + left * 0.199) * fit);
+    ctx.lineTo(screenX(720, heading), 592);
+    ctx.lineTo(screenX(left, heading), 592);
     ctx.fill();
     shooter(foot, 457 + foot * 0.199 + 16 * scale, scale);
     ball(345 + 345 * out, 367 - 410 * out, 71 + 75 * out, 1.48, -15, true);

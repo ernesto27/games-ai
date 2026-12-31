@@ -1,3 +1,4 @@
+import { countStoppage } from './addedTime.js';
 import { placeKickoff } from './competition.js';
 import { cornerChance, punchCornerChance, startCorner } from './corners.js';
 import { kickoffNumber } from './formations.js';
@@ -8,7 +9,10 @@ import { distance, passTargets, resolveAction, resolveOneTwo } from './actions.j
 import { inPenaltyArea, pitch, random, recoveringFromDribble } from './match.js';
 /** @typedef {ReturnType<typeof import('./simulation.js').createMatch>} Match */
 /** `shot`: a rival shot waits for the user's keeper to choose Catch or Punch.
- * @typedef {{defenderIds: number[], manual: boolean, shot?: boolean}} Encounter */
+ * @typedef {{defenderIds: number[], manual: boolean, shot?: true | typeof driveShot.title}} Encounter */
+
+const shoot = /** @type {const} */ ({ name: 'Shoot', cost: 12 });
+const headerShot = /** @type {const} */ ({ name: 'Header', cost: 12 });
 
 /** `Header` is a shot with the head: the user is offered it only by `canHeader`.
  * @typedef {{name:import('./actions.js').Action|'Header'|'One-two',cost:number}|import('./techniques.js').Special} Command */
@@ -16,10 +20,10 @@ import { inPenaltyArea, pitch, random, recoveringFromDribble } from './match.js'
 export const commands = [
   { name: 'Dribble', cost: 6 },
   { name: 'Pass', cost: 4 },
-  { name: 'Shoot', cost: 12 },
+  shoot,
   { name: 'One-two', cost: 8 },
   ...specials,
-  { name: 'Header', cost: 12 },
+  headerShot,
   driveShot,
 ];
 
@@ -84,8 +88,9 @@ export function checkEncounter(match, manual) {
 
 /** The command a rival shot waiting for the keeper resolves as: the receiver of a corner heads it.
  * @param {Match} match */
-export function pendingShot({ corner }) {
-  return corner === 'control' ? 'Header' : 'Shoot';
+export function pendingShot({ corner, encounter }) {
+  if (corner === 'control') return headerShot;
+  return encounter?.shot === driveShot.title ? driveShot : shoot;
 }
 
 /** A null choice cancels. Validate before spending energy or drawing randomness.
@@ -95,7 +100,7 @@ export function finishEncounter(match, choice, targetId, save) {
   // `takePenalty` resolves a penalty.
   if (!match.encounter || match.penalty) return false;
   // A pending rival shot can only be resolved as that shot, never cancelled.
-  if (match.encounter.shot && choice?.name !== pendingShot(match)) return false;
+  if (match.encounter.shot && choice !== pendingShot(match)) return false;
   // A corner must be taken. Its receiver then heads the ball or, with null, brings it down.
   const { corner } = match;
   if (corner === 'kick' && choice?.name !== 'Pass') return false;
@@ -141,6 +146,7 @@ export function finishEncounter(match, choice, targetId, save) {
     };
     player.energy = Math.max(0, player.energy - choice.cost);
     if (match.cpu && match.lastAction.outcome === 'Goal') {
+      countStoppage(match, 'Goal');
       placeKickoff(match, player.team === 'home' ? 'away' : 'home');
     }
     if (!match.ai && match.lastAction.outcome === 'Pass complete') {
@@ -175,6 +181,7 @@ function callFoul(match) {
   const fouled = players[action.actorId];
   match.lastAction = { ...action, foul: true };
   if (inPenaltyArea(fouled, fouled.team)) return callPenalty(match, fouled);
+  countStoppage(match, 'Foul');
   startFreeKick(match, fouled);
   if (match.freeKick) checkEncounter(match, true);
 }

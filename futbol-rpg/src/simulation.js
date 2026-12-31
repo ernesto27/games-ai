@@ -2,6 +2,7 @@ import { distance, passTargets } from './actions.js';
 import { playerName, skillsFor } from './players.js';
 import { hasDriveShot } from './techniques.js';
 import { createAI, planPlay, clockScale, positionTeams } from './ai.js';
+import { halfOver, halfTicks, matchSeconds } from './addedTime.js';
 import { advanceStop, afterPlay, placeKickoff } from './competition.js';
 import {
   checkEncounter,
@@ -49,10 +50,6 @@ const playerPossessionPositioning = {
   supportSpeed: 7.5,
   leadCarrier: true,
 };
-// Practice plays 90 minutes in two real minutes, so its clock runs faster than an AI match's:
-// halftime at 45′ and the final whistle at 90′, with no extra time or shootout.
-const practiceClockScale = 45;
-const practiceFullTime = (90 * 60 * ticksPerSecond) / practiceClockScale;
 
 /** @typedef {{x:number,y:number}} Vector */
 /** @typedef {ReturnType<typeof createMatch>} Match */
@@ -125,6 +122,12 @@ export function createMatch(initial, seed = 1, difficulty, knockout = false) {
     kickoffPass: !difficulty,
     half: '1st',
     tick: 0,
+    /** The tick at which this half kicked off. */
+    halfStartTick: 0,
+    /** Added time in the user's match: minutes owed by this half's stoppages, and the whole ones the
+     * referee gave once its 45 ran out.
+     * @type {{owed:number, minutes:number|null}} */
+    addedTime: { owed: 0, minutes: null },
     /** @type {number|null} */
     touchStartTick: null,
     /** @type {import('./encounters.js').Encounter | null} */
@@ -153,15 +156,14 @@ export function newAttack(match) {
 }
 
 /** The user's keeper meets the pending rival shot with Catch or Punch. It resolves as the
- * CPU's Shoot, or his Header from a corner, then control returns as after any rival action: to
+ * CPU's chosen shot, then control returns as after any rival action: to
  * the keeper, who then distributes, or to the home player nearest a loose ball.
  * @param {Match} match @param {import('./actions.js').Save} save
  * @returns {boolean} Whether a shot was pending and resolved. */
 export function answerShot(match, save) {
   const { cpu } = match;
-  const shoot = commands.find((command) => command.name === pendingShot(match));
-  if (!cpu || !shoot || !match.encounter?.shot) return false;
-  if (!finishEncounter(match, shoot, undefined, save)) return false;
+  if (!cpu || !match.encounter?.shot) return false;
+  if (!finishEncounter(match, pendingShot(match), undefined, save)) return false;
   // A goal has already placed the home kickoff.
   if (match.lastAction?.outcome === 'Goal') return true;
   settlePossession(match, cpu);
@@ -211,7 +213,8 @@ export function snapshot(match) {
 
 /** @param {Match} match */
 export function elapsedSeconds(match) {
-  return Math.floor((match.tick * (match.ai ? clockScale : practiceClockScale)) / ticksPerSecond);
+  if (!match.ai) return matchSeconds(match);
+  return Math.floor((match.tick * clockScale) / ticksPerSecond);
 }
 
 /** @param {Vector} position @param {Vector} input @param {number} seconds
@@ -573,7 +576,8 @@ function step(match, input, events) {
 /** Practice whistles. Returns whether play stopped on this tick.
  * @param {Match} match */
 function whistle(match) {
-  if (match.tick >= practiceFullTime) {
+  if (match.half === 'FT' || !halfOver(match)) return false;
+  if (match.half === '2nd') {
     match.half = 'FT';
     match.encounter = null;
     match.freeKick = false;
@@ -581,15 +585,21 @@ function whistle(match) {
     for (const p of match.players) p.moving = false;
     return true;
   }
-  if (match.half === '1st' && match.tick >= practiceFullTime / 2) {
-    match.half = '2nd';
-    // An unconfirmed command is dropped; nothing has been spent yet.
-    match.encounter = null;
-    // The visitors kick off the second half. The CPU waits one second first.
-    placeKickoff(match, 'away');
-    return true;
-  }
-  return false;
+  match.half = '2nd';
+  match.halfStartTick = match.tick;
+  match.addedTime = { owed: 0, minutes: null };
+  // An unconfirmed command is dropped; nothing has been spent yet.
+  match.encounter = null;
+  // The visitors kick off the second half. The CPU waits one second first.
+  placeKickoff(match, 'away');
+  return true;
+}
+
+/** Debug tool: jump to the last seconds of this half's 45 minutes. @param {Match} match */
+export function skipToHalfEnd(match) {
+  const lastSeconds = 5;
+  const tick = match.halfStartTick + halfTicks - lastSeconds * ticksPerSecond;
+  if (match.half !== 'FT' && !match.encounter) match.tick = Math.max(match.tick, tick);
 }
 
 /** @param {Match} match */
@@ -608,6 +618,12 @@ export function createRunner(match) {
         aiStep(match, match.ai, events);
         if (match.ai.finished) break;
         continue;
+      }
+      // The last play may have ended while the match stood still, as a goal does. Whistle before the
+      // kickoff that would follow.
+      if (whistle(match)) {
+        pending = 0;
+        break;
       }
       const restart = step(match, readInput?.(match.tick) ?? { x: 0, y: 0 }, events);
       if (whistle(match)) {

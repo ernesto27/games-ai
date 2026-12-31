@@ -1,4 +1,5 @@
 import { distance, giveBall } from './actions.js';
+import { countStoppage } from './addedTime.js';
 import { placeKickoff } from './competition.js';
 import { inPenaltyArea, pitch, random } from './match.js';
 
@@ -20,6 +21,7 @@ const saveCost = 6;
 /** Put the ball on the spot with only the kicker and the keeper near it.
  * @param {Match} match @param {Match['players'][number]} taker */
 export function startPenalty(match, taker) {
+  countStoppage(match, 'Penalty');
   const side = taker.team === 'home' ? 'home' : 'away';
   const goalX = side === 'home' ? pitch.width : 0;
   const inward = side === 'home' ? -1 : 1;
@@ -76,6 +78,7 @@ export function takePenalty(match, choice) {
   match.encounter = null;
   if (!saved) {
     match[side].score++;
+    countStoppage(match, 'Goal');
     placeKickoff(match, side === 'home' ? 'away' : 'home');
     return true;
   }

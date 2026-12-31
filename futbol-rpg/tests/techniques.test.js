@@ -1,8 +1,9 @@
 import { expect, test } from 'vitest';
 import { preview } from './fixture.js';
-import { createMatch, createRunner, newAttack, snapshot } from '../src/simulation.js';
-import { checkEncounter, commands, finishEncounter } from '../src/encounters.js';
-import { sequence } from '../src/director.js';
+import { answerShot, createMatch, createRunner, newAttack, snapshot } from '../src/simulation.js';
+import { checkEncounter, commands, finishEncounter, pendingShot } from '../src/encounters.js';
+import { planPlay } from '../src/ai.js';
+import { sequence, shotWindup } from '../src/director.js';
 import { driveShot, specials } from '../src/techniques.js';
 import { driveShotMs, stadiumReadyMs } from '../src/director.js';
 import { preview as game } from '../src/match.js';
@@ -127,9 +128,12 @@ function riverMatch(number) {
   return { match, player };
 }
 
-test('only Francescoli has a special shot, as often as his energy allows', () => {
+test('Francescoli and Riquelme have a special shot, as often as their energy allows', () => {
   const { match, player } = riverMatch(9);
-  expect(match.players.filter((p) => p.hasDriveShot).map((p) => p.name)).toEqual(['Francescoli']);
+  expect(match.players.filter((p) => p.hasDriveShot).map((p) => p.name)).toEqual([
+    'Francescoli',
+    'Riquelme',
+  ]);
   const shoot = () => {
     match.controlledId = player.id;
     match.ball = { ownerId: player.id, x: player.x, y: player.y };
@@ -147,6 +151,33 @@ test('only Francescoli has a special shot, as often as his energy allows', () =>
   const other = riverMatch(10).match;
   checkEncounter(other, true);
   expect(finishEncounter(other, driveShot)).toBe(false);
+});
+
+test("Riquelme's Drive Shot waits for the keeper and still costs 40 energy", () => {
+  const { match, player: defender } = riverMatch(9);
+  const shooter = match.players.find((p) => p.team === 'away' && p.number === 10);
+  const { cpu } = match;
+  if (!cpu || !shooter) throw new Error('Missing rival shooter');
+  Object.assign(shooter, { x: 12, y: 34, energy: 100 });
+  Object.assign(defender, { x: 15, y: 34 });
+  match.ball = { ownerId: shooter.id, x: shooter.x, y: shooter.y };
+  planPlay(match, cpu);
+  match.tick = cpu.nextDecision;
+  planPlay(match, cpu);
+
+  expect(pendingShot(match)).toBe(driveShot);
+  expect(match.lastAction).toBeNull();
+  expect(shooter.energy).toBe(100);
+  const script = shotWindup(shooter.id, match.players, { drive: () => true }, false, true);
+  expect(script.clips.map(({ scene }) => scene)).toEqual(['drive', 'ready']);
+  expect(finishEncounter(match, commands[2], undefined, 'Catch')).toBe(false);
+  expect(answerShot(match, 'Catch')).toBe(true);
+  expect(match.lastAction).toMatchObject({
+    actorId: shooter.id,
+    technique: 'Drive Shot',
+    save: 'Catch',
+  });
+  expect(shooter.energy).toBe(60);
 });
 
 test('the special shot scores as often from anywhere on the pitch, but not always', () => {

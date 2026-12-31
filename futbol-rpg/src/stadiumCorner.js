@@ -10,6 +10,7 @@ import { aerialRadius, drawBallCell, fit, screenX } from './stadiumPass.js';
 // cross against the sky.
 const starts = [0, 95, 205, 260, 305, 365];
 const contactMs = starts[4];
+export const stadiumCornerContact = contactMs / stadiumCornerMs;
 const skyMs = 550;
 const footX = 474;
 const footY = 554;

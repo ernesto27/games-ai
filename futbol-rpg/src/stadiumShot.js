@@ -8,6 +8,7 @@ import { aerialRadius, drawBallCell, fit, screenX, smoothstep } from './stadiumP
 // When each volley drawing starts after the cut to the shooter. After contact on the fourth,
 // the leg crosses the body, extends and comes down; the standing boot stays at each cell's centre.
 const starts = [0, 600, 683, 767, 850, 933, 1033, 1380];
+export const stadiumShotContact = starts[3] / stadiumShotMs;
 // test-animations' stand only spans its 800 px frame. Enlarging it about the turf line keeps
 // the horizon in place and still fills the game's 1280 px frame at the widest pull-back.
 const standGrowth = 1.62;

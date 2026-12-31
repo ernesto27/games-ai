@@ -1,4 +1,5 @@
 import { distance, giveBall } from './actions.js';
+import { countStoppage } from './addedTime.js';
 import { kickoffNumber } from './formations.js';
 import { pitch, ticksPerSecond } from './match.js';
 
@@ -33,6 +34,7 @@ const markingMetres = 3;
  * job there goes back to his own position.
  * @param {Match} match @param {'home'|'away'} side @param {number} y Where the ball went out. */
 export function startCorner(match, side, y) {
+  countStoppage(match, 'Corner');
   const goalX = side === 'home' ? pitch.width : 0;
   const inward = side === 'home' ? -1 : 1;
   const flagY = y < pitch.height / 2 ? 0 : pitch.height;

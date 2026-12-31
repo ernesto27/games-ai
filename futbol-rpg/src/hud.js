@@ -236,6 +236,8 @@ export function liveHud(match) {
   let seconds = -1;
   /** @type {string | null} */
   let period = null;
+  const addedTag = element('added');
+  let added = 0;
   let energy = player.energy;
   const outcome = element('outcome');
   /** @type {Match['lastAction']} */
@@ -283,6 +285,12 @@ export function liveHud(match) {
             ? `Córner · ${side.name} #${taker.number}`
             : `${action.penalty ? `Tiro: ${aimNames[action.penalty.aim]}, arquero: ${aimNames[action.penalty.dive]} · ` : ''}${moves ? moves + ' · ' : ''}${action.critical ? 'Crítico · ' : ''}${recoveryId !== null ? 'Recuperada' : action.foul ? (match.penalty ? 'Penal' : 'Falta') : outcomeNames[action.outcome]} · ${team.name} #${actor.number}`;
       }
+    }
+    const minutes = match.half === 'FT' ? 0 : (match.addedTime.minutes ?? 0);
+    if (added !== minutes) {
+      added = minutes;
+      addedTag.hidden = !added;
+      addedTag.textContent = `Descuento +${added}`;
     }
     if (period !== match.half) {
       period = match.half;

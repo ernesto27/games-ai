@@ -6,7 +6,7 @@ export const specials = /** @type {const} */ ([
   { name: 'Pass', title: 'Laser Thread', cost: 12, bonus: 16 },
 ]);
 export const slide = /** @type {const} */ ({ title: 'Iron Slide', cost: 10, bonus: 11 });
-/** Francescoli's own shot. No one else has one, and the AI matches do not use it. */
+/** Francescoli's and Riquelme's special shot. */
 export const driveShot = /** @type {const} */ ({
   name: 'Shoot',
   title: 'Drive Shot',
@@ -18,7 +18,7 @@ export const driveShot = /** @type {const} */ ({
 
 /** @param {string} team @param {number} number */
 export function hasDriveShot(team, number) {
-  return team === 'RIV' && number === 9;
+  return (team === 'RIV' && number === 9) || (team === 'BOC' && number === 10);
 }
 
 /** @param {Player} player @param {Special} move */

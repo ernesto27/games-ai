@@ -763,45 +763,53 @@ test('a goal plays its own track once, then the match music starts over', async 
   await expect.poll(tracks).toEqual({ match: 2, goal: 1, goalEnded: 1 });
 });
 
-test('a corner, a free kick and a penalty each play the foul sound once, then the music starts over', async ({
-  page,
-}) => {
-  // Count the short sounds by length: the foul's lasts about a second and the goal's four.
+test('the referee whistles once at kickoff and once when awarding a restart', async ({ page }) => {
+  // The kickoff pass is skipped before contact in each restart case.
   await page.addInitScript(() => {
-    Object.assign(globalThis, { fouls: 0, restartDelay: 0 });
+    Object.assign(globalThis, { whistles: 0, restartDelay: 0 });
     const source = globalThis.AudioBufferSourceNode.prototype;
     const { start } = source;
     source.start = function (...args) {
       if (this.buffer && this.buffer.duration < 2)
-        Object.assign(globalThis, { fouls: Reflect.get(globalThis, 'fouls') + 1 });
+        Object.assign(globalThis, { whistles: Reflect.get(globalThis, 'whistles') + 1 });
       // How long the match's looping track waits before it starts.
       if (this.loop)
         Object.assign(globalThis, { restartDelay: (args[0] ?? 0) - this.context.currentTime });
       start.apply(this, args);
     };
   });
-  const fouls = () => page.evaluate(() => Reflect.get(globalThis, 'fouls'));
+  const whistles = () => page.evaluate(() => Reflect.get(globalThis, 'whistles'));
   const press = (/** @type {string} */ id) =>
     page.evaluate((name) => globalThis.document.getElementById(name)?.click(), id);
+  const kickoffSound = page.waitForResponse(/pito-arbitro.*\.wav/);
+  await page.goto('/?scene=player&kit=river');
+  await kickoffSound;
+  await startMatch(page);
+  await expect(page.locator('body.referee')).toBeVisible();
+  expect(await whistles()).toBe(0);
+  await expect.poll(whistles).toBe(1);
+  await expect(page.locator('body.referee')).toHaveCount(0);
+  expect(await whistles()).toBe(1);
+
   for (const id of ['debug-corner', 'debug-foul', 'debug-penalty']) {
-    const loaded = page.waitForResponse(/foul\.mp3/);
+    const loaded = page.waitForResponse(/pito-arbitro.*\.wav/);
     await page.goto('/?scene=player&kit=river');
     await loaded;
     await skipKickoff(page, 'RIV');
-    expect(await fouls()).toBe(0);
+    expect(await whistles()).toBe(0);
     await press(id);
     // A foul first shows the tackle.
     await expect(page.locator('body.referee')).toBeVisible({ timeout: 15000 });
-    await expect.poll(fouls).toBe(1);
+    await expect.poll(whistles).toBe(1);
     await expect(page.locator('body.referee')).toHaveCount(0);
-    expect(await fouls()).toBe(1);
+    expect(await whistles()).toBe(1);
   }
   await press('debug-foul-sound');
-  await expect.poll(fouls).toBe(2);
+  await expect.poll(whistles).toBe(2);
   const delay = await page.evaluate(() => Reflect.get(globalThis, 'restartDelay'));
   // The sound itself and a second of silence.
-  expect(delay).toBeGreaterThan(2);
-  expect(delay).toBeLessThan(2.2);
+  expect(delay).toBeGreaterThan(1.45);
+  expect(delay).toBeLessThan(1.55);
 });
 
 test('the music changes when the rival takes the ball', async ({ page }) => {

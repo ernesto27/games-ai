@@ -37,10 +37,15 @@ function rush(ctx, x, y, t) {
   ctx.restore();
 }
 
+/** @param {Kit} kit */
+export function passContact(kit) {
+  return kit.animations.pass ? 0.5 : 0.56;
+}
+
 /** @param {Context} ctx @param {Kit} kit @param {number} t */
 function kick(ctx, kit, t) {
   const drawnKick = Boolean(kit.animations.pass);
-  const contact = drawnKick ? 0.5 : 0.56;
+  const contact = passContact(kit);
   // The drawn support boot is already down in the second pose. The joint-based
   // kick takes a longer step and holds contact for 76 ms before release.
   const plant = ease(t / (drawnKick ? 0.17 : 0.42));

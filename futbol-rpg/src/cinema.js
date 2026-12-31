@@ -1,6 +1,7 @@
 import { playback, playResolvedAction, refereeCall, sequence, shotWindup } from './director.js';
-import { drawScene } from './cinematicArt.js';
+import { drawScene, kickContact } from './cinematicArt.js';
 import { pendingShot } from './encounters.js';
+import { driveShot } from './techniques.js';
 import { bindings } from './mapControls.js';
 import { element } from './hud.js';
 import { runnerHeight } from './runnerSprites.js';
@@ -8,8 +9,9 @@ import { addStripAnimation, removeStripAnimations } from './spriteAnimations.js'
 
 /** @param {import('phaser').Scene} scene
  * @param {import('./appearances.js').Appearance[]} kits
+ * @param {ReturnType<typeof import('./music.js').createMusic>['playKick']} playKickSound
  */
-export function createCinema(scene, kits) {
+export function createCinema(scene, kits, playKickSound) {
   const texture = scene.textures.createCanvas('cinema', scene.scale.width, scene.scale.height);
   if (!texture) throw new Error('Could not create cinematic texture');
   const screen = scene.add.image(0, 0, 'cinema').setOrigin(0).setDepth(1).setVisible(false);
@@ -46,9 +48,14 @@ export function createCinema(scene, kits) {
   /** The movie whose shot already started, so the shot plays once.
    * @type {ReturnType<typeof playback>|null} */
   let shotMovie = movie;
+  let kickPlayed = false;
+  /** @type {ReturnType<typeof playKickSound>} */
+  let kickSound;
   /** @param {ReturnType<typeof playback>} next @param {boolean} [oneTwo] */
   function start(next, oneTwo = false) {
     movie = next;
+    kickPlayed = false;
+    kickSound = undefined;
     document.body.classList.add('cinematic');
     document.body.classList.toggle('one-two', oneTwo);
     tools.inert = true;
@@ -96,8 +103,15 @@ export function createCinema(scene, kits) {
       event.stopPropagation();
       event.preventDefault();
       if (event.repeat) return;
-      if (['Escape', 'Space'].includes(event.code)) movie.skip();
-      if (event.code === 'KeyF') movie.changeSpeed();
+      if (['Escape', 'Space'].includes(event.code)) {
+        kickSound?.stop();
+        kickSound = undefined;
+        movie.skip();
+      }
+      if (event.code === 'KeyF') {
+        movie.changeSpeed();
+        kickSound?.speed(movie.rate);
+      }
     },
     { signal, capture: true },
   );
@@ -115,7 +129,7 @@ export function createCinema(scene, kits) {
     stadiumShot: (id) => Boolean(kits[id].stadiumShot),
     // The header's jump borrows the first drawing of the interception.
     header: (id) => Boolean(kits[id].headerAnimation && kits[id].interceptAnimation),
-    drive: (id) => Boolean(kits[id].driveDetails && kits[id].stadiumShot),
+    drive: (id) => Boolean(kits[id].stadiumShot),
     // It also covers a blocked shot or header, instead of the older block strip.
     intercept: (id) => Boolean(kits[id].interceptAnimation),
     sideRun: (id) => Boolean(kits[id].sideRun),
@@ -134,10 +148,10 @@ export function createCinema(scene, kits) {
       const scene = movie?.frame?.scene;
       return scene === 'conceded' || scene === 'netHit' || scene === 'celebrate';
     },
-    /** Whether the referee is giving a corner, a free kick or a penalty. */
-    get call() {
+    /** The whistle pose, including the call if the referee is awarding a restart. */
+    get whistle() {
       const frame = movie?.frame;
-      return frame?.scene === 'whistle' && Boolean(frame.call);
+      return frame?.scene === 'whistle' ? frame : undefined;
     },
     /** @param {ReturnType<typeof import('./simulation.js').createMatch>} match */
     play(match) {
@@ -158,8 +172,11 @@ export function createCinema(scene, kits) {
     /** Show a pending rival shot flying in before the keeper picks a save.
      * @param {ReturnType<typeof import('./simulation.js').createMatch>} match */
     playShot(match) {
-      const headed = pendingShot(match) === 'Header';
-      start(playback(shotWindup(match.controlledId, match.players, art, headed)));
+      const shot = pendingShot(match);
+      const headed = shot.name === 'Header';
+      start(
+        playback(shotWindup(match.controlledId, match.players, art, headed, shot === driveShot)),
+      );
     },
     /** Show the referee's whistle, with his `call` if he gives one. Only River–Boca has his
      * drawings.
@@ -184,6 +201,21 @@ export function createCinema(scene, kits) {
         // Skipping may leave an earlier scene on screen, so draw the picture that stays.
         if (still) drawScene(texture.context, kits, still, backdrop);
         return finish(still !== null);
+      }
+      const { action } = frame;
+      if (action === 'Pass' || action === 'Shoot') {
+        const contact = kickContact(frame, kits[frame.playerId]);
+        // The flight and run between the two kicks of a one-two let the return sound too.
+        if (contact === undefined) kickPlayed = false;
+        else if (!kickPlayed && frame.progress >= contact) {
+          kickPlayed = true;
+          const drive = frame.scene === 'drive';
+          kickSound = playKickSound(
+            drive ? 'Drive Shot' : action,
+            movie.rate,
+            drive ? frame.motionSeconds : 0,
+          );
+        }
       }
       // The map would cover the boot and the ball. Hide it whether he reaches the ball or not,
       // so it gives nothing away.

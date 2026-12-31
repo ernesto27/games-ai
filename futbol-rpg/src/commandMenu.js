@@ -193,7 +193,9 @@ export function commandMenu(scene, match, playAction, playShot) {
         ? 'Lado del tiro'
         : 'Lado del arquero'
       : shooter
-        ? `¡${pendingShot(match) === 'Header' ? 'Cabecea' : 'Patea'} ${shooter.name}!`
+        ? shot === driveShot.title
+          ? `¡${shooter.name}: ${driveShot.title}!`
+          : `¡${pendingShot(match).name === 'Header' ? 'Cabecea' : 'Patea'} ${shooter.name}!`
         : receiving
           ? '¡Córner! ¿Cabezazo o control?'
           : match.freeKick

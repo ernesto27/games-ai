@@ -1,4 +1,4 @@
-import { specials, canUseTechnique } from './techniques.js';
+import { specials, canUseTechnique, driveShot } from './techniques.js';
 import { pitch, random, recoveringFromDribble } from './match.js';
 import {
   affordable,
@@ -365,13 +365,24 @@ function decide(match, ai, carrier) {
     (pressured && (risk || carrier.role !== 'forward'));
   const choice = shootNow ? shoot : passNow ? pass : pressured ? dribble : null;
   if (!choice || !affordable(carrier, choice)) return;
+  const drive =
+    choice === shoot &&
+    !home &&
+    pressured &&
+    risk &&
+    (!match.ai || ai.techniques) &&
+    canUseTechnique(carrier, driveShot);
   checkEncounter(match, true);
   // In practice the user's keeper answers every rival shot, so leave it pending.
   if (choice === shoot && !match.ai && carrier.team === 'away' && match.encounter) {
-    match.encounter = { defenderIds: match.encounter.defenderIds, manual: false, shot: true };
+    match.encounter = {
+      defenderIds: match.encounter.defenderIds,
+      manual: false,
+      shot: drive ? driveShot.title : true,
+    };
     return;
   }
-  let selected = choice;
+  let selected = drive ? driveShot : choice;
   if (ai.techniques && carrier.energy >= 40 && pressured) {
     const move = specials.find((move) => move.name === choice.name);
     if (move && canUseTechnique(carrier, move)) selected = move;

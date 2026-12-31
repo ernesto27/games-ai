@@ -13,6 +13,7 @@ const starts = [0, 200, 350, 470, 555, 640];
 // Where each drawing stands, so the planted boot does not slide.
 const centres = [359, 385, 391, 374, 396, 360];
 const contactMs = starts[3];
+export const stadiumGoalKickContact = contactMs / stadiumGoalKickMs;
 const skyMs = 850;
 const groundY = 510;
 const scale = 0.61;

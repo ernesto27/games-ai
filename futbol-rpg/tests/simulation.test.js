@@ -528,7 +528,7 @@ test('each new rival carrier selects the closest home outfielder, and X holds un
   expect(give(12)).not.toBe(chosen);
 });
 
-test('practice plays 90 minutes in two real minutes with halftime and no extra time', () => {
+test('practice plays 90 minutes in two real minutes when nothing stops play', () => {
   const first = clearRivals(createMatch(preview));
   const run = createRunner(first);
   expect(first.half).toBe('1st');
@@ -541,6 +541,7 @@ test('practice plays 90 minutes in two real minutes with halftime and no extra t
   const second = clearRivals(createMatch(preview));
   const finish = createRunner(second);
   second.half = '2nd';
+  second.halfStartTick = 3600;
   second.tick = 7199; // one tick before 90′
   finish(1000 / 60, right);
   expect(second.half).toBe('FT');

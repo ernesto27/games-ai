@@ -1,4 +1,6 @@
 [] - scena cuando se pierde la pelota 
+[] - pantalla final de partido, jugaro otra vez opcion
+[] - despues de un pared, tengo un duelo simpre, tratar de evitar
 [] - los defensores deberia tener menos habiliad para gambetear
 [] - a veces se tiene que gambetear al mismo jugador dos veces
 [] - agrega tiempo descuento en cada tiempo
@@ -7,7 +9,6 @@
 [] - pared entre dos jugadores
 [] - tiro de volea en area
 [] - scena cuando se para la pelota desde un pase
-[] - final partido scena
 [] - los jugadores tienen tendencia a amontonarse,  deberia estar mas separados
 [] improve AI movement,  ahora sigue al jugador con pelota solamente, todos al mismo tiempo
 [] - si se patea en el area deberia haber mas chances de gol
@@ -15,6 +16,7 @@
 [] - cuando gano un duelo,  el jugador que perdio no puede nunca volve a tener un duelo, despues de 2 segundos deberia poder hacerlo
 [] - falta imagen de salas (7 river) bloqueando un tiro, ahora sale gallardo. 6 cuadros en fila, de costado mirando a la derecha, sin pelota, 4608 x 512, guardar en public/players/river/salas/block.webp
 [] - faltan 2 imagenes de salas (7 river), ahora sale francescoli: recepcion.webp (recibe un pase, 1260 x 1344) y area-pase.webp (espera el pase en el area, 464 x 608). guardar en test-animations/public/assets/salas
+[x] - final partido scena
 [x] - cuando no se tiene la pelota, seleccionaar automaticamente jugador mas cerncano a rival con pelota
 [x] - tiros especiales
 [x] - arquedo animacion atajar pelota o gol

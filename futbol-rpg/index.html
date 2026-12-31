@@ -56,6 +56,7 @@
         </button>
         <div id="game" role="img" aria-label="Rivera gambetea en una cancha soleada"></div>
         <section aria-label="Resumen del partido">
+          <div id="added" role="status" hidden></div>
           <div class="board">
             <div class="time"><span id="half"></span><span id="clock"></span></div>
             <div class="teams">
@@ -142,7 +143,8 @@
           <button id="debug-header" hidden>Play River header</button>
           <button id="debug-corner" hidden>Force River corner</button>
           <button id="debug-rival-corner" hidden>Force Boca corner</button>
-          <button id="debug-foul-sound" hidden>Play foul sound</button>
+          <button id="debug-half-end" hidden>Skip to end of half</button>
+          <button id="debug-foul-sound" hidden>Play referee whistle</button>
           <button id="debug-foul" hidden>Force foul on River</button>
           <button id="debug-rival-foul" hidden>Force foul on Boca</button>
           <button id="debug-penalty" hidden>Force River penalty</button>
