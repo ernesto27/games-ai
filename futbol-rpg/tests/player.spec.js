@@ -259,6 +259,29 @@ test('contact freezes the entire preview until one command is confirmed', async 
   await expect(menu).toBeHidden();
 });
 
+test('each arrow reaches the play on its side of the cross', async ({ page }) => {
+  await page.goto('/?scene=player&kit=river');
+  await skipKickoff(page, 'RIV');
+  await giveBall(page, 'RIV #9');
+  await expect(page.locator('#number')).toHaveText('9');
+  await page.keyboard.press('c');
+  const menu = page.getByRole('dialog');
+  await expect(menu).toBeVisible();
+  await expect(page.locator('#attack')).toHaveText('9 Francescoli');
+  const play = (/** @type {RegExp} */ name) => menu.getByRole('button', { name });
+  await page.keyboard.press('ArrowLeft');
+  await expect(play(/^Pase \(4\)$/)).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(play(/^Pared/)).toBeFocused();
+  // Both of his shots sit on the right, and the same arrow moves between them.
+  await page.keyboard.press('ArrowRight');
+  await expect(play(/^Tiro/)).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(play(/^Drive Shot/)).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(play(/^Tiro/)).toBeFocused();
+});
+
 test('manual commands can be cancelled by keyboard and touch without losing energy', async ({
   page,
 }) => {
@@ -269,7 +292,7 @@ test('manual commands can be cancelled by keyboard and touch without losing ener
   const trigger = page.getByRole('button', { name: /Pasar o patear/ });
   const menu = page.getByRole('dialog');
   await page.keyboard.press('c');
-  await expect(menu).toHaveAccessibleName('Tu jugada');
+  await expect(menu).toHaveAccessibleName('¿Qué harás?');
   await expect(menu).toContainText('RIV · Gallardo #10');
   const before = Number(await page.locator('#energy').textContent());
   await page.keyboard.press('a');
@@ -345,7 +368,7 @@ test('a completed pass hands movement and commands to the receiver until a new a
   await expect.poll(receiverX).toBeGreaterThan(37);
   await page.keyboard.up('ArrowRight');
   await page.keyboard.press('c');
-  await expect(page.locator('#attack')).toContainText('Midfielder #8');
+  await expect(page.locator('#attack')).toHaveText('8 Midfielder');
   await expect(page.getByRole('button', { name: /Comet Drive|Twin Arc/ })).toHaveCount(0);
   await page.keyboard.press('Escape');
   await restartAttack(page);

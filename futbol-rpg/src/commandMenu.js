@@ -18,7 +18,19 @@ import { driveShot } from './techniques.js';
 // The player chooses the standard plays and Francescoli's special shot. AI matches can still use
 // the other techniques.
 const plays = commands.filter((command) => !('title' in command) || command === driveShot);
-const energyBlocks = 10;
+// Where each choice sits around the cross, and so the arrow that reaches it. Choices that share a
+// side stack there, and the same arrow moves through them.
+/** @typedef {'up'|'left'|'right'|'down'} Slot */
+/** @param {typeof commands[number]} command @returns {Slot} */
+function playSlot({ name }) {
+  if (name === 'Dribble') return 'up';
+  if (name === 'Pass') return 'left';
+  return name === 'One-two' ? 'down' : 'right';
+}
+/** @type {Record<import('./actions.js').Save, Slot>} */
+const saveSlots = { Catch: 'left', Punch: 'right' };
+/** @type {Record<import('./penalties.js').Aim, Slot>} */
+const aimSlots = { Left: 'left', Center: 'up', Right: 'right' };
 // The keeper's answers to a rival shot.
 /** @type {ReadonlyArray<import('./actions.js').Save>} */
 const saves = ['Catch', 'Punch'];
@@ -35,11 +47,12 @@ export function commandMenu(scene, match, playAction, playShot) {
   if (!(dialog instanceof HTMLDialogElement) || !(trigger instanceof HTMLButtonElement))
     throw new Error('Missing command controls');
   const changePlayer = element('switch-player');
-  const choices = element('choices');
-  const rival = element('rival-name').parentElement;
-  const vs = dialog.querySelector('.vs');
-  if (!(rival instanceof HTMLElement) || !(vs instanceof HTMLElement))
-    throw new Error('Missing face-off layout');
+  const slots = new Map(
+    [...element('choices').querySelectorAll('[data-slot]')].map((slot) => [
+      slot.getAttribute('data-slot'),
+      slot,
+    ]),
+  );
   const listeners = new AbortController();
   const { signal } = listeners;
 
@@ -60,14 +73,11 @@ export function commandMenu(scene, match, playAction, playShot) {
   const costs = [];
   const buttons = plays.map((command) => {
     const button = document.createElement('button');
-    // The cursor shows on the focused row only.
-    const cursor = document.createElement('span');
-    cursor.className = 'cursor';
     const cost = document.createElement('span');
     cost.className = 'cost';
-    cost.textContent = `${command.cost} EN`;
     costs.push(cost);
-    button.append(cursor, 'title' in command ? command.title : playNames[command.name], cost);
+    button.append('title' in command ? command.title : playNames[command.name], ' (', cost, ')');
+    slots.get(playSlot(command))?.append(button);
     button.addEventListener(
       'click',
       () => {
@@ -87,23 +97,20 @@ export function commandMenu(scene, match, playAction, playShot) {
   };
   const saveButtons = saves.map((save) => {
     const button = document.createElement('button');
-    const cursor = document.createElement('span');
-    cursor.className = 'cursor';
-    button.append(cursor, saveNames[save]);
+    button.textContent = saveNames[save];
+    slots.get(saveSlots[save])?.append(button);
     button.addEventListener('click', () => answer(save), { signal });
     return button;
   });
   // A corner's receiver may bring the ball down instead of heading it.
   const controlButton = document.createElement('button');
-  const controlCursor = document.createElement('span');
-  controlCursor.className = 'cursor';
-  controlButton.append(controlCursor, 'Control');
+  controlButton.textContent = 'Control';
+  slots.get('left')?.append(controlButton);
   controlButton.addEventListener('click', () => finish(null), { signal });
   const aimButtons = aims.map((aim) => {
     const button = document.createElement('button');
-    const cursor = document.createElement('span');
-    cursor.className = 'cursor';
-    button.append(cursor, aimNames[aim]);
+    button.textContent = aimNames[aim];
+    slots.get(aimSlots[aim])?.append(button);
     button.addEventListener(
       'click',
       () => {
@@ -116,7 +123,25 @@ export function commandMenu(scene, match, playAction, playShot) {
     );
     return button;
   });
-  choices.replaceChildren(...buttons, controlButton, ...saveButtons, ...aimButtons);
+  // Moving the mouse selects like the arrows do, so only one play is ever lit. A still pointer that
+  // the menu opens under selects nothing.
+  element('choices').addEventListener(
+    'pointermove',
+    (event) => {
+      const button = event.target instanceof Element ? event.target.closest('button') : null;
+      if (button && !button.disabled) button.focus();
+    },
+    { signal },
+  );
+  // A click beside the plays keeps the lit one, so Enter still confirms it.
+  element('play-options').addEventListener(
+    'mousedown',
+    (event) => {
+      if (!(event.target instanceof Element && event.target.closest('button')))
+        event.preventDefault();
+    },
+    { signal },
+  );
   changePlayer.addEventListener('click', () => switchDefender(match), { signal });
   /** @type {number | undefined} */
   let selected;
@@ -142,31 +167,25 @@ export function commandMenu(scene, match, playAction, playShot) {
     }
     const { defenderIds, shot } = match.encounter;
     const { penalty } = match;
-    // A rival shot or penalty puts the user's keeper in the left frame, facing the shooter.
+    // Facing a rival shot or penalty, the panel is about the user's keeper.
     const shooter = shot || penalty === 'away' ? match.players[match.controlledId] : null;
     const keeper = match.players.find((p) => p.team === 'home' && p.role === 'keeper');
     const player = shooter && keeper ? keeper : match.players[match.controlledId];
     const team = (/** @type {typeof player} */ p) => (p.team === 'home' ? match.home : match.away);
     const opponents = defenderIds.map((id) => '#' + match.players[id].number);
-    element('attack').textContent = `${player.name} #${player.number}`;
+    element('attack').textContent = `${player.number} ${player.name}`;
+    const energy = String(Math.floor(player.energy));
     const meter = element('available');
-    const filled = Math.floor((energyBlocks * player.energy) / player.capacity);
-    meter.replaceChildren(
-      ...Array.from({ length: energyBlocks }, (_, i) => {
-        const block = document.createElement('i');
-        if (i < filled) block.className = 'on';
-        return block;
-      }),
-    );
+    meter.textContent = energy;
     meter.setAttribute('aria-valuemax', String(player.capacity));
-    meter.setAttribute('aria-valuenow', String(Math.floor(player.energy)));
-    // Face the shooter or the first challenger; a manual command has no rival frame.
-    const challenger = shooter ?? (defenderIds.length ? match.players[defenderIds[0]] : null);
-    rival.hidden = vs.hidden = !challenger;
-    if (challenger) {
-      element('rival-name').textContent = `${challenger.name} #${challenger.number}`;
-      element('rival-team').textContent = team(challenger).name;
-    }
+    meter.setAttribute('aria-valuenow', energy);
+    element('skill-dribble').textContent = String(player.skills.dribble);
+    element('skill-pass').textContent = String(player.skills.pass);
+    // A keeper stops shots instead of taking them.
+    const keeping = player.role === 'keeper';
+    element('skill-last-name').textContent = keeping ? 'Atajada' : 'Tiro';
+    element('skill-last').textContent = String(keeping ? player.skills.save : player.skills.shoot);
+    const challenger = defenderIds.length ? match.players[defenderIds[0]] : null;
     // Only the user's own receiver may bring a corner down.
     const receiving = match.corner === 'control' && !shot;
     element('challenge').textContent = penalty
@@ -174,14 +193,14 @@ export function commandMenu(scene, match, playAction, playShot) {
         ? 'Lado del tiro'
         : 'Lado del arquero'
       : shooter
-        ? `¡${pendingShot(match) === 'Header' ? 'Cabecea' : 'Patea'} ${team(shooter).name} #${shooter.number}!`
+        ? `¡${pendingShot(match) === 'Header' ? 'Cabecea' : 'Patea'} ${shooter.name}!`
         : receiving
           ? '¡Córner! ¿Cabezazo o control?'
           : match.freeKick
             ? '¡Tiro libre! ¿Pase o tiro?'
             : challenger
               ? `¡Se ${opponents.length === 1 ? 'acerca' : 'acercan'} ${team(challenger).name} ${opponents.join(' + ')}!`
-              : 'Tu jugada';
+              : '¿Qué harás?';
     buttons.forEach((button, i) => {
       // With no rival in range there is nobody to dribble past.
       button.hidden =
@@ -195,13 +214,12 @@ export function commandMenu(scene, match, playAction, playShot) {
         (plays[i] === driveShot && !player.hasDriveShot);
       button.disabled = !affordable(player, plays[i]);
       // Short of energy, the pass is still on offer as a tired pass.
-      costs[i].textContent = plays[i].cost > player.energy ? 'CANSADO' : `${plays[i].cost} EN`;
+      costs[i].textContent = plays[i].cost > player.energy ? 'cansado' : String(plays[i].cost);
     });
     controlButton.hidden = !receiving;
     for (const button of saveButtons) button.hidden = !shot;
     for (const button of aimButtons) button.hidden = !penalty;
-    element('command-tip').textContent = '↑↓ Elegir · Enter: confirmar';
-    // Its three choices sit in a row under the goal, so the keeper stays in view.
+    // The map would cover the goal.
     document.body.classList.toggle('penalty', Boolean(penalty));
     dialog.showModal();
     // Enter the same picker as a manual pass. The keeper retains Back; a corner must be taken.
@@ -255,13 +273,13 @@ export function commandMenu(scene, match, playAction, playShot) {
       const direction = bindings.get(event.code);
       if (!direction) return;
       event.preventDefault();
-      const enabled = [...buttons, controlButton, ...saveButtons, ...aimButtons].filter(
+      if (event.repeat) return;
+      const side = [...(slots.get(direction)?.querySelectorAll('button') ?? [])].filter(
         (button) => !button.disabled && !button.hidden,
       );
-      if (event.repeat || !enabled.length) return;
-      const offset = direction === 'left' || direction === 'up' ? -1 : 1;
-      const current = enabled.findIndex((button) => button === document.activeElement);
-      enabled[(current + offset + enabled.length) % enabled.length].focus();
+      // From another side this is the first one; from this side, the next.
+      const current = side.findIndex((button) => button === document.activeElement);
+      side[(current + 1) % side.length]?.focus();
     },
     { signal },
   );
@@ -269,7 +287,7 @@ export function commandMenu(scene, match, playAction, playShot) {
     listeners.abort();
     restart.hidden = true;
     dialog.close();
-    choices.replaceChildren();
+    for (const slot of slots.values()) slot.replaceChildren();
   });
   return sync;
 }

@@ -511,14 +511,16 @@ The runner stops at the contact tick and discards extra frame time. The preview
 also stops advancing while the dialog is open. Manual commands use the same
 match state. A movement key held into the menu stays held, so after a won duel the
 carrier keeps running without pressing it again. Keys pressed inside the menu only
-move its cursor. Arrow keys
-and WASD move the blinking cursor among enabled plays. Enter confirms and Escape
+choose a play. Each arrow, or its WASD key, lights the play on that side of the cross, and pressing
+it again moves through the plays stacked there. Enter confirms and Escape
 cancels; there is no on-screen Cancel button.
 
-The dialog follows the NES Captain Tsubasa look: Press Start 2P lettering, black
-panels with notched white pixel borders, both players' portraits facing each
-other, the attacker's energy in ten blocks and a blue message bar. Players
-without artwork show their shirt number in the portrait frame.
+The plays are laid over the scene in two glass panels beside the scoreboard: Gambeta up, Pase left,
+every shot right and Pared down, each with its cost, then the energy and ratings of the player who
+acts. `playSlot` in [commandMenu.js](src/commandMenu.js) places them. The dialog covers exactly the
+stage, so its panels line up with the scoreboard, while the map, the player's tag and the C button
+hide. On a phone held upright the panels go under the scene.
+
 `finishEncounter` checks affordability and charges a confirmed choice once.
 The displayed energy rounds down to whole spendable points. Dribble costs 6,
 Pass 4 and Shoot 12, regardless of the number of opponents or the outcome.
@@ -611,7 +613,7 @@ Without a mode, as in AI matches, the plain rules above decide.
 
 In practice every Boca shot waits for the River keeper. `decide` in [ai.js](src/ai.js)
 leaves the shot as a pending encounter with `shot: true`, so the match freezes before any
-roll. The command menu names the keeper and the shooter and offers two
+roll. The command menu names the shooter, shows the keeper's ratings and offers two
 saves, picked with the arrows and Enter like any other play:
 
 | Save  | Effect                                                                                     |

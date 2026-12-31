@@ -202,29 +202,41 @@
     </main>
     <dialog id="encounter" aria-labelledby="challenge" aria-describedby="command-tip">
       <div id="play-options">
-        <div class="versus">
-          <figure class="fighter">
-            <figcaption id="attack"></figcaption>
-            <div
-              id="available"
-              class="blocks"
-              role="meter"
-              aria-label="Energía"
-              aria-valuemin="0"
-            ></div>
-          </figure>
-          <span class="vs" aria-hidden="true">VS</span>
-          <figure class="fighter">
-            <figcaption id="rival-name"></figcaption>
-            <span id="rival-team"></span>
-          </figure>
-        </div>
-        <div class="message">
+        <div id="command-panel">
           <h2 id="challenge"></h2>
-          <span class="caret" aria-hidden="true"></span>
+          <div id="choices" role="group" aria-label="Jugadas">
+            <div data-slot="up"></div>
+            <div data-slot="left"></div>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                fill="none"
+                stroke="#fff"
+                stroke-width="2"
+                d="M9 2H15V9H22V15H15V22H9V15H2V9H9Z"
+              />
+              <path
+                fill="#fff"
+                d="M12 4L14 6.5H10ZM12 20L14 17.5H10ZM4 12L6.5 10V14ZM20 12L17.5 10V14Z"
+              />
+            </svg>
+            <div data-slot="right"></div>
+            <div data-slot="down"></div>
+          </div>
         </div>
-        <div id="choices" role="group" aria-label="Jugadas"></div>
-        <div id="command-tip"></div>
+        <div id="player-panel">
+          <h3 id="attack"></h3>
+          <dl>
+            <dt>Energía</dt>
+            <dd id="available" role="meter" aria-label="Energía" aria-valuemin="0"></dd>
+            <dt>Gambeta</dt>
+            <dd id="skill-dribble"></dd>
+            <dt>Pase</dt>
+            <dd id="skill-pass"></dd>
+            <dt id="skill-last-name"></dt>
+            <dd id="skill-last"></dd>
+          </dl>
+        </div>
+        <div id="command-tip">Flechas: elegir · Enter: confirmar</div>
       </div>
       <div id="pass-picker" hidden>
         <div class="pass-heading">

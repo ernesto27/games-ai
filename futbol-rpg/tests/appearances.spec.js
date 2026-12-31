@@ -120,7 +120,7 @@ test('River #9 has a static portrait for targeting', async ({ page }) => {
   await page.keyboard.press('Space');
   await expect(page.locator('#number')).toHaveText('9');
   await page.keyboard.press('c');
-  await expect(page.locator('#attack')).toContainText('Francescoli #9');
+  await expect(page.locator('#attack')).toHaveText('9 Francescoli');
 });
 
 test('Gallardo uses his own avatar and first touch', async ({ page }) => {
@@ -238,7 +238,7 @@ test('Salas artwork follows River #7 across the sheet and both menus', async ({ 
   await page.keyboard.press('Space');
   await expect(page.locator('#name')).toHaveText('Salas');
   await page.keyboard.press('c');
-  await expect(page.locator('#attack')).toContainText('Salas #7');
+  await expect(page.locator('#attack')).toHaveText('7 Salas');
 });
 
 test('Riquelme appears on the rival sheet and only in encounters with BOC #10', async ({
@@ -262,7 +262,7 @@ test('Riquelme appears on the rival sheet and only in encounters with BOC #10', 
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
   await page.keyboard.up('ArrowRight');
-  await expect(page.locator('#rival-name')).toHaveText('Juan Román Riquelme');
+  await expect(dialog).toHaveAccessibleName('¡Se acerca BOC #10!');
   await page.keyboard.press('Escape');
   await page.keyboard.down('ArrowLeft');
   await expect
@@ -271,7 +271,7 @@ test('Riquelme appears on the rival sheet and only in encounters with BOC #10', 
   await page.keyboard.up('ArrowLeft');
   await page.keyboard.press('c');
   await expect(dialog).toBeVisible();
-  await expect(page.locator('#rival-name')).toBeEmpty();
+  await expect(dialog).toHaveAccessibleName('¿Qué harás?');
 });
 
 test('Riquelme uses the shared Boca sprites in the motion sheet and stadium', async ({ page }) => {
@@ -353,7 +353,7 @@ test('River #11 shows Berti on his sheet and pass selector', async ({ page }) =>
   await page.keyboard.press('Space');
   await expect(page.locator('#name')).toHaveText('Berti');
   await page.keyboard.press('c');
-  await expect(page.locator('#attack')).toContainText('Berti #11');
+  await expect(page.locator('#attack')).toHaveText('11 Berti');
 });
 
 test('the opening pass is brought down and cuts to live play', async ({ page }) => {
@@ -464,7 +464,7 @@ test("a rival corner lets the user's keeper answer the header", async ({ page })
     }
     if (await menu.isVisible()) break;
   }
-  await expect(menu).toHaveAccessibleName(/^¡Cabecea BOC #\d+!$/);
+  await expect(menu).toHaveAccessibleName(/^¡Cabecea [^#]+!$/);
   await expect(menu.getByRole('button')).toHaveText(['Atajar', 'Despejar']);
   await page.keyboard.press('Escape');
   await expect(menu).toBeVisible();

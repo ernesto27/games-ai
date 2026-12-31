@@ -1,4 +1,5 @@
 [] - scena cuando se pierde la pelota 
+[] - los defensores deberia tener menos habiliad para gambetear
 [] - a veces se tiene que gambetear al mismo jugador dos veces
 [] - agrega tiempo descuento en cada tiempo
 [] - sonido pito arbritro   
