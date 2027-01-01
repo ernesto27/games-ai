@@ -766,6 +766,34 @@ button:disabled {
   }
 }
 
+#match-tactics:not([hidden]) {
+  position: absolute;
+  top: calc(3% + max(28px, 3.5 * var(--cq)));
+  right: 2%;
+  z-index: 1;
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+  font-size: clamp(8px, 1cqw, 12px);
+}
+#match-tactics kbd,
+.tactics-keys kbd {
+  padding: 0.2em 0.4em;
+  border-radius: 3px;
+  background: #fff5da;
+  color: #110f17;
+  font: inherit;
+}
+#match-tactics button,
+#pause-options button,
+.formation-buttons button {
+  min-height: 44px;
+  background: #0b2a66;
+}
+.cinematic:not(.paused) #match-tactics {
+  display: none;
+}
+
 /* A paused game keeps the scene as it is; the clock blinks and the button turns gold. */
 [data-pause][aria-pressed='true'] {
   color: #f8b800;
@@ -1138,4 +1166,119 @@ body:not(.spectator) footer:has(#retry:not([hidden])) {
 #start {
   padding: 1em 2.4em;
   text-transform: inherit;
+}
+
+#match-end,
+#tactics-menu {
+  box-sizing: border-box;
+  width: min(28rem, calc(100% - 2rem));
+  padding: clamp(1rem, 4vw, 2rem);
+  border: 2px solid #fcfcfc;
+  background: #06060f;
+  color: #fcfcfc;
+  text-align: center;
+  line-height: 1.6;
+}
+#match-end::backdrop,
+#tactics-menu::backdrop {
+  background: #050d20cc;
+}
+#match-end h2,
+#tactics-menu h2 {
+  margin: 0;
+  color: #f8b800;
+  font-size: clamp(0.8rem, 3.5vw, 1.15rem);
+}
+#match-end-score {
+  margin: 1.4em 0;
+  font-size: clamp(0.75rem, 3vw, 1rem);
+}
+#play-again {
+  min-height: 44px;
+  max-width: 100%;
+}
+#tactics-menu {
+  border-color: #fff5da;
+  background: #0d1626;
+  font-family: inherit;
+  font-size: clamp(9px, 1.5vw, 14px);
+}
+#tactics-menu:has(#formation-options:not([hidden])) {
+  width: min(56rem, calc(100% - 1rem));
+}
+#tactics-menu h2 {
+  color: #fff5da;
+}
+#pause-options:not([hidden]) {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+#formation-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(8px, 2vw, 18px);
+  margin: 14px 0;
+}
+.formation-card {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 8px;
+  border: 2px solid #667181;
+  border-radius: 6px;
+  background: #172438;
+  color: #fff5da;
+  text-align: left;
+}
+.formation-card[aria-pressed='true'] {
+  border-color: #ffc13d;
+  background: #ffc13d;
+  color: #110f17;
+}
+.formation-card svg {
+  grid-column: 1 / -1;
+  width: 100%;
+  max-height: 46dvh;
+  background: #163a2b;
+}
+.formation-card circle {
+  fill: #fff6de;
+  stroke: #8d2728;
+  stroke-width: 0.65;
+}
+.formation-card text {
+  fill: #101932;
+  font: inherit;
+  font-size: 3.2px;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.tactics-keys {
+  margin: 8px 0 0;
+  color: #fff5da;
+  font-size: 0.8em;
+}
+.tactics-keys kbd:not(:first-child) {
+  margin-left: 0.65em;
+}
+@media (max-width: 600px) {
+  #formation-cards {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: min(76%, 14rem);
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+  }
+  .formation-card {
+    scroll-snap-align: center;
+  }
+}
+.formation-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
 }

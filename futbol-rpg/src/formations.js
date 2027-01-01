@@ -66,7 +66,21 @@ export const lineups = {
   // River 1997: Hernán Díaz, Celso Ayala, Berizzo and Sorín at the back; Astrada holding
   // between Monserrat and Berti; Gallardo feeding Salas and Francescoli.
   RIV: {
+    '4-3-3': { GK: 1, LB: 3, LCB: 6, RCB: 2, RB: 4, LCM: 11, CM: 5, RCM: 8, LW: 7, ST: 9, RW: 10 },
     '4-4-2': { GK: 1, LB: 3, LCB: 6, RCB: 2, RB: 4, LM: 11, LCM: 10, RCM: 5, RM: 8, LS: 7, RS: 9 },
+    '4-3-1-2': {
+      GK: 1,
+      LB: 3,
+      LCB: 6,
+      RCB: 2,
+      RB: 4,
+      LCM: 11,
+      DM: 5,
+      RCM: 8,
+      AM: 10,
+      LS: 7,
+      RS: 9,
+    },
   },
   // Boca, 2000 Libertadores final. The visiting side mirrors only across the halfway
   // line, so its "L" positions sit on its right: Ibarra at LB is Boca's right back.

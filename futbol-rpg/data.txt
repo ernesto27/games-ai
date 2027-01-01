@@ -94,6 +94,16 @@ Banana Shot - Riberio
 1:23:12
 
 
+## Jugadas y animaciones pendientes
+
+| Jugada | Qué falta |
+| --- | --- |
+| **Volea en el área y control de pecho** | El partido ya muestra al receptor esperando la pelota aérea y permite cabecear. El tiro normal tiene un dibujo parecido a una volea, pero falta **Volea** como decisión tras el pase al área. El control de pecho también está anotado y todavía falta su escena. [Opciones actuales (line 19)](/home/ernesto/code/astra6.3/games/futbol-rpg/src/encounters.js:19) · [Notas del visor (line 12)](/home/ernesto/code/astra6.3/games/test-animations/data.txt:12) |
+| **Chilena — 54:36–54:42** | El video confirma la jugada y su remate por encima de la cabeza. En el juego falta como técnica seleccionable y como escena propia. [Referencia anotada (line 90)](/home/ernesto/code/astra6.3/games/futbol-rpg/data.txt:90) |
+| **Banana Shot — 1:23:12–1:23:21** | Se ve la preparación, el primer plano del botín y el vuelo antes de la reacción del arquero. Falta una técnica de tiro con comba y su trayectoria propia. [Referencia anotada (line 93)](/home/ernesto/code/astra6.3/games/futbol-rpg/data.txt:93) |
+| **Pérdida y persecución de pelota suelta** | El juego ya puede dejar la pelota libre y transferir el control al compañero que la recoge. Falta un plano propio para mostrar la pérdida y la carrera hasta recuperarla. [Pendiente del proyecto (line 1)](/home/ernesto/code/astra6.3/games/futbol-rpg/data.txt:1) · [Recuperación actual (line 567)](/home/ernesto/code/astra6.3/games/futbol-rpg/src/simulation.js:567) |
+| **Saque de banda** | |
+
 investigar esto
 si la posta seria tener el spritesheets con las partes del jugador, la animacion se hace por logica con la tecnica de cut out.
 Despues lo unico que hay que hacer es modificar el spritesheets para cada jugador (cambiar colores camisetas, cabeza, etc) cada animacion se haria una vez.

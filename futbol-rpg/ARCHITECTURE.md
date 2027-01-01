@@ -500,6 +500,16 @@ loose balls and stoppages. Expand Match events for individual plays.
 See the [competition tests](tests/competition.test.js), [AI tests](tests/ai.test.js)
 and [spectator tests](tests/ai.spec.js).
 
+## Formation changes
+
+In the playable match, P or the on-screen **Opciones** button pauses play. Up and Down
+choose **Reanudar** or **Formación**. `formationMenu.js` renders three previews of the
+home team's shirt positions using `lineUp` from `formations.js`. Left and Right change
+the selected card. Enter confirms and resumes play. Escape goes back without applying the
+selection. Confirming updates the home formation, base positions and roles in
+`simulation.js`. Players move toward their new positions, and the next kickoff uses the new formation.
+The change keeps the same score, timer, player identities, energy and ball.
+
 ## Encounters and commands
 
 After formation movement each tick, `checkEncounter` looks for opponents within
@@ -728,6 +738,10 @@ finishes first. Match time stands still while he is on screen, and Space skips h
 whistle once at that pose. A corner, free kick or penalty also restarts the background track
 after the whistle and a short pause. The whistles at the start and end of periods play over
 the background track.
+
+In the playable match, `main.js` opens the final score dialog after the full-time whistle
+finishes or is skipped. **Jugar otra vez** reloads the same match URL and returns to the
+difficulty menu to start a fresh match.
 
 River's corners play Francescoli's [corner kick](public/players/river/francescoli/corner-stadium.webp)
 (`stadiumCorner.js`) in place of the strike and flight scenes. Boca's play

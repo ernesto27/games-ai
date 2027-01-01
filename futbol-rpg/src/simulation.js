@@ -206,6 +206,25 @@ function takeKickoff(match) {
   return false;
 }
 
+/** Set new positions for the user's team to move toward when play resumes.
+ * @param {Match} match @param {import('./formations.js').Formation} formation */
+export function changeHomeFormation(match, formation) {
+  const { cpu, home, players, ratings } = match;
+  if (!cpu || match.encounter || match.half === 'FT' || home.formation === formation) return;
+
+  home.formation = formation;
+  for (const { number, role, x, y } of lineUp(home.name, formation)) {
+    // IDs keep the starting shirt slots, including Rivera's #17 in the #10 slot.
+    const player = players[number - 1];
+    player.anchor = { x, y };
+    if (player.role !== role) {
+      player.role = role;
+      player.skills = skillsFor(ratings, role, home.name, player.number);
+    }
+  }
+  if (cpu.targets.length) cpu.targets = positionTeams(match, cpu);
+}
+
 /** @param {Match} match */
 export function snapshot(match) {
   return structuredClone(match);

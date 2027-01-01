@@ -579,11 +579,10 @@ test('the pause button freezes the match until it is pressed again', async ({ pa
   await expect(page.locator('body.cinematic')).toBeVisible();
   await page.keyboard.press('Space');
   await expect(page.locator('body.cinematic')).toBeHidden();
-  await page.getByRole('button', { name: 'Pause · P' }).click();
-  // No overlay appears: the button turns into Resume and the game freezes in place.
-  const resume = page.getByRole('button', { name: 'Resume · P' });
-  await expect(resume).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByRole('dialog')).toHaveCount(0);
+  const options = page.getByRole('button', { name: 'Opciones del partido' });
+  await options.click();
+  const pause = page.getByRole('dialog', { name: 'Opciones', exact: true });
+  await expect(pause.getByRole('button', { name: 'Reanudar' })).toBeFocused();
   await expect(page.locator('#command')).toBeDisabled();
   const clock = (await page.locator('#clock').textContent()) ?? '';
   await page.waitForTimeout(2000);
@@ -592,11 +591,55 @@ test('the pause button freezes the match until it is pressed again', async ({ pa
   await page.keyboard.press('c');
   await expect(page.locator('#encounter')).toBeHidden();
   await page.keyboard.press('p');
-  await expect(page.getByRole('button', { name: 'Pause · P' })).toHaveAttribute(
-    'aria-pressed',
-    'false',
-  );
+  await expect(pause).toBeHidden();
+  await expect(options).toHaveAttribute('aria-pressed', 'false');
   await expect(page.locator('#clock')).not.toHaveText(clock, { timeout: 5000 });
+});
+
+test('confirming a formation resumes the match with the new shape', async ({ page }) => {
+  await page.goto('/?scene=player&kit=river');
+  await skipKickoff(page, 'RIV');
+  await page.keyboard.press('p');
+
+  const clock = await page.locator('#clock').innerText();
+  const options = page.getByRole('dialog', { name: 'Opciones', exact: true });
+  const formation = options.getByRole('button', { name: 'Formación', exact: true });
+  const dialog = page.getByRole('dialog', { name: 'Formación', exact: true });
+  const current = dialog.getByRole('button', { name: '4-4-2', exact: true });
+  const next = dialog.getByRole('button', { name: '4-3-3', exact: true });
+
+  await page.keyboard.press('ArrowDown');
+  await expect(formation).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(dialog.getByRole('button', { name: /^4-/ })).toHaveCount(3);
+  await expect(current).toBeFocused();
+  await expect(current.locator('g').filter({ hasText: /^7$/ })).toHaveAttribute(
+    'transform',
+    'translate(29 55)',
+  );
+  await page.keyboard.press('ArrowRight');
+  await expect(next).toBeFocused();
+  await expect(next.locator('g').filter({ hasText: /^7$/ })).toHaveAttribute(
+    'transform',
+    'translate(8 57)',
+  );
+  await page.keyboard.press('Escape');
+  await expect(options).toBeVisible();
+  await expect(formation).toBeFocused();
+  await expect(page.locator('#clock')).toHaveText(clock);
+
+  await page.keyboard.press('Enter');
+  await expect(current).toHaveAttribute('aria-current', 'true');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Enter');
+  await expect(dialog).toBeHidden();
+  await expect(options).toBeHidden();
+  await expect(page.locator('#clock')).not.toHaveText(clock);
+
+  await page.keyboard.press('p');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(next).toHaveAttribute('aria-current', 'true');
 });
 
 test('directions pressed during a cinematic move the carrier diagonally afterwards', async ({
@@ -855,6 +898,45 @@ test('the scoreboard gives each team its own row and pads single digits', async 
   expect(await top('#home-goals')).toBe(await top('#home'));
   expect(await top('#away-goals')).toBe(await top('#away'));
   expect(await top('#away')).toBeGreaterThan(await top('#home'));
+});
+
+test('full time shows the final score and lets the player start a new match', async ({ page }) => {
+  test.setTimeout(45000);
+  await page.goto('/?scene=player&kit=river');
+  await skipKickoff(page, 'RIV');
+
+  const end = page.getByRole('dialog', { name: 'Final del partido' });
+  const referee = page.locator('body.referee');
+  const cinematic = page.locator('body.cinematic');
+  const endHalf = () => page.locator('#debug-half-end').dispatchEvent('click');
+  await endHalf();
+  await expect(page.locator('#half')).toHaveText('2T', { timeout: 15000 });
+  await expect(referee).toBeVisible();
+  await expect(end).toBeHidden();
+  await page.keyboard.press('Space');
+  await expect(referee).toHaveCount(0);
+  await expect(cinematic).toBeVisible();
+  await page.keyboard.press('Space');
+  await expect(cinematic).toHaveCount(0);
+  await giveBall(page, 'RIV #2');
+  await expect(page.locator('#number')).toHaveText('2');
+
+  await endHalf();
+  await expect(page.locator('#half')).toHaveText('Final', { timeout: 15000 });
+  await expect(referee).toBeVisible();
+  await expect(end).toBeHidden();
+  await page.keyboard.press('Space');
+  await expect(end).toBeVisible();
+  await expect(end.locator('#match-end-score')).toHaveText('RIV 0 – 0 BOC');
+  const again = end.getByRole('button', { name: 'Jugar otra vez' });
+  await expect(again).toBeFocused();
+  await again.click();
+
+  await expect(page.getByRole('button', { name: 'Empezar', exact: true })).toBeFocused();
+  await startMatch(page);
+  await expect(page.locator('#half')).toHaveText('1T');
+  await expect(page.locator('#score')).toHaveText('0 – 0');
+  await expect(end).toBeHidden();
 });
 
 test('B shows the debug tools and no button covers the match', async ({ page }) => {

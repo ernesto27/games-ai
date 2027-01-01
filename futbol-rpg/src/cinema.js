@@ -96,7 +96,15 @@ export function createCinema(scene, kits, playKickSound) {
   window.addEventListener(
     'keydown',
     (event) => {
-      if (!movie || event.altKey || event.ctrlKey || event.metaKey || event.code === 'Tab') return;
+      if (
+        !movie ||
+        document.body.classList.contains('paused') ||
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.code === 'Tab'
+      )
+        return;
       // Track held directions through every scene, so play resumes with the keys that are
       // down, diagonals included. The simulation stays frozen until then.
       if (bindings.has(event.code)) return;

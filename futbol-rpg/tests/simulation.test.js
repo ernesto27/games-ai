@@ -4,6 +4,7 @@ import { preview } from './fixture.js';
 import { selectKit } from '../src/kits.js';
 import {
   canCommand,
+  changeHomeFormation,
   createMatch,
   createRunner,
   elapsedSeconds,
@@ -33,6 +34,28 @@ function clearRivals(state) {
   }
   return state;
 }
+
+test('changing formation reassigns home roles and destinations without moving the ball or players', () => {
+  const kit = selectKit('?kit=river');
+  const home = { ...preview.home, name: kit.team, formation: kit.formation };
+  const match = inPlay(createMatch({ ...preview, player: kit.player, home }));
+  const before = snapshot(match);
+
+  changeHomeFormation(match, '4-3-3');
+
+  expect(match.home.formation).toBe('4-3-3');
+  expect(match.home.score).toBe(before.home.score);
+  expect(match.players[6].anchor).toEqual({ x: 48, y: 8 });
+  expect(match.players[9].role).toBe('forward');
+  for (const { id, number, x, y, energy } of before.players) {
+    expect(match.players[id]).toMatchObject({ number, x, y, energy });
+  }
+  expect(match.players.slice(11)).toEqual(before.players.slice(11));
+  expect(match.ball).toEqual(before.ball);
+  expect(match.controlledId).toBe(before.controlledId);
+  expect(match.tick).toBe(before.tick);
+  expect(match.randomState).toBe(before.randomState);
+});
 
 test('the clock advances in whole ticks and possession follows actual movement', () => {
   const state = clearRivals(createMatch(preview));

@@ -1,5 +1,6 @@
 import { watchMatch } from './spectator.js';
 import { createPause } from './pause.js';
+import { formationMenu } from './formationMenu.js';
 import { createCinema } from './cinema.js';
 import { commandMenu } from './commandMenu.js';
 import { createMatch, createRunner, skipToHalfEnd } from './simulation.js';
@@ -125,16 +126,34 @@ class Pitch extends Phaser.Scene {
           music.stop();
         });
         const controls = new AbortController();
+        const end = element('match-end');
+        if (!(end instanceof HTMLDialogElement)) throw new Error('Missing match end dialog');
+        const finalScore = element('match-end-score');
+        end.addEventListener('cancel', (event) => event.preventDefault(), {
+          signal: controls.signal,
+        });
+        element('play-again').addEventListener('click', () => location.reload(), {
+          signal: controls.signal,
+        });
+        this.events.once('shutdown', () => end.close());
         muteButton(music.mute, controls.signal);
+        const tactics = element('match-tactics');
+        const options = formationMenu(match, () => pause.resume(), controls.signal);
+        tactics.hidden = false;
+        this.events.once('shutdown', () => {
+          tactics.hidden = true;
+        });
         // Pausing the scene freezes the match, the cinematic, the stadium and the runner.
-        createPause((paused) => {
+        const pause = createPause((paused) => {
           if (paused) {
             music.pause();
             this.scene.pause();
-            // Without an overlay the buttons stay in reach, so lock the plays.
+            // Freeze the plays before opening the options.
             for (const id of ['command', 'switch-player'])
               /** @type {HTMLButtonElement} */ (element(id)).disabled = true;
+            options.open(!cinema.playing && !match.encounter);
           } else {
+            options.close();
             music.play();
             this.scene.resume();
             // The command menu re-enables Command on the next frame.
@@ -313,7 +332,7 @@ class Pitch extends Phaser.Scene {
         };
         /** @param {number} _time @param {number} deltaMs */
         const updateMatch = (_time, deltaMs) => {
-          if (menu.isOpen()) return;
+          if (menu.isOpen() || end.open) return;
           // Before play moves on: a rival may close in on this very frame and open his own menu.
           if (!match.encounter) cinema.release();
           if (cinema.playing) cinema.update(deltaMs);
@@ -330,6 +349,12 @@ class Pitch extends Phaser.Scene {
           music.whistle(Boolean(whistle), Boolean(whistle?.call));
           if (!cinema.playing) blowWhistle();
           if (cinema.playing) return;
+          if (match.half === 'FT') {
+            const { home, away } = match;
+            finalScore.textContent = `${home.name} ${home.score} – ${away.score} ${away.name}`;
+            end.showModal();
+            return;
+          }
           syncMenu();
           render();
           renderMap();

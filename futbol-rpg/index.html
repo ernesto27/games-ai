@@ -41,6 +41,17 @@
     </div>
     <main>
       <div id="stage">
+        <div id="match-tactics" hidden>
+          <button
+            data-pause="options"
+            aria-label="Opciones del partido"
+            aria-keyshortcuts="P"
+            aria-pressed="false"
+            aria-haspopup="dialog"
+          >
+            <kbd>P</kbd> Opciones
+          </button>
+        </div>
         <header>
           <span id="number"></span><span id="name"></span>
           <span class="label">Energía</span>
@@ -153,7 +164,6 @@
       </div>
       <div id="player-tools" hidden>
         <span>Move · WASD / Arrows</span>
-        <button data-pause aria-keyshortcuts="P" aria-pressed="false">Pause · P</button>
         <a id="swap" href="./?scene=player&amp;kit=river">River ’97</a
         ><a id="sheet-link" href="./sheet.html">Character sheet</a>
       </div>
@@ -202,6 +212,29 @@
         ><button id="retry" hidden>Reintentar</button><button id="run" hidden>Run</button>
       </footer>
     </main>
+    <dialog id="tactics-menu" aria-labelledby="tactics-title">
+      <h2 id="tactics-title">Opciones</h2>
+      <div id="pause-options">
+        <button id="resume-match" type="button">Reanudar</button>
+        <button id="open-formation" type="button">Formación</button>
+        <p class="tactics-keys"><kbd>↑ ↓</kbd> Elegir <kbd>Enter</kbd> Abrir</p>
+      </div>
+      <div id="formation-options" hidden>
+        <div id="formation-cards" role="group" aria-label="Esquemas"></div>
+        <div class="formation-buttons">
+          <button id="back-to-options" type="button">Volver</button>
+          <button id="apply-formation" type="button">Aplicar y reanudar</button>
+        </div>
+        <p class="tactics-keys">
+          <kbd>← →</kbd> Elegir <kbd>Enter</kbd> Aplicar <kbd>Esc</kbd> Volver
+        </p>
+      </div>
+    </dialog>
+    <dialog id="match-end" aria-labelledby="match-end-title" aria-describedby="match-end-score">
+      <h2 id="match-end-title">Final del partido</h2>
+      <p id="match-end-score"></p>
+      <button id="play-again" autofocus>Jugar otra vez</button>
+    </dialog>
     <dialog id="encounter" aria-labelledby="challenge" aria-describedby="command-tip">
       <div id="play-options">
         <div id="command-panel">
